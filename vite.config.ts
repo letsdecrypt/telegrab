@@ -1,14 +1,27 @@
 import relay from "vite-plugin-relay";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import tailwindcss from "@tailwindcss/vite";
+import { tanstackRouter } from "@tanstack/router-plugin/vite";
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [relay, react()],
-  server:{
-    proxy:{
-      "/graphql": "http://127.0.0.1:9000",
+  plugins: [
+    tailwindcss(),
+    relay,
+    tanstackRouter({
+      target: "react",
+      autoCodeSplitting: true,
+    }),
+    react(),
+  ],
+  server: {
+    proxy: {
+      "/graphql": {
+        target: "http://127.0.0.1:9000",
+        ws: true,
+      },
       "/resource": "http://127.0.0.1:9000",
-    }
-  }
+    },
+  },
 });

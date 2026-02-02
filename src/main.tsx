@@ -1,14 +1,27 @@
 import { RelayEnvironmentProvider } from "react-relay";
-import { RelayEnvironment } from "./RelayEnvironment";
+import { RelayEnvironment } from "./relay/RelayEnvironment.ts";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import "./index.css";
-import App from "./App.tsx";
+import {
+  RouterProvider,
+  createRouter,
+  createHashHistory,
+} from "@tanstack/react-router";
+import { routeTree } from "./routeTree.gen";
+
+const hashHistory = createHashHistory();
+const router = createRouter({ routeTree, history: hashHistory });
+
+declare module "@tanstack/react-router" {
+  interface Register {
+    router: typeof router;
+  }
+}
 
 createRoot(document.getElementById("root")!).render(
   <RelayEnvironmentProvider environment={RelayEnvironment}>
     <StrictMode>
-      <App />
+      <RouterProvider router={router} />
     </StrictMode>
-  </RelayEnvironmentProvider>
+  </RelayEnvironmentProvider>,
 );

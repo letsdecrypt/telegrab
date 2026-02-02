@@ -4,6 +4,7 @@ import reactHooks from 'eslint-plugin-react-hooks'
 import reactRefresh from 'eslint-plugin-react-refresh'
 import tseslint from 'typescript-eslint'
 import { defineConfig, globalIgnores } from 'eslint/config'
+import relay from "eslint-plugin-relay";
 
 export default defineConfig([
   globalIgnores(['dist']),
@@ -20,4 +21,8 @@ export default defineConfig([
       globals: globals.browser,
     },
   },
+  {
+    plugins: { relay },
+    rules: relay.configs['ts-recommended'].rules
+  }
 ])

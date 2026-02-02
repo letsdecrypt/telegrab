@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<b66a393d14c4aee040cbf4f65023f003>>
+ * @generated SignedSource<<dc2c746dff722c5b22099600bcd8eb7e>>
  * @lightSyntaxTransform
  * @nogrep
  */
@@ -9,29 +9,26 @@
 // @ts-nocheck
 
 import { ConcreteRequest } from 'relay-runtime';
-export type TaskStatus = "COMPLETED" | "FAILED" | "PENDING" | "PROCESSING" | "%future added value";
 export type TaskType = "ALBUM_DOWNLOAD" | "ALBUM_PARSE" | "CBZ_ARCHIVE" | "FS_CBZ_ADDED" | "FS_CBZ_REMOVED" | "HTML_PARSE_ALL" | "IMAGE_DOWNLOAD" | "REMOVE_CBZ" | "SCAN_DIR" | "%future added value";
 export type EnqueueTaskInput = {
   clientMutationId?: string | null | undefined;
   id: string;
 };
-export type AppCoverMutation$variables = {
+export type AlbumParseMutation$variables = {
   input: EnqueueTaskInput;
 };
-export type AppCoverMutation$data = {
+export type AlbumParseMutation$data = {
   readonly enqueueTask: {
     readonly task: {
       readonly id: string;
       readonly innerId: string | null | undefined;
-      readonly startedAt: any | null | undefined;
-      readonly status: TaskStatus;
       readonly taskType: TaskType;
     };
   };
 };
-export type AppCoverMutation = {
-  response: AppCoverMutation$data;
-  variables: AppCoverMutation$variables;
+export type AlbumParseMutation = {
+  response: AlbumParseMutation$data;
+  variables: AlbumParseMutation$variables;
 };
 
 const node: ConcreteRequest = (function(){
@@ -83,20 +80,6 @@ v1 = [
             "alias": null,
             "args": null,
             "kind": "ScalarField",
-            "name": "status",
-            "storageKey": null
-          },
-          {
-            "alias": null,
-            "args": null,
-            "kind": "ScalarField",
-            "name": "startedAt",
-            "storageKey": null
-          },
-          {
-            "alias": null,
-            "args": null,
-            "kind": "ScalarField",
             "name": "taskType",
             "storageKey": null
           }
@@ -112,7 +95,7 @@ return {
     "argumentDefinitions": (v0/*: any*/),
     "kind": "Fragment",
     "metadata": null,
-    "name": "AppCoverMutation",
+    "name": "AlbumParseMutation",
     "selections": (v1/*: any*/),
     "type": "MutationRoot",
     "abstractKey": null
@@ -121,20 +104,20 @@ return {
   "operation": {
     "argumentDefinitions": (v0/*: any*/),
     "kind": "Operation",
-    "name": "AppCoverMutation",
+    "name": "AlbumParseMutation",
     "selections": (v1/*: any*/)
   },
   "params": {
-    "cacheID": "49b0e2a13cd421deb4bb84cdc5dc5bce",
+    "cacheID": "0ab40721366c058718dea3715f464a02",
     "id": null,
     "metadata": {},
-    "name": "AppCoverMutation",
+    "name": "AlbumParseMutation",
     "operationKind": "mutation",
-    "text": "mutation AppCoverMutation(\n  $input: EnqueueTaskInput!\n) {\n  enqueueTask(input: $input) {\n    task {\n      id\n      innerId\n      status\n      startedAt\n      taskType\n    }\n  }\n}\n"
+    "text": "mutation AlbumParseMutation(\n  $input: EnqueueTaskInput!\n) {\n  enqueueTask(input: $input) {\n    task {\n      id\n      innerId\n      taskType\n    }\n  }\n}\n"
   }
 };
 })();
 
-(node as any).hash = "11fa2d5732bc2552202a31385137aeb6";
+(node as any).hash = "33fa7d2125dfa8708ba282480748ca73";
 
 export default node;
