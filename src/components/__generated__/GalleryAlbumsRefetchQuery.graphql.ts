@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<910a4fd61f83c8b8f9922c6c1d2fc496>>
+ * @generated SignedSource<<32501f6e7665f71eb8c126b767dea61a>>
  * @lightSyntaxTransform
  * @nogrep
  */
@@ -11,8 +11,10 @@
 import { ConcreteRequest } from 'relay-runtime';
 import { FragmentRefs } from "relay-runtime";
 export type GalleryAlbumsRefetchQuery$variables = {
-  count?: number | null | undefined;
-  cursor?: string | null | undefined;
+  after?: string | null | undefined;
+  before?: string | null | undefined;
+  first?: number | null | undefined;
+  last?: number | null | undefined;
 };
 export type GalleryAlbumsRefetchQuery$data = {
   readonly " $fragmentSpreads": FragmentRefs<"GalleryAlbumsFragment">;
@@ -25,26 +27,46 @@ export type GalleryAlbumsRefetchQuery = {
 const node: ConcreteRequest = (function(){
 var v0 = [
   {
-    "defaultValue": 5,
+    "defaultValue": null,
     "kind": "LocalArgument",
-    "name": "count"
+    "name": "after"
   },
   {
     "defaultValue": null,
     "kind": "LocalArgument",
-    "name": "cursor"
+    "name": "before"
+  },
+  {
+    "defaultValue": 12,
+    "kind": "LocalArgument",
+    "name": "first"
+  },
+  {
+    "defaultValue": null,
+    "kind": "LocalArgument",
+    "name": "last"
   }
 ],
 v1 = [
   {
     "kind": "Variable",
     "name": "after",
-    "variableName": "cursor"
+    "variableName": "after"
+  },
+  {
+    "kind": "Variable",
+    "name": "before",
+    "variableName": "before"
   },
   {
     "kind": "Variable",
     "name": "first",
-    "variableName": "count"
+    "variableName": "first"
+  },
+  {
+    "kind": "Variable",
+    "name": "last",
+    "variableName": "last"
   }
 ],
 v2 = {
@@ -76,18 +98,7 @@ return {
     "name": "GalleryAlbumsRefetchQuery",
     "selections": [
       {
-        "args": [
-          {
-            "kind": "Variable",
-            "name": "count",
-            "variableName": "count"
-          },
-          {
-            "kind": "Variable",
-            "name": "cursor",
-            "variableName": "cursor"
-          }
-        ],
+        "args": (v1/*: any*/),
         "kind": "FragmentSpread",
         "name": "GalleryAlbumsFragment"
       }
@@ -121,6 +132,13 @@ return {
                 "alias": null,
                 "args": null,
                 "kind": "ScalarField",
+                "name": "hasPreviousPage",
+                "storageKey": null
+              },
+              {
+                "alias": null,
+                "args": null,
+                "kind": "ScalarField",
                 "name": "hasNextPage",
                 "storageKey": null
               },
@@ -128,7 +146,7 @@ return {
                 "alias": null,
                 "args": null,
                 "kind": "ScalarField",
-                "name": "hasPreviousPage",
+                "name": "startCursor",
                 "storageKey": null
               },
               {
@@ -261,16 +279,16 @@ return {
     ]
   },
   "params": {
-    "cacheID": "a98d9e31383b92ce2b998ca7f7323a88",
+    "cacheID": "421fb7b9db81bd3cb5a79a661a7967a9",
     "id": null,
     "metadata": {},
     "name": "GalleryAlbumsRefetchQuery",
     "operationKind": "query",
-    "text": "query GalleryAlbumsRefetchQuery(\n  $count: Int = 5\n  $cursor: String\n) {\n  ...GalleryAlbumsFragment_1G22uz\n}\n\nfragment AlbumFragment on Album {\n  id\n  url\n  status\n  pageDate\n  pageTitle\n  title\n  count\n  images(first: 1) {\n    nodes {\n      ...AlbumImageFragment\n    }\n  }\n}\n\nfragment AlbumImageFragment on Image {\n  id\n  status\n  seq\n  url\n}\n\nfragment GalleryAlbumsFragment_1G22uz on QueryRoot {\n  albums(after: $cursor, first: $count) {\n    pageInfo {\n      hasNextPage\n      hasPreviousPage\n      endCursor\n    }\n    edges {\n      node {\n        id\n        ...AlbumFragment\n        __typename\n      }\n      cursor\n    }\n  }\n}\n"
+    "text": "query GalleryAlbumsRefetchQuery(\n  $after: String\n  $before: String\n  $first: Int = 12\n  $last: Int\n) {\n  ...GalleryAlbumsFragment_pbnwq\n}\n\nfragment AlbumFragment on Album {\n  id\n  url\n  status\n  pageDate\n  pageTitle\n  title\n  count\n  images(first: 1) {\n    nodes {\n      ...AlbumImageFragment\n    }\n  }\n}\n\nfragment AlbumImageFragment on Image {\n  id\n  status\n  seq\n  url\n}\n\nfragment GalleryAlbumsFragment_pbnwq on QueryRoot {\n  albums(after: $after, before: $before, first: $first, last: $last) {\n    pageInfo {\n      hasPreviousPage\n      hasNextPage\n      startCursor\n      endCursor\n    }\n    edges {\n      node {\n        id\n        ...AlbumFragment\n        __typename\n      }\n      cursor\n    }\n  }\n}\n"
   }
 };
 })();
 
-(node as any).hash = "1eed515b85b09cef0144003cfd69a0d1";
+(node as any).hash = "2c1502dd7166d2d2e46c19e1adeeffb6";
 
 export default node;

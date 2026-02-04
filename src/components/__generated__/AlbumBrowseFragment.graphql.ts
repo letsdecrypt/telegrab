@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<e983add87d2ba3ca53c5d7a3f24601f5>>
+ * @generated SignedSource<<7471c1342639f7cae76842292ba64d86>>
  * @lightSyntaxTransform
  * @nogrep
  */
@@ -11,6 +11,7 @@
 import { ReaderFragment } from 'relay-runtime';
 import { FragmentRefs } from "relay-runtime";
 export type AlbumBrowseFragment$data = {
+  readonly count: number;
   readonly id: string;
   readonly images: {
     readonly edges: ReadonlyArray<{
@@ -20,8 +21,10 @@ export type AlbumBrowseFragment$data = {
       };
     }>;
     readonly pageInfo: {
+      readonly endCursor: string | null | undefined;
       readonly hasNextPage: boolean;
       readonly hasPreviousPage: boolean;
+      readonly startCursor: string | null | undefined;
     };
   };
   readonly pageDate: any | null | undefined;
@@ -51,33 +54,46 @@ v1 = {
 return {
   "argumentDefinitions": [
     {
-      "defaultValue": 3,
+      "defaultValue": null,
       "kind": "LocalArgument",
-      "name": "count"
+      "name": "after"
     },
     {
       "defaultValue": null,
       "kind": "LocalArgument",
-      "name": "cursor"
+      "name": "before"
+    },
+    {
+      "defaultValue": 4,
+      "kind": "LocalArgument",
+      "name": "first"
+    },
+    {
+      "defaultValue": null,
+      "kind": "LocalArgument",
+      "name": "last"
     }
   ],
   "kind": "Fragment",
   "metadata": {
     "connection": [
       {
-        "count": "count",
-        "cursor": "cursor",
-        "direction": "forward",
+        "count": null,
+        "cursor": null,
+        "direction": "bidirectional",
         "path": (v0/*: any*/)
       }
     ],
     "refetch": {
       "connection": {
         "forward": {
-          "count": "count",
-          "cursor": "cursor"
+          "count": "first",
+          "cursor": "after"
         },
-        "backward": null,
+        "backward": {
+          "count": "last",
+          "cursor": "before"
+        },
         "path": (v0/*: any*/)
       },
       "fragmentPathInResult": [
@@ -121,6 +137,13 @@ return {
       "storageKey": null
     },
     {
+      "alias": null,
+      "args": null,
+      "kind": "ScalarField",
+      "name": "count",
+      "storageKey": null
+    },
+    {
       "alias": "images",
       "args": null,
       "concreteType": "ImagesConnection",
@@ -140,6 +163,13 @@ return {
               "alias": null,
               "args": null,
               "kind": "ScalarField",
+              "name": "hasPreviousPage",
+              "storageKey": null
+            },
+            {
+              "alias": null,
+              "args": null,
+              "kind": "ScalarField",
               "name": "hasNextPage",
               "storageKey": null
             },
@@ -147,7 +177,7 @@ return {
               "alias": null,
               "args": null,
               "kind": "ScalarField",
-              "name": "hasPreviousPage",
+              "name": "startCursor",
               "storageKey": null
             },
             {
@@ -212,6 +242,6 @@ return {
 };
 })();
 
-(node as any).hash = "d0b7a13fe038e2d8a41c847b3bf43c42";
+(node as any).hash = "a3b2637d4a08ec4f01eba0f5d797a516";
 
 export default node;

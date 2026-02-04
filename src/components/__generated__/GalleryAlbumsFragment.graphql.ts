@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<eb9389e6ebd2ea86946c20e2fb35c470>>
+ * @generated SignedSource<<044fcd45b98e66585d29f235b8eebc7c>>
  * @lightSyntaxTransform
  * @nogrep
  */
@@ -19,8 +19,10 @@ export type GalleryAlbumsFragment$data = {
       };
     }>;
     readonly pageInfo: {
+      readonly endCursor: string | null | undefined;
       readonly hasNextPage: boolean;
       readonly hasPreviousPage: boolean;
+      readonly startCursor: string | null | undefined;
     };
   };
   readonly " $fragmentType": "GalleryAlbumsFragment";
@@ -39,33 +41,46 @@ var v0 = [
 return {
   "argumentDefinitions": [
     {
-      "defaultValue": 5,
+      "defaultValue": null,
       "kind": "LocalArgument",
-      "name": "count"
+      "name": "after"
     },
     {
       "defaultValue": null,
       "kind": "LocalArgument",
-      "name": "cursor"
+      "name": "before"
+    },
+    {
+      "defaultValue": 12,
+      "kind": "LocalArgument",
+      "name": "first"
+    },
+    {
+      "defaultValue": null,
+      "kind": "LocalArgument",
+      "name": "last"
     }
   ],
   "kind": "Fragment",
   "metadata": {
     "connection": [
       {
-        "count": "count",
-        "cursor": "cursor",
-        "direction": "forward",
+        "count": null,
+        "cursor": null,
+        "direction": "bidirectional",
         "path": (v0/*: any*/)
       }
     ],
     "refetch": {
       "connection": {
         "forward": {
-          "count": "count",
-          "cursor": "cursor"
+          "count": "first",
+          "cursor": "after"
         },
-        "backward": null,
+        "backward": {
+          "count": "last",
+          "cursor": "before"
+        },
         "path": (v0/*: any*/)
       },
       "fragmentPathInResult": [],
@@ -94,6 +109,13 @@ return {
               "alias": null,
               "args": null,
               "kind": "ScalarField",
+              "name": "hasPreviousPage",
+              "storageKey": null
+            },
+            {
+              "alias": null,
+              "args": null,
+              "kind": "ScalarField",
               "name": "hasNextPage",
               "storageKey": null
             },
@@ -101,7 +123,7 @@ return {
               "alias": null,
               "args": null,
               "kind": "ScalarField",
-              "name": "hasPreviousPage",
+              "name": "startCursor",
               "storageKey": null
             },
             {
@@ -171,6 +193,6 @@ return {
 };
 })();
 
-(node as any).hash = "1eed515b85b09cef0144003cfd69a0d1";
+(node as any).hash = "2c1502dd7166d2d2e46c19e1adeeffb6";
 
 export default node;

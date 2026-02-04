@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<6960e2cda3a3bb8687b4be94d60d04f0>>
+ * @generated SignedSource<<02db85a79355cef4ce59d0df7455b5d7>>
  * @lightSyntaxTransform
  * @nogrep
  */
@@ -24,7 +24,7 @@ var v0 = [
   {
     "kind": "Literal",
     "name": "first",
-    "value": 5
+    "value": 12
   }
 ],
 v1 = {
@@ -90,6 +90,13 @@ return {
                 "alias": null,
                 "args": null,
                 "kind": "ScalarField",
+                "name": "hasPreviousPage",
+                "storageKey": null
+              },
+              {
+                "alias": null,
+                "args": null,
+                "kind": "ScalarField",
                 "name": "hasNextPage",
                 "storageKey": null
               },
@@ -97,7 +104,7 @@ return {
                 "alias": null,
                 "args": null,
                 "kind": "ScalarField",
-                "name": "hasPreviousPage",
+                "name": "startCursor",
                 "storageKey": null
               },
               {
@@ -216,7 +223,7 @@ return {
             "storageKey": null
           }
         ],
-        "storageKey": "albums(first:5)"
+        "storageKey": "albums(first:12)"
       },
       {
         "alias": null,
@@ -230,12 +237,12 @@ return {
     ]
   },
   "params": {
-    "cacheID": "e135c2678c239ebaeaf51cee672ae1c8",
+    "cacheID": "6b15eb4647d66f35a8bf18091a987d87",
     "id": null,
     "metadata": {},
     "name": "GalleryQuery",
     "operationKind": "query",
-    "text": "query GalleryQuery {\n  ...GalleryAlbumsFragment\n}\n\nfragment AlbumFragment on Album {\n  id\n  url\n  status\n  pageDate\n  pageTitle\n  title\n  count\n  images(first: 1) {\n    nodes {\n      ...AlbumImageFragment\n    }\n  }\n}\n\nfragment AlbumImageFragment on Image {\n  id\n  status\n  seq\n  url\n}\n\nfragment GalleryAlbumsFragment on QueryRoot {\n  albums(first: 5) {\n    pageInfo {\n      hasNextPage\n      hasPreviousPage\n      endCursor\n    }\n    edges {\n      node {\n        id\n        ...AlbumFragment\n        __typename\n      }\n      cursor\n    }\n  }\n}\n"
+    "text": "query GalleryQuery {\n  ...GalleryAlbumsFragment\n}\n\nfragment AlbumFragment on Album {\n  id\n  url\n  status\n  pageDate\n  pageTitle\n  title\n  count\n  images(first: 1) {\n    nodes {\n      ...AlbumImageFragment\n    }\n  }\n}\n\nfragment AlbumImageFragment on Image {\n  id\n  status\n  seq\n  url\n}\n\nfragment GalleryAlbumsFragment on QueryRoot {\n  albums(first: 12) {\n    pageInfo {\n      hasPreviousPage\n      hasNextPage\n      startCursor\n      endCursor\n    }\n    edges {\n      node {\n        id\n        ...AlbumFragment\n        __typename\n      }\n      cursor\n    }\n  }\n}\n"
   }
 };
 })();

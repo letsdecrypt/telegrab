@@ -6,9 +6,12 @@ import type { AlbumImagesRefetchQuery } from "./__generated__/AlbumImagesRefetch
 import { generateDocPath } from "../utils.ts";
 import Timestamp from "./Timestamp.tsx";
 import AlbumImage from "./AlbumImage.tsx";
-import InfiniteScrollTrigger from "./InfiniteScrollTrigger.tsx";
 import Header from "./Header.tsx";
-import clsx from "clsx";
+import { type CSSProperties, useCallback, useEffect, useRef } from "react";
+import { useVirtualizer } from "@tanstack/react-virtual";
+import { useBoolean } from "ahooks";
+import { parentClz, wrapperClz } from "../constants.ts";
+import { last } from "es-toolkit";
 
 const AlbumBrowseQuery = graphql`
   query AlbumBrowseQuery($albumId: String!) {
@@ -21,19 +24,24 @@ const AlbumBrowseQuery = graphql`
 const AlbumBrowseFragment = graphql`
   fragment AlbumBrowseFragment on Album
   @argumentDefinitions(
-    cursor: { type: "String" }
-    count: { type: "Int", defaultValue: 3 }
+    after: { type: "String" }
+    before: { type: "String" }
+    first: { type: "Int", defaultValue: 4 }
+    last: { type: "Int" }
   )
   @refetchable(queryName: "AlbumImagesRefetchQuery") {
     pageTitle
     pageDate
     title
     url
-    images(after: $cursor, first: $count)
+    count
+    images(after: $after, before: $before, first: $first, last: $last)
       @connection(key: "AlbumBrowseFragment_images") {
       pageInfo {
-        hasNextPage
         hasPreviousPage
+        hasNextPage
+        startCursor
+        endCursor
       }
       edges {
         node {
@@ -52,57 +60,96 @@ function AlbumBrowse(props: Props) {
   const queryData = useLazyLoadQuery<AlbumBrowseQueryType>(AlbumBrowseQuery, {
     albumId: props.id,
   });
-  const { data, loadNext, isLoadingNext, hasNext } = usePaginationFragment<
-    AlbumImagesRefetchQuery,
-    AlbumBrowseFragment$key
-  >(AlbumBrowseFragment, queryData.node);
-  function onEndReached() {
-    loadNext(1);
-  }
+  const {
+    data,
+    hasNext,
+    hasPrevious,
+    loadNext,
+    isLoadingNext,
+    loadPrevious,
+    isLoadingPrevious,
+  } = usePaginationFragment<AlbumImagesRefetchQuery, AlbumBrowseFragment$key>(
+    AlbumBrowseFragment,
+    queryData.node,
+  );
+  const imageEdges = data.images.edges;
+  const [horizontal, { setTrue: setHorizontal, setFalse: setVertical }] =
+    useBoolean();
+  const [rtl, { setTrue: setRtl, setFalse: setLtr }] = useBoolean();
+  const onStartReached = useCallback(() => {
+    loadPrevious(4);
+  }, [loadPrevious]);
+  const onEndReached = useCallback(() => {
+    loadNext(4);
+  }, [loadNext]);
+  const parentRef = useRef<HTMLDivElement>(null);
+  const virtualizer = useVirtualizer({
+    count: hasNext ? imageEdges.length + 1 : imageEdges.length,
+    getScrollElement: () => parentRef.current,
+    estimateSize: () => 400,
+    gap: 10,
+    horizontal,
+    overscan: 4,
+    isRtl: rtl,
+  });
+  const virtualItems = virtualizer.getVirtualItems();
+  useEffect(() => {
+    const lastItem = last(virtualItems);
+
+    if (!lastItem) {
+      return;
+    }
+
+    if (lastItem.index >= imageEdges.length - 1 && hasNext && !isLoadingNext) {
+      onEndReached();
+    }
+  }, [hasNext, onEndReached, imageEdges.length, isLoadingNext, virtualItems]);
   if (!data) {
     return <div>Empty Content</div>;
   }
   const docPath = generateDocPath({ url: data.url })!;
-  const imageEdges = data.images.edges;
   return (
-    <div>
+    <>
       <Header>
-        <div>{data.title || data.pageTitle}</div>
+        <div>
+          {data.title || data.pageTitle}({data.count})
+        </div>
         <div>
           <Timestamp time={data.pageDate} />
         </div>
       </Header>
-      <main className="mx-auto max-w-3xl px-4 py-6">
-        {imageEdges.map((image) => (
-          <div
-            key={image.node.id}
-            className=" w-full lg:w-3/4 h-auto px-4 py-2"
-          >
-            <AlbumImage image={image.node} docPath={docPath} />
-          </div>
-        ))}
-        {hasNext && (
-          <div className="w-3/4 text-center px-4 py-2">
-            <button
-              onClick={onEndReached}
-              disabled={isLoadingNext}
-              className={clsx(
-                "px-4 py-2 lg:px-6 lg:py-3",
-                "bg-blue-500 text-white rounded-lg",
-                "hover:bg-blue-600 transition-colors",
-              )}
-            >
-              Load More
-            </button>
-          </div>
-        )}
+      <main ref={parentRef} className={parentClz}>
+        <div
+          className={wrapperClz}
+          style={{
+            height: `${virtualizer.getTotalSize()}px`,
+          }}
+        >
+          {virtualItems.map((virtualItem) => {
+            const edge = imageEdges[virtualItem.index];
+            const style: CSSProperties = {
+              height: `${virtualItem.size}px`,
+              transform: `translateY(${virtualItem.start}px)`,
+            };
+            return (
+              <div className="absolute" style={style} key={virtualItem.index}>
+                {isLoadingNext ? (
+                  hasNext ? (
+                    "Loading more..."
+                  ) : (
+                    "Nothing more to load"
+                  )
+                ) : edge?.node ? (
+                  <AlbumImage image={edge.node} docPath={docPath} />
+                ) : (
+                  "Load More"
+                )}
+              </div>
+            );
+          })}
+        </div>
       </main>
-      <InfiniteScrollTrigger
-        onEndReached={onEndReached}
-        isLoadingNext={isLoadingNext}
-        hasNext={hasNext}
-      />
-    </div>
+    </>
   );
 }
 

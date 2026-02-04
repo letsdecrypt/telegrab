@@ -4,8 +4,13 @@ import type { GalleryQuery as GalleryQueryType } from "./__generated__/GalleryQu
 import type { GalleryAlbumsRefetchQuery } from "./__generated__/GalleryAlbumsRefetchQuery.graphql.ts";
 import type { GalleryAlbumsFragment$key } from "./__generated__/GalleryAlbumsFragment.graphql.ts";
 import Album from "./Album.tsx";
-import InfiniteScrollTrigger from "./InfiniteScrollTrigger.tsx";
 import clsx from "clsx";
+import { useVirtualizer } from "@tanstack/react-virtual";
+import { type CSSProperties, useCallback, useEffect, useRef } from "react";
+import { useBoolean } from "ahooks";
+import Header from "./Header.tsx";
+import { parentClz, albumClz, wrapperClz } from "../constants.ts";
+import { last } from "es-toolkit";
 
 const GalleryQuery = graphql`
   query GalleryQuery {
@@ -16,15 +21,19 @@ const GalleryQuery = graphql`
 const GalleryAlbumsFragment = graphql`
   fragment GalleryAlbumsFragment on QueryRoot
   @argumentDefinitions(
-    cursor: { type: "String" }
-    count: { type: "Int", defaultValue: 5 }
+    after: { type: "String" }
+    before: { type: "String" }
+    first: { type: "Int", defaultValue: 12 }
+    last: { type: "Int" }
   )
   @refetchable(queryName: "GalleryAlbumsRefetchQuery") {
-    albums(after: $cursor, first: $count)
+    albums(after: $after, before: $before, first: $first, last: $last)
       @connection(key: "GalleryAlbumsFragment_albums") {
       pageInfo {
-        hasNextPage
         hasPreviousPage
+        hasNextPage
+        startCursor
+        endCursor
       }
       edges {
         node {
@@ -37,33 +46,106 @@ const GalleryAlbumsFragment = graphql`
 `;
 function Gallery() {
   const queryData = useLazyLoadQuery<GalleryQueryType>(GalleryQuery, {});
-  const { data, loadNext, hasNext, isLoadingNext } = usePaginationFragment<
+  const {
+    data,
+    hasNext,
+    hasPrevious,
+    loadNext,
+    isLoadingNext,
+    loadPrevious,
+    isLoadingPrevious,
+    refetch,
+  } = usePaginationFragment<
     GalleryAlbumsRefetchQuery,
     GalleryAlbumsFragment$key
   >(GalleryAlbumsFragment, queryData);
-  function onEndReached() {
-    loadNext(5);
-  }
   const albumEdges = data.albums.edges;
+  const [desc, { setTrue: setDesc, setFalse: setAsc }] = useBoolean();
+  const onStartReached = useCallback(() => {
+    if (desc) {
+      loadNext(12);
+    } else {
+      loadPrevious(12);
+    }
+  }, [desc, loadNext, loadPrevious]);
+  const onEndReached = useCallback(() => {
+    if (desc) {
+      loadPrevious(12);
+    } else {
+      loadNext(12);
+    }
+  }, [desc, loadNext, loadPrevious]);
+  const parentRef = useRef<HTMLDivElement>(null);
+  const virtualizer = useVirtualizer({
+    count: hasNext ? albumEdges.length + 1 : albumEdges.length,
+    getScrollElement: () => parentRef.current,
+    estimateSize: () => 400,
+    gap: 10,
+    overscan: 1,
+  });
+  const virtualItems = virtualizer.getVirtualItems();
+  useEffect(() => {
+    const lastItem = last(virtualItems);
+
+    if (!lastItem) {
+      return;
+    }
+
+    if (lastItem.index >= albumEdges.length - 1 && hasNext && !isLoadingNext) {
+      onEndReached();
+    }
+  }, [hasNext, onEndReached, albumEdges.length, isLoadingNext, virtualItems]);
   return (
-    <main className="pt-12 px-4 max-w-7xl mx-auto py-6">
-      <div
-        className={clsx(
-          "grid",
-          "grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4",
-          "gap-2 md:gap-4 lg:gap-6 xl:gap-8",
-        )}
-      >
-        {albumEdges.map((albumEdge) => (
-          <Album album={albumEdge.node} key={albumEdge.node.id} />
-        ))}
-      </div>
-      <InfiniteScrollTrigger
-        onEndReached={onEndReached}
-        hasNext={hasNext}
-        isLoadingNext={isLoadingNext}
-      />
-    </main>
+    <>
+      <Header>
+        <form>
+          <label htmlFor="desc">Desc</label>
+          <input
+            name="desc"
+            type="checkbox"
+            onChange={(evt) => {
+              const { checked } = evt.target;
+              if (checked) {
+                setDesc();
+              } else {
+                setAsc();
+              }
+            }}
+          />
+        </form>
+      </Header>
+      <main ref={parentRef} className={parentClz}>
+        <div
+          className={wrapperClz}
+          style={{
+            height: `${virtualizer.getTotalSize()}px`,
+          }}
+        >
+          {virtualItems.map((virtualItem) => {
+            const edge = albumEdges[virtualItem.index];
+            const style: CSSProperties = {
+              height: `${virtualItem.size}px`,
+              transform: `translateY(${virtualItem.start}px)`,
+            };
+            return (
+              <div className={albumClz} style={style} key={virtualItem.index}>
+                {isLoadingNext ? (
+                  hasNext ? (
+                    "Loading more..."
+                  ) : (
+                    "Nothing more to load"
+                  )
+                ) : edge?.node ? (
+                  <Album album={edge.node} />
+                ) : (
+                  "Load More"
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </main>
+    </>
   );
 }
 

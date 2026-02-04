@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<fc45c18817d8a2531cf15534e853a0d6>>
+ * @generated SignedSource<<deb03cec371b0cf10b89598cfb98c7e1>>
  * @lightSyntaxTransform
  * @nogrep
  */
@@ -63,7 +63,7 @@ v5 = [
   {
     "kind": "Literal",
     "name": "first",
-    "value": 3
+    "value": 4
   }
 ];
 return {
@@ -140,6 +140,13 @@ return {
               (v4/*: any*/),
               {
                 "alias": null,
+                "args": null,
+                "kind": "ScalarField",
+                "name": "count",
+                "storageKey": null
+              },
+              {
+                "alias": null,
                 "args": (v5/*: any*/),
                 "concreteType": "ImagesConnection",
                 "kind": "LinkedField",
@@ -158,6 +165,13 @@ return {
                         "alias": null,
                         "args": null,
                         "kind": "ScalarField",
+                        "name": "hasPreviousPage",
+                        "storageKey": null
+                      },
+                      {
+                        "alias": null,
+                        "args": null,
+                        "kind": "ScalarField",
                         "name": "hasNextPage",
                         "storageKey": null
                       },
@@ -165,7 +179,7 @@ return {
                         "alias": null,
                         "args": null,
                         "kind": "ScalarField",
-                        "name": "hasPreviousPage",
+                        "name": "startCursor",
                         "storageKey": null
                       },
                       {
@@ -225,7 +239,7 @@ return {
                     "storageKey": null
                   }
                 ],
-                "storageKey": "images(first:3)"
+                "storageKey": "images(first:4)"
               },
               {
                 "alias": null,
@@ -246,12 +260,12 @@ return {
     ]
   },
   "params": {
-    "cacheID": "903c3b684e64a87f80684e4c4b04e4aa",
+    "cacheID": "6260030725df2567139ff29881bc28ba",
     "id": null,
     "metadata": {},
     "name": "AlbumBrowseQuery",
     "operationKind": "query",
-    "text": "query AlbumBrowseQuery(\n  $albumId: String!\n) {\n  node(id: $albumId) {\n    __typename\n    ...AlbumBrowseFragment\n    __isNode: __typename\n    id\n  }\n}\n\nfragment AlbumBrowseFragment on Album {\n  pageTitle\n  pageDate\n  title\n  url\n  images(first: 3) {\n    pageInfo {\n      hasNextPage\n      hasPreviousPage\n      endCursor\n    }\n    edges {\n      node {\n        id\n        ...AlbumImageFragment\n        __typename\n      }\n      cursor\n    }\n  }\n  id\n}\n\nfragment AlbumImageFragment on Image {\n  id\n  status\n  seq\n  url\n}\n"
+    "text": "query AlbumBrowseQuery(\n  $albumId: String!\n) {\n  node(id: $albumId) {\n    __typename\n    ...AlbumBrowseFragment\n    __isNode: __typename\n    id\n  }\n}\n\nfragment AlbumBrowseFragment on Album {\n  pageTitle\n  pageDate\n  title\n  url\n  count\n  images(first: 4) {\n    pageInfo {\n      hasPreviousPage\n      hasNextPage\n      startCursor\n      endCursor\n    }\n    edges {\n      node {\n        id\n        ...AlbumImageFragment\n        __typename\n      }\n      cursor\n    }\n  }\n  id\n}\n\nfragment AlbumImageFragment on Image {\n  id\n  status\n  seq\n  url\n}\n"
   }
 };
 })();

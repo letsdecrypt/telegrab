@@ -5,9 +5,9 @@ import { useFragment, useMutation } from "react-relay";
 import AlbumImage from "./AlbumImage.tsx";
 import { generateDocPath } from "../utils.ts";
 import Timestamp from "./Timestamp.tsx";
-import clsx from "clsx";
-import { useEffect } from "react";
+import { type CSSProperties, useEffect } from "react";
 import { Link } from "@tanstack/react-router";
+import { albumClz } from "../constants.ts";
 
 const AlbumFragment = graphql`
   fragment AlbumFragment on Album {
@@ -52,32 +52,20 @@ function Album({ album }: Props) {
       });
     }
   }, [commitMutation, data.id, data.status, isMutationInFlight]);
-  const wrapperClz = clsx(
-    "w-45 h-80 flex items-end justify-center",
-    "wrap-break-word",
-    "border rounded shadow-sm",
-    "relative",
-  );
   if (data.status === 0) {
-    return (
-      <div className={wrapperClz}>
-        <span>{data.url}</span>
-      </div>
-    );
+    return <span>{data.url}</span>;
   }
   const image = data.images.nodes[0];
   const docPath = generateDocPath({ url: data.url })!;
   return (
     <Link to={`/album/${data.id}`}>
-      <div className={wrapperClz}>
-        <div className="text-gray-500 text-sm absolute top-0 left-0 bg-gray-200/50">
-          <div>
-            {data.title || data.pageTitle}({data.count})
-          </div>
-          <Timestamp time={data.pageDate} />
+      <div className="text-gray-500 text-sm absolute top-0 left-0 bg-gray-200/50">
+        <div>
+          {data.title || data.pageTitle}({data.count})
         </div>
-        <AlbumImage image={image} docPath={docPath} />
+        <Timestamp time={data.pageDate} />
       </div>
+      <AlbumImage image={image} docPath={docPath} />
     </Link>
   );
 }

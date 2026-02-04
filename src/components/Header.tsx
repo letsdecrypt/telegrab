@@ -1,5 +1,6 @@
 import clsx from "clsx";
 import type { PropsWithChildren } from "react";
+import { Link } from "@tanstack/react-router";
 
 function Header(props: PropsWithChildren) {
   return (
@@ -11,7 +12,9 @@ function Header(props: PropsWithChildren) {
         "shadow-sm z-50 overflow-hidden",
       )}
     >
-      <h1 className="font-bold text-lg">Tele Grab</h1>
+      <Link to="/" activeOptions={{ exact: true }}>
+        <h1 className="font-bold text-lg">Tele Grab</h1>
+      </Link>
       {props.children}
     </header>
   );

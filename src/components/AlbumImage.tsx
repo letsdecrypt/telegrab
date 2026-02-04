@@ -47,14 +47,14 @@ function AlbumImage({ image, docPath }: Props) {
     }
   }, [data.status]);
 
-  if (!data.status) {
-    return <div className="w-full h-auto text-center">No Image</div>;
+  if (data.status === 0) {
+    return <div className="w-auto h-100 text-center">No Image</div>;
   }
   const localPic = generatePicUrl({ url: data.url, seq: data.seq }, 1);
   return (
     <img
       key={localPic.seq}
-      className="w-full h-auto"
+      className="w-auto h-100"
       loading="lazy"
       src={`/resource/pic/${docPath}/${localPic.seq}.${localPic.ext}`}
       alt={localPic.seq.toString()}
