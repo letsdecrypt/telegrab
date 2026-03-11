@@ -4,7 +4,6 @@ import type { GalleryQuery as GalleryQueryType } from "./__generated__/GalleryQu
 import type { GalleryAlbumsRefetchQuery } from "./__generated__/GalleryAlbumsRefetchQuery.graphql.ts";
 import type { GalleryAlbumsFragment$key } from "./__generated__/GalleryAlbumsFragment.graphql.ts";
 import Album from "./Album.tsx";
-import clsx from "clsx";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { type CSSProperties, useCallback, useEffect, useRef } from "react";
 import { useBoolean } from "ahooks";
@@ -82,6 +81,7 @@ function Gallery() {
     estimateSize: () => 400,
     gap: 10,
     overscan: 1,
+    useFlushSync: false,
   });
   const virtualItems = virtualizer.getVirtualItems();
   useEffect(() => {

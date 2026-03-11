@@ -180,8 +180,9 @@ type PageInfo {
 }
 
 type QueryRoot {
+	randomAlbum: Album!
 	album(id: ID!): Album!
-	albums(after: String, before: String, first: Int, last: Int): AlbumsConnection!
+	albums(after: String, before: String, first: Int, last: Int, title: String): AlbumsConnection!
 	image(id: String!): Image!
 	tasks: [Task!]!
 	activeTasks: [ActiveTask!]!

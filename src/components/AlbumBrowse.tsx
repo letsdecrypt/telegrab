@@ -91,6 +91,7 @@ function AlbumBrowse(props: Props) {
     horizontal,
     overscan: 4,
     isRtl: rtl,
+    useFlushSync: false,
   });
   const virtualItems = virtualizer.getVirtualItems();
   useEffect(() => {
