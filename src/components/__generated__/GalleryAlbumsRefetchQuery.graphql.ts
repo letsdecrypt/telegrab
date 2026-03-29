@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<32501f6e7665f71eb8c126b767dea61a>>
+ * @generated SignedSource<<7341d1797151df9d01585130f56c3d67>>
  * @lightSyntaxTransform
  * @nogrep
  */
@@ -10,11 +10,13 @@
 
 import { ConcreteRequest } from 'relay-runtime';
 import { FragmentRefs } from "relay-runtime";
+export type SortOrder = "ASC" | "DESC" | "%future added value";
 export type GalleryAlbumsRefetchQuery$variables = {
   after?: string | null | undefined;
   before?: string | null | undefined;
   first?: number | null | undefined;
   last?: number | null | undefined;
+  order?: SortOrder | null | undefined;
 };
 export type GalleryAlbumsRefetchQuery$data = {
   readonly " $fragmentSpreads": FragmentRefs<"GalleryAlbumsFragment">;
@@ -45,6 +47,11 @@ var v0 = [
     "defaultValue": null,
     "kind": "LocalArgument",
     "name": "last"
+  },
+  {
+    "defaultValue": null,
+    "kind": "LocalArgument",
+    "name": "order"
   }
 ],
 v1 = [
@@ -67,6 +74,11 @@ v1 = [
     "kind": "Variable",
     "name": "last",
     "variableName": "last"
+  },
+  {
+    "kind": "Variable",
+    "name": "order",
+    "variableName": "order"
   }
 ],
 v2 = {
@@ -263,6 +275,24 @@ return {
               }
             ],
             "storageKey": null
+          },
+          {
+            "alias": null,
+            "args": null,
+            "concreteType": "Album",
+            "kind": "LinkedField",
+            "name": "nodes",
+            "plural": true,
+            "selections": [
+              {
+                "alias": null,
+                "args": null,
+                "kind": "ScalarField",
+                "name": "docId",
+                "storageKey": null
+              }
+            ],
+            "storageKey": null
           }
         ],
         "storageKey": null
@@ -270,7 +300,9 @@ return {
       {
         "alias": null,
         "args": (v1/*: any*/),
-        "filters": null,
+        "filters": [
+          "order"
+        ],
         "handle": "connection",
         "key": "GalleryAlbumsFragment_albums",
         "kind": "LinkedHandle",
@@ -279,16 +311,16 @@ return {
     ]
   },
   "params": {
-    "cacheID": "421fb7b9db81bd3cb5a79a661a7967a9",
+    "cacheID": "ede322378ed2b0153d9d7e8c5abb6b04",
     "id": null,
     "metadata": {},
     "name": "GalleryAlbumsRefetchQuery",
     "operationKind": "query",
-    "text": "query GalleryAlbumsRefetchQuery(\n  $after: String\n  $before: String\n  $first: Int = 12\n  $last: Int\n) {\n  ...GalleryAlbumsFragment_pbnwq\n}\n\nfragment AlbumFragment on Album {\n  id\n  url\n  status\n  pageDate\n  pageTitle\n  title\n  count\n  images(first: 1) {\n    nodes {\n      ...AlbumImageFragment\n    }\n  }\n}\n\nfragment AlbumImageFragment on Image {\n  id\n  status\n  seq\n  url\n}\n\nfragment GalleryAlbumsFragment_pbnwq on QueryRoot {\n  albums(after: $after, before: $before, first: $first, last: $last) {\n    pageInfo {\n      hasPreviousPage\n      hasNextPage\n      startCursor\n      endCursor\n    }\n    edges {\n      node {\n        id\n        ...AlbumFragment\n        __typename\n      }\n      cursor\n    }\n  }\n}\n"
+    "text": "query GalleryAlbumsRefetchQuery(\n  $after: String\n  $before: String\n  $first: Int = 12\n  $last: Int\n  $order: SortOrder\n) {\n  ...GalleryAlbumsFragment_16fISc\n}\n\nfragment AlbumFragment on Album {\n  id\n  url\n  status\n  pageDate\n  pageTitle\n  title\n  count\n  images(first: 1) {\n    nodes {\n      ...AlbumImageFragment\n    }\n  }\n}\n\nfragment AlbumImageFragment on Image {\n  id\n  status\n  seq\n  url\n}\n\nfragment GalleryAlbumsFragment_16fISc on QueryRoot {\n  albums(after: $after, before: $before, first: $first, last: $last, order: $order) {\n    pageInfo {\n      hasPreviousPage\n      hasNextPage\n      startCursor\n      endCursor\n    }\n    edges {\n      node {\n        id\n        ...AlbumFragment\n        __typename\n      }\n      cursor\n    }\n    nodes {\n      docId\n    }\n  }\n}\n"
   }
 };
 })();
 
-(node as any).hash = "2c1502dd7166d2d2e46c19e1adeeffb6";
+(node as any).hash = "5fc44c8d36bdbf4cfbd2002e5fbf2335";
 
 export default node;

@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<044fcd45b98e66585d29f235b8eebc7c>>
+ * @generated SignedSource<<7c4c0b2d4f9866dd76788c879a0c766d>>
  * @lightSyntaxTransform
  * @nogrep
  */
@@ -17,6 +17,9 @@ export type GalleryAlbumsFragment$data = {
         readonly id: string;
         readonly " $fragmentSpreads": FragmentRefs<"AlbumFragment">;
       };
+    }>;
+    readonly nodes: ReadonlyArray<{
+      readonly docId: number;
     }>;
     readonly pageInfo: {
       readonly endCursor: string | null | undefined;
@@ -59,6 +62,11 @@ return {
       "defaultValue": null,
       "kind": "LocalArgument",
       "name": "last"
+    },
+    {
+      "defaultValue": null,
+      "kind": "LocalArgument",
+      "name": "order"
     }
   ],
   "kind": "Fragment",
@@ -91,7 +99,13 @@ return {
   "selections": [
     {
       "alias": "albums",
-      "args": null,
+      "args": [
+        {
+          "kind": "Variable",
+          "name": "order",
+          "variableName": "order"
+        }
+      ],
       "concreteType": "AlbumsConnection",
       "kind": "LinkedField",
       "name": "__GalleryAlbumsFragment_albums_connection",
@@ -183,6 +197,24 @@ return {
             }
           ],
           "storageKey": null
+        },
+        {
+          "alias": null,
+          "args": null,
+          "concreteType": "Album",
+          "kind": "LinkedField",
+          "name": "nodes",
+          "plural": true,
+          "selections": [
+            {
+              "alias": null,
+              "args": null,
+              "kind": "ScalarField",
+              "name": "docId",
+              "storageKey": null
+            }
+          ],
+          "storageKey": null
         }
       ],
       "storageKey": null
@@ -193,6 +225,6 @@ return {
 };
 })();
 
-(node as any).hash = "2c1502dd7166d2d2e46c19e1adeeffb6";
+(node as any).hash = "5fc44c8d36bdbf4cfbd2002e5fbf2335";
 
 export default node;

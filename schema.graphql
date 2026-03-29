@@ -182,7 +182,7 @@ type PageInfo {
 type QueryRoot {
 	randomAlbum: Album!
 	album(id: ID!): Album!
-	albums(after: String, before: String, first: Int, last: Int, title: String): AlbumsConnection!
+	albums(after: String, before: String, first: Int, last: Int, order: SortOrder, title: String): AlbumsConnection!
 	image(id: String!): Image!
 	tasks: [Task!]!
 	activeTasks: [ActiveTask!]!
@@ -192,6 +192,11 @@ type QueryRoot {
 
 type QueueCleared implements TaskEvent {
 	type: TaskEventType!
+}
+
+enum SortOrder {
+	ASC
+	DESC
 }
 
 type SubscriptionRoot {

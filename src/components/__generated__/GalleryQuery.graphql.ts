@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<02db85a79355cef4ce59d0df7455b5d7>>
+ * @generated SignedSource<<6bff6dc1cc1abb2f05d1c1892117f4da>>
  * @lightSyntaxTransform
  * @nogrep
  */
@@ -10,7 +10,10 @@
 
 import { ConcreteRequest } from 'relay-runtime';
 import { FragmentRefs } from "relay-runtime";
-export type GalleryQuery$variables = Record<PropertyKey, never>;
+export type SortOrder = "ASC" | "DESC" | "%future added value";
+export type GalleryQuery$variables = {
+  order?: SortOrder | null | undefined;
+};
 export type GalleryQuery$data = {
   readonly " $fragmentSpreads": FragmentRefs<"GalleryAlbumsFragment">;
 };
@@ -22,26 +25,39 @@ export type GalleryQuery = {
 const node: ConcreteRequest = (function(){
 var v0 = [
   {
-    "kind": "Literal",
-    "name": "first",
-    "value": 12
+    "defaultValue": null,
+    "kind": "LocalArgument",
+    "name": "order"
   }
 ],
 v1 = {
+  "kind": "Variable",
+  "name": "order",
+  "variableName": "order"
+},
+v2 = [
+  {
+    "kind": "Literal",
+    "name": "first",
+    "value": 12
+  },
+  (v1/*: any*/)
+],
+v3 = {
   "alias": null,
   "args": null,
   "kind": "ScalarField",
   "name": "id",
   "storageKey": null
 },
-v2 = {
+v4 = {
   "alias": null,
   "args": null,
   "kind": "ScalarField",
   "name": "url",
   "storageKey": null
 },
-v3 = {
+v5 = {
   "alias": null,
   "args": null,
   "kind": "ScalarField",
@@ -50,13 +66,15 @@ v3 = {
 };
 return {
   "fragment": {
-    "argumentDefinitions": [],
+    "argumentDefinitions": (v0/*: any*/),
     "kind": "Fragment",
     "metadata": null,
     "name": "GalleryQuery",
     "selections": [
       {
-        "args": null,
+        "args": [
+          (v1/*: any*/)
+        ],
         "kind": "FragmentSpread",
         "name": "GalleryAlbumsFragment"
       }
@@ -66,13 +84,13 @@ return {
   },
   "kind": "Request",
   "operation": {
-    "argumentDefinitions": [],
+    "argumentDefinitions": (v0/*: any*/),
     "kind": "Operation",
     "name": "GalleryQuery",
     "selections": [
       {
         "alias": null,
-        "args": (v0/*: any*/),
+        "args": (v2/*: any*/),
         "concreteType": "AlbumsConnection",
         "kind": "LinkedField",
         "name": "albums",
@@ -133,9 +151,9 @@ return {
                 "name": "node",
                 "plural": false,
                 "selections": [
-                  (v1/*: any*/),
-                  (v2/*: any*/),
                   (v3/*: any*/),
+                  (v4/*: any*/),
+                  (v5/*: any*/),
                   {
                     "alias": null,
                     "args": null,
@@ -186,8 +204,8 @@ return {
                         "name": "nodes",
                         "plural": true,
                         "selections": [
-                          (v1/*: any*/),
                           (v3/*: any*/),
+                          (v5/*: any*/),
                           {
                             "alias": null,
                             "args": null,
@@ -195,7 +213,7 @@ return {
                             "name": "seq",
                             "storageKey": null
                           },
-                          (v2/*: any*/)
+                          (v4/*: any*/)
                         ],
                         "storageKey": null
                       }
@@ -221,14 +239,34 @@ return {
               }
             ],
             "storageKey": null
+          },
+          {
+            "alias": null,
+            "args": null,
+            "concreteType": "Album",
+            "kind": "LinkedField",
+            "name": "nodes",
+            "plural": true,
+            "selections": [
+              {
+                "alias": null,
+                "args": null,
+                "kind": "ScalarField",
+                "name": "docId",
+                "storageKey": null
+              }
+            ],
+            "storageKey": null
           }
         ],
-        "storageKey": "albums(first:12)"
+        "storageKey": null
       },
       {
         "alias": null,
-        "args": (v0/*: any*/),
-        "filters": null,
+        "args": (v2/*: any*/),
+        "filters": [
+          "order"
+        ],
         "handle": "connection",
         "key": "GalleryAlbumsFragment_albums",
         "kind": "LinkedHandle",
@@ -237,16 +275,16 @@ return {
     ]
   },
   "params": {
-    "cacheID": "6b15eb4647d66f35a8bf18091a987d87",
+    "cacheID": "7ec1c8d2ef4c5587fdcc25d83694a415",
     "id": null,
     "metadata": {},
     "name": "GalleryQuery",
     "operationKind": "query",
-    "text": "query GalleryQuery {\n  ...GalleryAlbumsFragment\n}\n\nfragment AlbumFragment on Album {\n  id\n  url\n  status\n  pageDate\n  pageTitle\n  title\n  count\n  images(first: 1) {\n    nodes {\n      ...AlbumImageFragment\n    }\n  }\n}\n\nfragment AlbumImageFragment on Image {\n  id\n  status\n  seq\n  url\n}\n\nfragment GalleryAlbumsFragment on QueryRoot {\n  albums(first: 12) {\n    pageInfo {\n      hasPreviousPage\n      hasNextPage\n      startCursor\n      endCursor\n    }\n    edges {\n      node {\n        id\n        ...AlbumFragment\n        __typename\n      }\n      cursor\n    }\n  }\n}\n"
+    "text": "query GalleryQuery(\n  $order: SortOrder\n) {\n  ...GalleryAlbumsFragment_17VYVu\n}\n\nfragment AlbumFragment on Album {\n  id\n  url\n  status\n  pageDate\n  pageTitle\n  title\n  count\n  images(first: 1) {\n    nodes {\n      ...AlbumImageFragment\n    }\n  }\n}\n\nfragment AlbumImageFragment on Image {\n  id\n  status\n  seq\n  url\n}\n\nfragment GalleryAlbumsFragment_17VYVu on QueryRoot {\n  albums(first: 12, order: $order) {\n    pageInfo {\n      hasPreviousPage\n      hasNextPage\n      startCursor\n      endCursor\n    }\n    edges {\n      node {\n        id\n        ...AlbumFragment\n        __typename\n      }\n      cursor\n    }\n    nodes {\n      docId\n    }\n  }\n}\n"
   }
 };
 })();
 
-(node as any).hash = "040e88ee364794345af55fc2368b7914";
+(node as any).hash = "331adf47bda0f1657b2641b33a4f9473";
 
 export default node;

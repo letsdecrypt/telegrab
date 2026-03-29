@@ -8,12 +8,12 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { type CSSProperties, useCallback, useEffect, useRef } from "react";
 import { useBoolean } from "ahooks";
 import Header from "./Header.tsx";
-import { parentClz, albumClz, wrapperClz } from "../constants.ts";
+import { albumClz, parentClz, wrapperClz } from "../constants.ts";
 import { last } from "es-toolkit";
 
 const GalleryQuery = graphql`
-  query GalleryQuery {
-    ...GalleryAlbumsFragment
+  query GalleryQuery($order: SortOrder) {
+    ...GalleryAlbumsFragment @arguments(order: $order)
   }
 `;
 
@@ -24,10 +24,16 @@ const GalleryAlbumsFragment = graphql`
     before: { type: "String" }
     first: { type: "Int", defaultValue: 12 }
     last: { type: "Int" }
+    order: { type: "SortOrder" }
   )
   @refetchable(queryName: "GalleryAlbumsRefetchQuery") {
-    albums(after: $after, before: $before, first: $first, last: $last)
-      @connection(key: "GalleryAlbumsFragment_albums") {
+    albums(
+      after: $after
+      before: $before
+      first: $first
+      last: $last
+      order: $order
+    ) @connection(key: "GalleryAlbumsFragment_albums") {
       pageInfo {
         hasPreviousPage
         hasNextPage
@@ -40,11 +46,17 @@ const GalleryAlbumsFragment = graphql`
           ...AlbumFragment
         }
       }
+      nodes {
+        docId
+      }
     }
   }
 `;
 function Gallery() {
-  const queryData = useLazyLoadQuery<GalleryQueryType>(GalleryQuery, {});
+  const [desc, { setTrue: setDesc, setFalse: setAsc }] = useBoolean(true);
+  const queryData = useLazyLoadQuery<GalleryQueryType>(GalleryQuery, {
+    order: desc ? "DESC" : "ASC",
+  });
   const {
     data,
     hasNext,
@@ -59,21 +71,12 @@ function Gallery() {
     GalleryAlbumsFragment$key
   >(GalleryAlbumsFragment, queryData);
   const albumEdges = data.albums.edges;
-  const [desc, { setTrue: setDesc, setFalse: setAsc }] = useBoolean();
   const onStartReached = useCallback(() => {
-    if (desc) {
-      loadNext(12);
-    } else {
-      loadPrevious(12);
-    }
-  }, [desc, loadNext, loadPrevious]);
+    loadPrevious(12);
+  }, [loadNext]);
   const onEndReached = useCallback(() => {
-    if (desc) {
-      loadPrevious(12);
-    } else {
-      loadNext(12);
-    }
-  }, [desc, loadNext, loadPrevious]);
+    loadNext(12);
+  }, [loadNext]);
   const parentRef = useRef<HTMLDivElement>(null);
   const virtualizer = useVirtualizer({
     count: hasNext ? albumEdges.length + 1 : albumEdges.length,
@@ -111,6 +114,7 @@ function Gallery() {
                 setAsc();
               }
             }}
+            checked={desc}
           />
         </form>
       </Header>
