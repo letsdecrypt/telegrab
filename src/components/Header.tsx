@@ -5,6 +5,7 @@ import { RelayEnvironment } from "../relay/RelayEnvironment.ts";
 import type { HeaderRandomAlbumQuery as HeaderRandomAlbumQueryType } from "./__generated__/HeaderRandomAlbumQuery.graphql.ts";
 import { graphql } from "relay-runtime";
 import { Button } from "@/components/ui/button";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 const HeaderRandomAlbumQuery = graphql`
   query HeaderRandomAlbumQuery {
@@ -46,7 +47,10 @@ function Header(props: PropsWithChildren) {
           Random Album
         </Button>
       </div>
-      {props.children}
+      <div className="flex items-center gap-2">
+        {props.children}
+        <ThemeToggle />
+      </div>
     </header>
   );
 }

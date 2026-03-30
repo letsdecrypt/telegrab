@@ -8,6 +8,7 @@ import {
   createHashHistory,
 } from "@tanstack/react-router";
 import { routeTree } from "./routeTree.gen";
+import { ThemeProvider } from "@/components/theme-provider";
 
 const hashHistory = createHashHistory();
 const router = createRouter({ routeTree, history: hashHistory });
@@ -19,9 +20,16 @@ declare module "@tanstack/react-router" {
 }
 
 createRoot(document.getElementById("root")!).render(
-  <RelayEnvironmentProvider environment={RelayEnvironment}>
-    <StrictMode>
-      <RouterProvider router={router} />
-    </StrictMode>
-  </RelayEnvironmentProvider>,
+  <ThemeProvider
+    attribute="class"
+    defaultTheme="system"
+    enableSystem
+    disableTransitionOnChange
+  >
+    <RelayEnvironmentProvider environment={RelayEnvironment}>
+      <StrictMode>
+        <RouterProvider router={router} />
+      </StrictMode>
+    </RelayEnvironmentProvider>
+  </ThemeProvider>,
 );

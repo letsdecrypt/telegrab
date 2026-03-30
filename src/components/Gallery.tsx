@@ -5,13 +5,14 @@ import type { GalleryAlbumsRefetchQuery } from "./__generated__/GalleryAlbumsRef
 import type { GalleryAlbumsFragment$key } from "./__generated__/GalleryAlbumsFragment.graphql.ts";
 import Album from "./Album.tsx";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { type CSSProperties, useCallback, useEffect, useRef } from "react";
+import { type CSSProperties, useCallback, useEffect, useRef, useState } from "react";
 import { useBoolean } from "ahooks";
 import Header from "./Header.tsx";
 import { albumClz, parentClz, wrapperClz } from "../constants.ts";
 import { last } from "es-toolkit";
 import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 
 const GalleryQuery = graphql`
   query GalleryQuery($order: SortOrder) {
@@ -54,8 +55,27 @@ const GalleryAlbumsFragment = graphql`
     }
   }
 `;
+
+// Responsive breakpoints for columns
+const BREAKPOINTS = [
+  { minWidth: 0, columns: 2, rowHeight: 280 },
+  { minWidth: 640, columns: 3, rowHeight: 320 },
+  { minWidth: 768, columns: 3, rowHeight: 360 },
+  { minWidth: 1024, columns: 4, rowHeight: 380 },
+  { minWidth: 1280, columns: 5, rowHeight: 400 },
+  { minWidth: 1536, columns: 6, rowHeight: 420 },
+];
+
+function getLayoutConfig(width: number) {
+  const config = BREAKPOINTS.find((bp) => width >= bp.minWidth);
+  return config ?? BREAKPOINTS[0];
+}
+
 function Gallery() {
   const [desc, { setTrue: setDesc, setFalse: setAsc }] = useBoolean(true);
+  const [containerWidth, setContainerWidth] = useState(0);
+  const containerRef = useRef<HTMLDivElement>(null);
+
   const queryData = useLazyLoadQuery<GalleryQueryType>(GalleryQuery, {
     order: desc ? "DESC" : "ASC",
   });
@@ -69,6 +89,22 @@ function Gallery() {
     GalleryAlbumsFragment$key
   >(GalleryAlbumsFragment, queryData);
   const albumEdges = data.albums.edges;
+
+  const layoutConfig = getLayoutConfig(containerWidth);
+  const columns = layoutConfig.columns;
+  const rowHeight = layoutConfig.rowHeight;
+
+  useEffect(() => {
+    const updateWidth = () => {
+      if (containerRef.current) {
+        setContainerWidth(containerRef.current.offsetWidth);
+      }
+    };
+    updateWidth();
+    window.addEventListener("resize", updateWidth);
+    return () => window.removeEventListener("resize", updateWidth);
+  }, []);
+
   const onEndReached = useCallback(() => {
     loadNext(12);
   }, [loadNext]);
@@ -76,7 +112,7 @@ function Gallery() {
   const virtualizer = useVirtualizer({
     count: hasNext ? albumEdges.length + 1 : albumEdges.length,
     getScrollElement: () => parentRef.current,
-    estimateSize: () => 400,
+    estimateSize: () => rowHeight,
     gap: 10,
     overscan: 1,
     useFlushSync: false,
@@ -93,6 +129,7 @@ function Gallery() {
       onEndReached();
     }
   }, [hasNext, onEndReached, albumEdges.length, isLoadingNext, virtualItems]);
+
   return (
     <>
       <Header>
@@ -100,27 +137,27 @@ function Gallery() {
           <Button variant="ghost">
             <Link to="/search">Search</Link>
           </Button>
-          <label className="flex items-center gap-2 text-sm cursor-pointer">
-            <input
-              name="desc"
-              type="checkbox"
-              className="accent-primary"
-              onChange={(evt) => {
-                const { checked } = evt.target;
+          <div className="flex items-center gap-2">
+            <Switch
+              id="desc-mode"
+              checked={desc}
+              onCheckedChange={(checked) => {
                 if (checked) {
                   setDesc();
                 } else {
                   setAsc();
                 }
               }}
-              checked={desc}
             />
-            <span>Desc</span>
-          </label>
+            <label htmlFor="desc-mode" className="text-sm cursor-pointer">
+              Desc
+            </label>
+          </div>
         </div>
       </Header>
       <main ref={parentRef} className={parentClz}>
         <div
+          ref={containerRef}
           className={wrapperClz}
           style={{
             height: `${virtualizer.getTotalSize()}px`,
@@ -130,6 +167,7 @@ function Gallery() {
             const edge = albumEdges[virtualItem.index];
             const style: CSSProperties = {
               height: `${virtualItem.size}px`,
+              width: `${100 / columns}%`,
               transform: `translateY(${virtualItem.start}px)`,
             };
             return (
