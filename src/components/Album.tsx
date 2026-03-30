@@ -5,9 +5,7 @@ import { useFragment, useMutation } from "react-relay";
 import AlbumImage from "./AlbumImage.tsx";
 import { generateDocPath } from "../utils.ts";
 import Timestamp from "./Timestamp.tsx";
-import { type CSSProperties, useEffect } from "react";
-import { Link } from "@tanstack/react-router";
-import { albumClz } from "../constants.ts";
+import { useEffect } from "react";
 
 const AlbumFragment = graphql`
   fragment AlbumFragment on Album {
@@ -58,7 +56,7 @@ function Album({ album }: Props) {
   const image = data.images.nodes[0];
   const docPath = generateDocPath({ url: data.url })!;
   return (
-    <Link to={`/album/${data.id}`}>
+    <a href={`/#/album/${data.id}`} target="_blank">
       <div className="text-gray-500 text-sm absolute top-0 left-0 bg-gray-200/50">
         <div>
           {data.title || data.pageTitle}({data.count})
@@ -66,7 +64,7 @@ function Album({ album }: Props) {
         <Timestamp time={data.pageDate} />
       </div>
       <AlbumImage image={image} docPath={docPath} />
-    </Link>
+    </a>
   );
 }
 

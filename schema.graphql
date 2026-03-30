@@ -183,6 +183,7 @@ type QueryRoot {
 	randomAlbum: Album!
 	album(id: ID!): Album!
 	albums(after: String, before: String, first: Int, last: Int, order: SortOrder, title: String): AlbumsConnection!
+	albumSearch(keyword: String): [Album!]!
 	image(id: String!): Image!
 	tasks: [Task!]!
 	activeTasks: [ActiveTask!]!

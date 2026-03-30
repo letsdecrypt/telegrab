@@ -10,6 +10,7 @@ import { useBoolean } from "ahooks";
 import Header from "./Header.tsx";
 import { albumClz, parentClz, wrapperClz } from "../constants.ts";
 import { last } from "es-toolkit";
+import { Link } from "@tanstack/react-router";
 
 const GalleryQuery = graphql`
   query GalleryQuery($order: SortOrder) {
@@ -101,6 +102,7 @@ function Gallery() {
   return (
     <>
       <Header>
+        <Link to={"/search"}>Search</Link>
         <form>
           <label htmlFor="desc">Desc</label>
           <input
