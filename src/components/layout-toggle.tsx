@@ -1,0 +1,70 @@
+"use client";
+
+import {
+  ArrowDownToLine,
+  ArrowRightToLine,
+  ArrowLeftToLine,
+} from "lucide-react";
+
+type LayoutMode = "vertical" | "horizontal";
+type DirectionMode = "ltr" | "rtl";
+
+interface LayoutToggleProps {
+  layoutMode: LayoutMode;
+  directionMode: DirectionMode;
+  onLayoutChange: (mode: LayoutMode) => void;
+  onDirectionChange: (mode: DirectionMode) => void;
+}
+
+export function LayoutToggle({
+  layoutMode,
+  directionMode,
+  onLayoutChange,
+  onDirectionChange,
+}: LayoutToggleProps) {
+  // Cycle through layouts: vertical -> horizontal
+  const cycleLayout = () => {
+    const next = layoutMode === "vertical" ? "horizontal" : "vertical";
+    onLayoutChange(next);
+  };
+
+  // Cycle through directions: ltr -> rtl
+  const cycleDirection = () => {
+    const next = directionMode === "ltr" ? "rtl" : "ltr";
+    onDirectionChange(next);
+  };
+
+  // Get icon based on layout and direction
+  const getLayoutIcon = () => {
+    if (layoutMode === "vertical") {
+      return <ArrowDownToLine className="h-4 w-4" />;
+    }
+    return <ArrowRightToLine className="h-4 w-4" />;
+  };
+
+  const getDirectionIcon = () => {
+    if (directionMode === "ltr") {
+      return <ArrowLeftToLine className="h-4 w-4" />;
+    }
+    return <ArrowRightToLine className="h-4 w-4" />;
+  };
+
+  return (
+    <div className="flex items-center gap-1">
+      <button
+        onClick={cycleLayout}
+        className="h-8 w-8 rounded-md hover:bg-muted flex items-center justify-center"
+        title={layoutMode === "vertical" ? "Vertical" : "Horizontal"}
+      >
+        {getLayoutIcon()}
+      </button>
+      <button
+        onClick={cycleDirection}
+        className="h-8 w-8 rounded-md hover:bg-muted flex items-center justify-center"
+        title={directionMode === "ltr" ? "Left to Right" : "Right to Left"}
+      >
+        {getDirectionIcon()}
+      </button>
+    </div>
+  );
+}

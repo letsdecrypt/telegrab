@@ -58,9 +58,7 @@ export function AlbumSearch() {
       <div className={clsx("p-4", parentClz)}>
         {searchTerm && (
           <div className="mb-4 text-muted-foreground flex items-center gap-2">
-            <span>
-              搜索结果：{albums.length} 条记录
-            </span>
+            <span>搜索结果：{albums.length} 条记录</span>
             {albums.length === 10 && (
               <span className="text-sm">(最多显示 10 条)</span>
             )}

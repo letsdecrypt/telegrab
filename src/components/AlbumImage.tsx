@@ -4,8 +4,7 @@ import { generatePicUrl } from "../utils.ts";
 import { useEffect } from "react";
 import type { AlbumImageFragment$key } from "./__generated__/AlbumImageFragment.graphql.ts";
 import type { AlbumImageDownloadMutation as AlbumImageDownloadMutationType } from "./__generated__/AlbumImageDownloadMutation.graphql.ts";
-
-// todo: if not downloaded, enqueue pic download task
+import { Skeleton } from "@/components/ui/skeleton";
 
 const AlbumImageFragment = graphql`
   fragment AlbumImageFragment on Image {
@@ -45,16 +44,20 @@ function AlbumImage({ image, docPath }: Props) {
         },
       });
     }
-  }, [data.status]);
+  }, [commitMutation, data.id, data.status, isMutationInFlight]);
 
   if (data.status === 0) {
-    return <div className="w-auto h-100 text-center">No Image</div>;
+    return (
+      <div className="w-full h-full flex items-center justify-center bg-muted p-4">
+        <Skeleton className="w-full h-full" />
+      </div>
+    );
   }
   const localPic = generatePicUrl({ url: data.url, seq: data.seq }, 1);
   return (
     <img
       key={localPic.seq}
-      className="w-auto h-100"
+      className="max-w-full max-h-full w-auto h-auto object-contain"
       loading="lazy"
       src={`/resource/pic/${docPath}/${localPic.seq}.${localPic.ext}`}
       alt={localPic.seq.toString()}

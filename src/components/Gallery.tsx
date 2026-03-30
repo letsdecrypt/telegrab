@@ -5,11 +5,10 @@ import type { GalleryAlbumsRefetchQuery } from "./__generated__/GalleryAlbumsRef
 import type { GalleryAlbumsFragment$key } from "./__generated__/GalleryAlbumsFragment.graphql.ts";
 import Album from "./Album.tsx";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { type CSSProperties, useCallback, useEffect, useRef, useState } from "react";
-import { useBoolean } from "ahooks";
+import { useEffect, useRef } from "react";
+import { useBoolean, useResponsive } from "ahooks";
 import Header from "./Header.tsx";
-import { albumClz, parentClz, wrapperClz } from "../constants.ts";
-import { last } from "es-toolkit";
+import { parentClz } from "../constants.ts";
 import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -56,79 +55,58 @@ const GalleryAlbumsFragment = graphql`
   }
 `;
 
-// Responsive breakpoints for columns
-const BREAKPOINTS = [
-  { minWidth: 0, columns: 2, rowHeight: 280 },
-  { minWidth: 640, columns: 3, rowHeight: 320 },
-  { minWidth: 768, columns: 3, rowHeight: 360 },
-  { minWidth: 1024, columns: 4, rowHeight: 380 },
-  { minWidth: 1280, columns: 5, rowHeight: 400 },
-  { minWidth: 1536, columns: 6, rowHeight: 420 },
-];
-
-function getLayoutConfig(width: number) {
-  const config = BREAKPOINTS.find((bp) => width >= bp.minWidth);
-  return config ?? BREAKPOINTS[0];
+// Get columns based on responsive info (from large to small)
+function getColumns(responsive: Record<string, boolean>): number {
+  if (responsive.xxl) return 6;
+  if (responsive.xl) return 5;
+  if (responsive.lg) return 4;
+  if (responsive.md) return 3;
+  if (responsive.sm) return 3;
+  if (responsive.xs) return 2;
+  return 2;
 }
 
 function Gallery() {
   const [desc, { setTrue: setDesc, setFalse: setAsc }] = useBoolean(true);
-  const [containerWidth, setContainerWidth] = useState(0);
+  const responsive = useResponsive();
   const containerRef = useRef<HTMLDivElement>(null);
 
   const queryData = useLazyLoadQuery<GalleryQueryType>(GalleryQuery, {
     order: desc ? "DESC" : "ASC",
   });
-  const {
-    data,
-    hasNext,
-    loadNext,
-    isLoadingNext,
-  } = usePaginationFragment<
+  const { data, hasNext, loadNext, isLoadingNext } = usePaginationFragment<
     GalleryAlbumsRefetchQuery,
     GalleryAlbumsFragment$key
   >(GalleryAlbumsFragment, queryData);
   const albumEdges = data.albums.edges;
 
-  const layoutConfig = getLayoutConfig(containerWidth);
-  const columns = layoutConfig.columns;
-  const rowHeight = layoutConfig.rowHeight;
+  const columns = getColumns(responsive);
+  const rowHeight = 380;
 
-  useEffect(() => {
-    const updateWidth = () => {
-      if (containerRef.current) {
-        setContainerWidth(containerRef.current.offsetWidth);
-      }
-    };
-    updateWidth();
-    window.addEventListener("resize", updateWidth);
-    return () => window.removeEventListener("resize", updateWidth);
-  }, []);
-
-  const onEndReached = useCallback(() => {
-    loadNext(12);
-  }, [loadNext]);
   const parentRef = useRef<HTMLDivElement>(null);
+
+  const totalItems = hasNext ? albumEdges.length + 1 : albumEdges.length;
+  const rowCount = Math.ceil(totalItems / columns);
+
   const virtualizer = useVirtualizer({
-    count: hasNext ? albumEdges.length + 1 : albumEdges.length,
+    count: rowCount,
     getScrollElement: () => parentRef.current,
     estimateSize: () => rowHeight,
-    gap: 10,
-    overscan: 1,
+    gap: 4,
+    overscan: 3,
     useFlushSync: false,
   });
+
+  // Use virtualizer's state instead of getVirtualItems() to avoid infinite loop
   const virtualItems = virtualizer.getVirtualItems();
+  const lastVisibleIndex = virtualizer.range?.endIndex ?? -1;
+
   useEffect(() => {
-    const lastItem = last(virtualItems);
-
-    if (!lastItem) {
-      return;
+    // Only load more when user scrolls near the end
+    if (hasNext && !isLoadingNext && lastVisibleIndex >= rowCount - 2) {
+      loadNext(12);
     }
-
-    if (lastItem.index >= albumEdges.length - 1 && hasNext && !isLoadingNext) {
-      onEndReached();
-    }
-  }, [hasNext, onEndReached, albumEdges.length, isLoadingNext, virtualItems]);
+  }, [hasNext, isLoadingNext, lastVisibleIndex, rowCount, loadNext]);
 
   return (
     <>
@@ -158,33 +136,48 @@ function Gallery() {
       <main ref={parentRef} className={parentClz}>
         <div
           ref={containerRef}
-          className={wrapperClz}
+          className="grid gap-4"
           style={{
+            gridTemplateColumns: `repeat(${columns}, 1fr)`,
             height: `${virtualizer.getTotalSize()}px`,
           }}
         >
-          {virtualItems.map((virtualItem) => {
-            const edge = albumEdges[virtualItem.index];
-            const style: CSSProperties = {
-              height: `${virtualItem.size}px`,
-              width: `${100 / columns}%`,
-              transform: `translateY(${virtualItem.start}px)`,
-            };
-            return (
-              <div className={albumClz} style={style} key={virtualItem.index}>
-                {isLoadingNext ? (
-                  hasNext ? (
-                    "Loading more..."
-                  ) : (
-                    "Nothing more to load"
-                  )
-                ) : edge?.node ? (
-                  <Album album={edge.node} />
-                ) : (
-                  "Load More"
-                )}
-              </div>
+          {virtualItems.map((virtualRow) => {
+            const rowStartIndex = virtualRow.index * columns;
+            const rowItems = albumEdges.slice(
+              rowStartIndex,
+              rowStartIndex + columns,
             );
+
+            return rowItems.map((edge, colIndex) => {
+              const itemIndex = rowStartIndex + colIndex;
+              const isLoaderRow = itemIndex >= albumEdges.length;
+
+              if (isLoaderRow) {
+                if (hasNext && !isLoadingNext) {
+                  return (
+                    <div
+                      key="loader"
+                      className="flex items-center justify-center h-full text-muted-foreground"
+                    >
+                      加载更多...
+                    </div>
+                  );
+                }
+                return null;
+              }
+
+              return (
+                <div
+                  key={edge?.node?.id ?? itemIndex}
+                  style={{
+                    height: `${virtualRow.size}px`,
+                  }}
+                >
+                  {edge?.node ? <Album album={edge.node} /> : null}
+                </div>
+              );
+            });
           })}
         </div>
       </main>

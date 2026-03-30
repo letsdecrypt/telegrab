@@ -21,6 +21,7 @@
     "ahooks": "^3.9.7",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "date-fns": "^4.1.0",
     "es-toolkit": "^1.45.1",
     "graphql": "^16.13.2",
     "graphql-ws": "^6.0.8",

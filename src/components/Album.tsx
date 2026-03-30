@@ -6,6 +6,13 @@ import AlbumImage from "./AlbumImage.tsx";
 import { generateDocPath } from "../utils.ts";
 import Timestamp from "./Timestamp.tsx";
 import { useEffect } from "react";
+import {
+  Card,
+  CardContent,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 
 const AlbumFragment = graphql`
   fragment AlbumFragment on Album {
@@ -50,20 +57,40 @@ function Album({ album }: Props) {
       });
     }
   }, [commitMutation, data.id, data.status, isMutationInFlight]);
-  if (data.status === 0) {
-    return <span>{data.url}</span>;
-  }
+
   const image = data.images.nodes[0];
   const docPath = generateDocPath({ url: data.url })!;
+
+  if (data.status === 0) {
+    return (
+      <Card className="overflow-hidden h-full">
+        <CardHeader className="p-3">
+          <CardTitle className="text-sm font-medium line-clamp-2">
+            {data.url}
+          </CardTitle>
+        </CardHeader>
+      </Card>
+    );
+  }
+
   return (
-    <a href={`/#/album/${data.id}`} target="_blank">
-      <div className="text-gray-500 text-sm absolute top-0 left-0 bg-gray-200/50">
-        <div>
-          {data.title || data.pageTitle}({data.count})
+    <a href={`/#/album/${data.id}`} target="_blank" className="block h-full">
+      <Card className="overflow-hidden h-full hover:shadow-lg transition-shadow">
+        <div className="aspect-[3/4] relative overflow-hidden bg-muted">
+          <AlbumImage image={image} docPath={docPath} />
         </div>
-        <Timestamp time={data.pageDate} />
-      </div>
-      <AlbumImage image={image} docPath={docPath} />
+        <CardHeader className="p-3">
+          <CardTitle className="text-sm font-medium line-clamp-2">
+            {data.title || data.pageTitle}
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="p-3 pt-0 text-xs text-muted-foreground">
+          <span>{data.count} 张图片</span>
+        </CardContent>
+        <CardFooter className="p-3 pt-0">
+          <Timestamp time={data.pageDate} />
+        </CardFooter>
+      </Card>
     </a>
   );
 }

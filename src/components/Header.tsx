@@ -36,15 +36,17 @@ function Header(props: PropsWithChildren) {
     }
   }, [navigate]);
   return (
-    <header
-      className="fixed top-0 left-0 right-0 h-12 bg-background border-b px-4 md:px-6 flex items-center justify-between z-50 overflow-hidden"
-    >
+    <header className="fixed top-0 left-0 right-0 h-12 bg-background border-b px-4 md:px-6 flex items-center justify-between z-50 overflow-hidden">
       <div className="flex items-center gap-4">
         <Link to="/" activeOptions={{ exact: true }}>
           <h1 className="font-bold text-lg">Tele Grab</h1>
         </Link>
-        <Button variant="ghost" size="sm" onClick={fetchAndNavigateToRandomAlbum}>
-          Random Album
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={fetchAndNavigateToRandomAlbum}
+        >
+          Lucky
         </Button>
       </div>
       <div className="flex items-center gap-2">
