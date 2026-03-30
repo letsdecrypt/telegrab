@@ -29,7 +29,7 @@ const TasksQuery = graphql`
 
 function TaskCenter() {
   useTaskSubscription();
-  const data = useLazyLoadQuery<TaskCenterQuery>(TasksQuery, {});
+  useLazyLoadQuery<TaskCenterQuery>(TasksQuery, {});
   return <></>;
 }
 export default TaskCenter;

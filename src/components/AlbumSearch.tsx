@@ -5,6 +5,9 @@ import { useCallback, useState, useTransition } from "react";
 import { parentClz } from "../constants.ts";
 import Header from "./Header.tsx";
 import clsx from "clsx";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 
 const AlbumSearchQuery = graphql`
   query AlbumSearchQuery($keyword: String!) {
@@ -41,35 +44,28 @@ export function AlbumSearch() {
   return (
     <>
       <Header>
-        <form onSubmit={handleSearch} className="m-6">
-          <div className="flex gap-2">
-            <input
-              type="text"
-              value={keyword}
-              onChange={(e) => setKeyword(e.target.value)}
-              placeholder="搜索专辑..."
-              className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-            />
-            <button
-              type="submit"
-              className="px-6 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500"
-            >
-              搜索
-            </button>
-          </div>
+        <form onSubmit={handleSearch} className="flex items-center gap-2">
+          <Input
+            type="text"
+            value={keyword}
+            onChange={(e) => setKeyword(e.target.value)}
+            placeholder="搜索专辑..."
+            className="w-64"
+          />
+          <Button type="submit">搜索</Button>
         </form>
       </Header>
       <div className={clsx("p-4", parentClz)}>
         {searchTerm && (
-          <div className="mb-4 text-gray-600 flex items-center gap-2">
+          <div className="mb-4 text-muted-foreground flex items-center gap-2">
             <span>
               搜索结果：{albums.length} 条记录
             </span>
             {albums.length === 10 && (
-              <span className="ml-2 text-sm">(最多显示 10 条)</span>
+              <span className="text-sm">(最多显示 10 条)</span>
             )}
             {isPending && (
-              <span className="text-blue-500 animate-pulse">加载中...</span>
+              <span className="text-primary animate-pulse">加载中...</span>
             )}
           </div>
         )}
@@ -77,10 +73,7 @@ export function AlbumSearch() {
         {isPending && searchTerm ? (
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
             {Array.from({ length: 10 }).map((_, index) => (
-              <div
-                key={index}
-                className="animate-pulse bg-gray-200 rounded-lg h-64"
-              />
+              <Skeleton key={index} className="h-64 rounded-lg" />
             ))}
           </div>
         ) : (
@@ -94,13 +87,13 @@ export function AlbumSearch() {
             </div>
 
             {!searchTerm && (
-              <div className="text-center text-gray-500 mt-8">
+              <div className="text-center text-muted-foreground mt-8">
                 请输入关键词开始搜索
               </div>
             )}
 
             {searchTerm && albums.length === 0 && (
-              <div className="text-center text-gray-500 mt-8">
+              <div className="text-center text-muted-foreground mt-8">
                 未找到匹配的专辑
               </div>
             )}

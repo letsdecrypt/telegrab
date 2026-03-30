@@ -11,6 +11,7 @@ import Header from "./Header.tsx";
 import { albumClz, parentClz, wrapperClz } from "../constants.ts";
 import { last } from "es-toolkit";
 import { Link } from "@tanstack/react-router";
+import { Button } from "@/components/ui/button";
 
 const GalleryQuery = graphql`
   query GalleryQuery($order: SortOrder) {
@@ -61,20 +62,13 @@ function Gallery() {
   const {
     data,
     hasNext,
-    hasPrevious,
     loadNext,
     isLoadingNext,
-    loadPrevious,
-    isLoadingPrevious,
-    refetch,
   } = usePaginationFragment<
     GalleryAlbumsRefetchQuery,
     GalleryAlbumsFragment$key
   >(GalleryAlbumsFragment, queryData);
   const albumEdges = data.albums.edges;
-  const onStartReached = useCallback(() => {
-    loadPrevious(12);
-  }, [loadNext]);
   const onEndReached = useCallback(() => {
     loadNext(12);
   }, [loadNext]);
@@ -102,23 +96,28 @@ function Gallery() {
   return (
     <>
       <Header>
-        <Link to={"/search"}>Search</Link>
-        <form>
-          <label htmlFor="desc">Desc</label>
-          <input
-            name="desc"
-            type="checkbox"
-            onChange={(evt) => {
-              const { checked } = evt.target;
-              if (checked) {
-                setDesc();
-              } else {
-                setAsc();
-              }
-            }}
-            checked={desc}
-          />
-        </form>
+        <div className="flex items-center gap-4">
+          <Button variant="ghost">
+            <Link to="/search">Search</Link>
+          </Button>
+          <label className="flex items-center gap-2 text-sm cursor-pointer">
+            <input
+              name="desc"
+              type="checkbox"
+              className="accent-primary"
+              onChange={(evt) => {
+                const { checked } = evt.target;
+                if (checked) {
+                  setDesc();
+                } else {
+                  setAsc();
+                }
+              }}
+              checked={desc}
+            />
+            <span>Desc</span>
+          </label>
+        </div>
       </Header>
       <main ref={parentRef} className={parentClz}>
         <div

@@ -12,6 +12,7 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { useBoolean } from "ahooks";
 import { parentClz, wrapperClz } from "../constants.ts";
 import { last } from "es-toolkit";
+import { Button } from "@/components/ui/button";
 
 const AlbumBrowseQuery = graphql`
   query AlbumBrowseQuery($albumId: String!) {
@@ -63,22 +64,16 @@ function AlbumBrowse(props: Props) {
   const {
     data,
     hasNext,
-    hasPrevious,
     loadNext,
     isLoadingNext,
-    loadPrevious,
-    isLoadingPrevious,
   } = usePaginationFragment<AlbumImagesRefetchQuery, AlbumBrowseFragment$key>(
     AlbumBrowseFragment,
     queryData.node,
   );
-  const imageEdges = data.images.edges;
+  const imageEdges = data!.images.edges;
   const [horizontal, { setTrue: setHorizontal, setFalse: setVertical }] =
     useBoolean();
   const [rtl, { setTrue: setRtl, setFalse: setLtr }] = useBoolean();
-  const onStartReached = useCallback(() => {
-    loadPrevious(4);
-  }, [loadPrevious]);
   const onEndReached = useCallback(() => {
     loadNext(4);
   }, [loadNext]);
@@ -112,11 +107,41 @@ function AlbumBrowse(props: Props) {
   return (
     <>
       <Header>
-        <div>
-          {data.title || data.pageTitle}({data.count})
-        </div>
-        <div>
+        <div className="flex items-center gap-4">
+          <div className="font-medium">
+            {data.title || data.pageTitle}({data.count})
+          </div>
           <Timestamp time={data.pageDate} />
+          <div className="flex items-center gap-2">
+            <Button
+              variant={horizontal ? "default" : "ghost"}
+              size="sm"
+              onClick={setHorizontal}
+            >
+              Horizontal
+            </Button>
+            <Button
+              variant={!horizontal ? "default" : "ghost"}
+              size="sm"
+              onClick={setVertical}
+            >
+              Vertical
+            </Button>
+            <Button
+              variant={rtl ? "default" : "ghost"}
+              size="sm"
+              onClick={setRtl}
+            >
+              RTL
+            </Button>
+            <Button
+              variant={!rtl ? "default" : "ghost"}
+              size="sm"
+              onClick={setLtr}
+            >
+              LTR
+            </Button>
+          </div>
         </div>
       </Header>
       <main ref={parentRef} className={parentClz}>

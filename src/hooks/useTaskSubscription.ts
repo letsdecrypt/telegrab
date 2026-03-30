@@ -11,9 +11,9 @@ import type { AlbumBrowseFragment$data } from "../components/__generated__/Album
 
 type Task = {
   id: string;
-  innerId?: string;
+  innerId?: string | null;
   taskType: TaskType;
-  taskStatus: TaskStatus;
+  status: TaskStatus;
 };
 
 const TaskUpdatedSubscription = graphql`
@@ -57,7 +57,9 @@ function useTaskSubscription() {
           switch (eventType) {
             case "TASK_ADDED": {
               const task = data?.events.task;
-              set(task?.id, task);
+              if (task?.id) {
+                set(task.id, task);
+              }
               break;
             }
             case "TASK_REMOVED": {
