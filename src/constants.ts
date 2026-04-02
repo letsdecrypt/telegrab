@@ -11,5 +11,5 @@ export const albumClz = clsx(
 // Header height is 48px (h-12)
 export const HEADER_HEIGHT = 48;
 
-export const parentClz = "mt-12 px-2 md:px-4 max-w-full mx-auto overflow-auto";
+export const parentClz = "mt-12 p-2 md md:p-4 max-w-full mx-auto overflow-auto";
 export const wrapperClz = "w-full relative";

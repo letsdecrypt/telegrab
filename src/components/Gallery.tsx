@@ -8,10 +8,11 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { useEffect, useRef } from "react";
 import { useBoolean, useResponsive } from "ahooks";
 import Header from "./Header.tsx";
-import { parentClz } from "../constants.ts";
+import { HEADER_HEIGHT, parentClz } from "../constants.ts";
 import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
+import useWindowHeight from "@/hooks/useWindowHeight.ts";
 
 const GalleryQuery = graphql`
   query GalleryQuery($order: SortOrder) {
@@ -48,19 +49,16 @@ const GalleryAlbumsFragment = graphql`
           ...AlbumFragment
         }
       }
-      nodes {
-        docId
-      }
     }
   }
 `;
 
 // Get columns based on responsive info (from large to small)
 function getColumns(responsive: Record<string, boolean>): number {
-  if (responsive.xxl) return 6;
-  if (responsive.xl) return 5;
-  if (responsive.lg) return 4;
-  if (responsive.md) return 3;
+  if (responsive.xxl) return 7;
+  if (responsive.xl) return 6;
+  if (responsive.lg) return 5;
+  if (responsive.md) return 4;
   if (responsive.sm) return 3;
   if (responsive.xs) return 2;
   return 2;
@@ -68,8 +66,10 @@ function getColumns(responsive: Record<string, boolean>): number {
 
 function Gallery() {
   const [desc, { setTrue: setDesc, setFalse: setAsc }] = useBoolean(true);
+  const windowHeight = useWindowHeight();
   const responsive = useResponsive();
   const containerRef = useRef<HTMLDivElement>(null);
+  const parentRef = useRef<HTMLDivElement>(null);
 
   const queryData = useLazyLoadQuery<GalleryQueryType>(GalleryQuery, {
     order: desc ? "DESC" : "ASC",
@@ -82,8 +82,6 @@ function Gallery() {
 
   const columns = getColumns(responsive);
   const rowHeight = 380;
-
-  const parentRef = useRef<HTMLDivElement>(null);
 
   const totalItems = hasNext ? albumEdges.length + 1 : albumEdges.length;
   const rowCount = Math.ceil(totalItems / columns);
@@ -100,13 +98,15 @@ function Gallery() {
   // Use virtualizer's state instead of getVirtualItems() to avoid infinite loop
   const virtualItems = virtualizer.getVirtualItems();
   const lastVisibleIndex = virtualizer.range?.endIndex ?? -1;
+  // Calculate available height for images
+  const availableHeight = windowHeight - HEADER_HEIGHT;
 
   useEffect(() => {
     // Only load more when user scrolls near the end
     if (hasNext && !isLoadingNext && lastVisibleIndex >= rowCount - 2) {
-      loadNext(12);
+      loadNext(columns * 2);
     }
-  }, [hasNext, isLoadingNext, lastVisibleIndex, rowCount, loadNext]);
+  }, [hasNext, isLoadingNext, lastVisibleIndex, rowCount, columns, loadNext]);
 
   return (
     <>
@@ -133,51 +133,68 @@ function Gallery() {
           </div>
         </div>
       </Header>
-      <main ref={parentRef} className={parentClz}>
+      <main
+        ref={parentRef}
+        className={parentClz}
+        style={{ height: `${availableHeight}px` }}
+      >
         <div
           ref={containerRef}
-          className="grid gap-4"
           style={{
-            gridTemplateColumns: `repeat(${columns}, 1fr)`,
             height: `${virtualizer.getTotalSize()}px`,
           }}
         >
-          {virtualItems.map((virtualRow) => {
+          {virtualItems.map((virtualRow, idx) => {
             const rowStartIndex = virtualRow.index * columns;
             const rowItems = albumEdges.slice(
               rowStartIndex,
               rowStartIndex + columns,
             );
+            return (
+              <div
+                key={virtualRow.key}
+                className="flex gap-2 md:gap-4"
+                style={{
+                  height: `${virtualRow.size}px`,
+                  transform: `translateY(${
+                    virtualRow.start - idx * virtualRow.size
+                  }px)`,
+                }}
+              >
+                {rowItems.map((edge, colIndex) => {
+                  const itemIndex = rowStartIndex + colIndex;
+                  const isLoaderRow = itemIndex >= albumEdges.length;
 
-            return rowItems.map((edge, colIndex) => {
-              const itemIndex = rowStartIndex + colIndex;
-              const isLoaderRow = itemIndex >= albumEdges.length;
-
-              if (isLoaderRow) {
-                if (hasNext && !isLoadingNext) {
+                  if (isLoaderRow) {
+                    if (hasNext && !isLoadingNext) {
+                      return (
+                        <div
+                          key="loader"
+                          className="flex items-center justify-center h-full text-muted-foreground"
+                          style={{
+                            height: `${virtualRow.size}px`,
+                          }}
+                        >
+                          加载更多...
+                        </div>
+                      );
+                    }
+                    return null;
+                  }
                   return (
                     <div
-                      key="loader"
-                      className="flex items-center justify-center h-full text-muted-foreground"
+                      key={edge?.node?.id ?? itemIndex}
+                      className="flex-1 w-0 shrink-0"
+                      style={{
+                        height: `${virtualRow.size}px`,
+                      }}
                     >
-                      加载更多...
+                      {edge?.node ? <Album album={edge.node} /> : null}
                     </div>
                   );
-                }
-                return null;
-              }
-
-              return (
-                <div
-                  key={edge?.node?.id ?? itemIndex}
-                  style={{
-                    height: `${virtualRow.size}px`,
-                  }}
-                >
-                  {edge?.node ? <Album album={edge.node} /> : null}
-                </div>
-              );
-            });
+                })}
+              </div>
+            );
           })}
         </div>
       </main>

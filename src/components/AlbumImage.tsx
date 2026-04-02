@@ -28,27 +28,34 @@ const AlbumImageDownloadMutation = graphql`
 `;
 
 type Props = {
+  emptyHeight?: number;
   image: AlbumImageFragment$key;
   docPath: string;
 };
-function AlbumImage({ image, docPath }: Props) {
+function AlbumImage({ image, docPath, emptyHeight }: Props) {
   const data = useFragment(AlbumImageFragment, image);
-  const [commitMutation, isMutationInFlight] =
-    useMutation<AlbumImageDownloadMutationType>(AlbumImageDownloadMutation);
+  const [commitMutation] = useMutation<AlbumImageDownloadMutationType>(
+    AlbumImageDownloadMutation,
+  );
 
   useEffect(() => {
-    if (data.status === 0 && !isMutationInFlight) {
+    if (data.status === 0) {
       commitMutation({
         variables: {
           input: { id: data.id },
         },
       });
     }
-  }, [commitMutation, data.id, data.status, isMutationInFlight]);
+  }, [data.status]);
 
   if (data.status === 0) {
     return (
-      <div className="w-full h-full flex items-center justify-center bg-muted p-4">
+      <div
+        className="w-full flex items-center justify-center bg-muted p-4"
+        style={{
+          height: emptyHeight,
+        }}
+      >
         <Skeleton className="w-full h-full" />
       </div>
     );

@@ -24,10 +24,12 @@ export default defineConfig({
   server: {
     proxy: {
       "/graphql": {
-        target: "http://127.0.0.1:9000",
+        target: "https://telegrab.o0x0o.cn",
+        changeOrigin: true,
+        secure: false,
         ws: true,
       },
-      "/resource": "http://127.0.0.1:9000",
+      "/resource": "https://telegrab.o0x0o.cn",
     },
   },
 });

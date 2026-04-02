@@ -7,18 +7,16 @@ import { generateDocPath } from "../utils.ts";
 import Timestamp from "./Timestamp.tsx";
 import AlbumImage from "./AlbumImage.tsx";
 import Header from "./Header.tsx";
-import {
-  type CSSProperties,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useBoolean, useResponsive } from "ahooks";
 import { parentClz, wrapperClz, HEADER_HEIGHT } from "../constants.ts";
 import { last } from "es-toolkit";
 import { LayoutToggle } from "@/components/layout-toggle";
+import useWindowHeight from "@/hooks/useWindowHeight.ts";
+import { Button } from "@/components/ui/button.tsx";
+import { ArrowUpToLine } from "lucide-react";
+import { cn } from "@/lib/utils.ts";
 
 const AlbumBrowseQuery = graphql`
   query AlbumBrowseQuery($albumId: String!) {
@@ -33,7 +31,7 @@ const AlbumBrowseFragment = graphql`
   @argumentDefinitions(
     after: { type: "String" }
     before: { type: "String" }
-    first: { type: "Int", defaultValue: 4 }
+    first: { type: "Int", defaultValue: 10 }
     last: { type: "Int" }
   )
   @refetchable(queryName: "AlbumImagesRefetchQuery") {
@@ -64,14 +62,8 @@ type Props = {
   id: string;
 };
 function AlbumBrowse(props: Props) {
-  const [windowHeight, setWindowHeight] = useState(() => window.innerHeight);
+  const windowHeight = useWindowHeight();
   const responsive = useResponsive();
-
-  useEffect(() => {
-    const handleResize = () => setWindowHeight(window.innerHeight);
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
-  }, []);
 
   const queryData = useLazyLoadQuery<AlbumBrowseQueryType>(AlbumBrowseQuery, {
     albumId: props.id,
@@ -83,9 +75,8 @@ function AlbumBrowse(props: Props) {
   const imageEdges = data!.images.edges;
   const [horizontal, { setTrue: setHorizontal, setFalse: setVertical }] =
     useBoolean();
+  const [isVisible, setIsVisible] = useState(false);
   const [rtl, { setTrue: setRtl, setFalse: setLtr }] = useBoolean();
-
-  const parentRef = useRef<HTMLDivElement>(null);
 
   // Check if screen is small
   const isSmallScreen = !responsive.lg;
@@ -93,20 +84,41 @@ function AlbumBrowse(props: Props) {
   // Calculate available height for images
   const availableHeight = windowHeight - HEADER_HEIGHT;
 
+  const parentRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!parentRef.current) {
+      return;
+    }
+    const node = parentRef.current;
+    const toggleVisibility = () => {
+      setIsVisible(node.scrollTop > availableHeight);
+    };
+
+    // 使用 passive: true 提升滚动性能
+    node.addEventListener("scroll", toggleVisibility, { passive: true });
+    return () => {
+      node.removeEventListener("scroll", toggleVisibility);
+    };
+  }, [availableHeight]);
+
   const onEndReached = useCallback(() => {
     loadNext(4);
   }, [loadNext]);
 
   const virtualizer = useVirtualizer({
-    count: hasNext ? imageEdges.length + 1 : imageEdges.length,
+    count: data?.count || 1,
     getScrollElement: () => parentRef.current,
     estimateSize: () => availableHeight,
-    gap: 0,
+    gap: 4,
     horizontal,
     overscan: 1,
     isRtl: rtl,
     useFlushSync: false,
+    enabled: true,
   });
+  function scrollToTop() {
+    virtualizer.scrollToIndex(0, { behavior: "smooth" });
+  }
 
   const virtualItems = virtualizer.getVirtualItems();
 
@@ -161,59 +173,85 @@ function AlbumBrowse(props: Props) {
       </Header>
       <main
         ref={parentRef}
-        className={parentClz}
-        style={{ height: `${availableHeight}px` }}
+        className={cn(parentClz, "relative")}
+        style={{
+          height: availableHeight,
+          overflowY: "auto",
+          contain: "strict",
+          overflowAnchor: "none",
+        }}
       >
         {/* Show title on small screen at the top of content */}
         {isSmallScreen && (
-          <div className="sticky top-0 bg-background border-b px-2 py-1 z-10 flex items-center justify-between">
-            <span className="font-light text-sm">{data.count}&nbsp;</span>
-            <div className="font-medium text-sm truncate">{titleInfo}</div>
-            <Timestamp time={data.pageDate} />
+          <div className="sticky top-0 bg-background border-b px-2 py-1 z-10">
+            <div className="flex items-center justify-between">
+              <span className="font-light text-sm">
+                <span className="font-bold">Pages:</span> {data.count}
+              </span>
+              <span>
+                <span className="font-bold">Date:</span>{" "}
+                <Timestamp time={data.pageDate} />
+              </span>
+            </div>
+            <div className="font-medium text-sm">{titleInfo}</div>
           </div>
         )}
         <div
           className={wrapperClz}
           style={{
             height: isSmallScreen
-              ? `${virtualizer.getTotalSize() - 40}px`
-              : `${virtualizer.getTotalSize()}px`,
-            width: horizontal ? `${virtualizer.getTotalSize()}px` : "100%",
+              ? virtualizer.getTotalSize() - 40
+              : virtualizer.getTotalSize(),
+            width: horizontal ? virtualizer.getTotalSize() : "100%",
           }}
         >
-          {virtualItems.map((virtualItem) => {
-            const edge = imageEdges[virtualItem.index];
-            const style: CSSProperties = horizontal
-              ? {
-                  width: `${virtualItem.size}px`,
-                  height: "100%",
-                  transform: `translateX(${virtualItem.start}px)`,
-                }
-              : {
-                  height: `${virtualItem.size}px`,
-                  transform: `translateY(${virtualItem.start}px)`,
-                };
-            return (
-              <div
-                className="absolute inset-0 flex items-center justify-center"
-                style={style}
-                key={virtualItem.index}
-              >
-                {isLoadingNext ? (
-                  hasNext ? (
-                    "Loading more..."
+          <div
+            className="absolute top-0 left-0 w-full"
+            style={{
+              transform: `translateY(${virtualItems[0]?.start ?? 0}px)`,
+            }}
+          >
+            {virtualItems.map((virtualRow) => {
+              const edge = imageEdges[virtualRow.index];
+              return (
+                <div
+                  key={virtualRow.key}
+                  data-index={virtualRow.index}
+                  ref={virtualizer.measureElement}
+                  className="flex items-center justify-center py-2 md:py-4"
+                >
+                  {edge?.node ? (
+                    <AlbumImage
+                      emptyHeight={availableHeight}
+                      image={edge.node}
+                      docPath={docPath}
+                    />
                   ) : (
-                    "Nothing more to load"
-                  )
-                ) : edge?.node ? (
-                  <AlbumImage image={edge.node} docPath={docPath} />
-                ) : (
-                  "Load More"
-                )}
-              </div>
-            );
-          })}
+                    <div style={{ height: availableHeight }}>
+                      {isLoadingNext || hasNext
+                        ? "Loading more..."
+                        : "Nothing more to load"}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
         </div>
+        <Button
+          // variant="outline"
+          size="icon"
+          onClick={scrollToTop}
+          className={cn(
+            "sticky bottom-4 left-4 z-20 transition-all duration-300",
+            isVisible
+              ? "opacity-100 translate-y-0"
+              : "opacity-0 translate-y-10 pointer-events-none",
+          )}
+          aria-label="回到顶部"
+        >
+          <ArrowUpToLine className="h-4 w-4" />
+        </Button>
       </main>
     </>
   );

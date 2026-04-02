@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<7c4c0b2d4f9866dd76788c879a0c766d>>
+ * @generated SignedSource<<542b1f9db16577fde508f1130fc24455>>
  * @lightSyntaxTransform
  * @nogrep
  */
@@ -17,9 +17,6 @@ export type GalleryAlbumsFragment$data = {
         readonly id: string;
         readonly " $fragmentSpreads": FragmentRefs<"AlbumFragment">;
       };
-    }>;
-    readonly nodes: ReadonlyArray<{
-      readonly docId: number;
     }>;
     readonly pageInfo: {
       readonly endCursor: string | null | undefined;
@@ -197,24 +194,6 @@ return {
             }
           ],
           "storageKey": null
-        },
-        {
-          "alias": null,
-          "args": null,
-          "concreteType": "Album",
-          "kind": "LinkedField",
-          "name": "nodes",
-          "plural": true,
-          "selections": [
-            {
-              "alias": null,
-              "args": null,
-              "kind": "ScalarField",
-              "name": "docId",
-              "storageKey": null
-            }
-          ],
-          "storageKey": null
         }
       ],
       "storageKey": null
@@ -225,6 +204,6 @@ return {
 };
 })();
 
-(node as any).hash = "5fc44c8d36bdbf4cfbd2002e5fbf2335";
+(node as any).hash = "7dd53d4c564447401d0f800c0d64961d";
 
 export default node;

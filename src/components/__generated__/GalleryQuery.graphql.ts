@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<6bff6dc1cc1abb2f05d1c1892117f4da>>
+ * @generated SignedSource<<fbad98823e1f6864c42815e99be542d0>>
  * @lightSyntaxTransform
  * @nogrep
  */
@@ -239,24 +239,6 @@ return {
               }
             ],
             "storageKey": null
-          },
-          {
-            "alias": null,
-            "args": null,
-            "concreteType": "Album",
-            "kind": "LinkedField",
-            "name": "nodes",
-            "plural": true,
-            "selections": [
-              {
-                "alias": null,
-                "args": null,
-                "kind": "ScalarField",
-                "name": "docId",
-                "storageKey": null
-              }
-            ],
-            "storageKey": null
           }
         ],
         "storageKey": null
@@ -275,12 +257,12 @@ return {
     ]
   },
   "params": {
-    "cacheID": "7ec1c8d2ef4c5587fdcc25d83694a415",
+    "cacheID": "7c0d6323e9dc8e310b55e6b5cdfd853c",
     "id": null,
     "metadata": {},
     "name": "GalleryQuery",
     "operationKind": "query",
-    "text": "query GalleryQuery(\n  $order: SortOrder\n) {\n  ...GalleryAlbumsFragment_17VYVu\n}\n\nfragment AlbumFragment on Album {\n  id\n  url\n  status\n  pageDate\n  pageTitle\n  title\n  count\n  images(first: 1) {\n    nodes {\n      ...AlbumImageFragment\n    }\n  }\n}\n\nfragment AlbumImageFragment on Image {\n  id\n  status\n  seq\n  url\n}\n\nfragment GalleryAlbumsFragment_17VYVu on QueryRoot {\n  albums(first: 12, order: $order) {\n    pageInfo {\n      hasPreviousPage\n      hasNextPage\n      startCursor\n      endCursor\n    }\n    edges {\n      node {\n        id\n        ...AlbumFragment\n        __typename\n      }\n      cursor\n    }\n    nodes {\n      docId\n    }\n  }\n}\n"
+    "text": "query GalleryQuery(\n  $order: SortOrder\n) {\n  ...GalleryAlbumsFragment_17VYVu\n}\n\nfragment AlbumFragment on Album {\n  id\n  url\n  status\n  pageDate\n  pageTitle\n  title\n  count\n  images(first: 1) {\n    nodes {\n      ...AlbumImageFragment\n    }\n  }\n}\n\nfragment AlbumImageFragment on Image {\n  id\n  status\n  seq\n  url\n}\n\nfragment GalleryAlbumsFragment_17VYVu on QueryRoot {\n  albums(first: 12, order: $order) {\n    pageInfo {\n      hasPreviousPage\n      hasNextPage\n      startCursor\n      endCursor\n    }\n    edges {\n      node {\n        id\n        ...AlbumFragment\n        __typename\n      }\n      cursor\n    }\n  }\n}\n"
   }
 };
 })();

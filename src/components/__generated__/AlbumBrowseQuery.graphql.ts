@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<deb03cec371b0cf10b89598cfb98c7e1>>
+ * @generated SignedSource<<873f20935eb7eb1ef7462f25bd29f0af>>
  * @lightSyntaxTransform
  * @nogrep
  */
@@ -63,7 +63,7 @@ v5 = [
   {
     "kind": "Literal",
     "name": "first",
-    "value": 4
+    "value": 10
   }
 ];
 return {
@@ -239,7 +239,7 @@ return {
                     "storageKey": null
                   }
                 ],
-                "storageKey": "images(first:4)"
+                "storageKey": "images(first:10)"
               },
               {
                 "alias": null,
@@ -260,12 +260,12 @@ return {
     ]
   },
   "params": {
-    "cacheID": "6260030725df2567139ff29881bc28ba",
+    "cacheID": "4bd8569c1315b3f8d30c9585b0bfd0a0",
     "id": null,
     "metadata": {},
     "name": "AlbumBrowseQuery",
     "operationKind": "query",
-    "text": "query AlbumBrowseQuery(\n  $albumId: String!\n) {\n  node(id: $albumId) {\n    __typename\n    ...AlbumBrowseFragment\n    __isNode: __typename\n    id\n  }\n}\n\nfragment AlbumBrowseFragment on Album {\n  pageTitle\n  pageDate\n  title\n  url\n  count\n  images(first: 4) {\n    pageInfo {\n      hasPreviousPage\n      hasNextPage\n      startCursor\n      endCursor\n    }\n    edges {\n      node {\n        id\n        ...AlbumImageFragment\n        __typename\n      }\n      cursor\n    }\n  }\n  id\n}\n\nfragment AlbumImageFragment on Image {\n  id\n  status\n  seq\n  url\n}\n"
+    "text": "query AlbumBrowseQuery(\n  $albumId: String!\n) {\n  node(id: $albumId) {\n    __typename\n    ...AlbumBrowseFragment\n    __isNode: __typename\n    id\n  }\n}\n\nfragment AlbumBrowseFragment on Album {\n  pageTitle\n  pageDate\n  title\n  url\n  count\n  images(first: 10) {\n    pageInfo {\n      hasPreviousPage\n      hasNextPage\n      startCursor\n      endCursor\n    }\n    edges {\n      node {\n        id\n        ...AlbumImageFragment\n        __typename\n      }\n      cursor\n    }\n  }\n  id\n}\n\nfragment AlbumImageFragment on Image {\n  id\n  status\n  seq\n  url\n}\n"
   }
 };
 })();

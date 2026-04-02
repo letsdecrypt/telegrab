@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<072a0374f5e9e566006ed16cf5e96c7f>>
+ * @generated SignedSource<<5ad3e37d69205087e454776bb0b7f3b2>>
  * @lightSyntaxTransform
  * @nogrep
  */
@@ -39,7 +39,7 @@ v1 = {
   "name": "before"
 },
 v2 = {
-  "defaultValue": 4,
+  "defaultValue": 10,
   "kind": "LocalArgument",
   "name": "first"
 },
@@ -309,16 +309,16 @@ return {
     ]
   },
   "params": {
-    "cacheID": "aae2ab2658c695246cb2f18469a2a594",
+    "cacheID": "4cfb5f4cf0ea2107c9507ca5150ecf8c",
     "id": null,
     "metadata": {},
     "name": "AlbumImagesRefetchQuery",
     "operationKind": "query",
-    "text": "query AlbumImagesRefetchQuery(\n  $after: String\n  $before: String\n  $first: Int = 4\n  $last: Int\n  $id: String!\n) {\n  node(id: $id) {\n    __typename\n    ...AlbumBrowseFragment_pbnwq\n    __isNode: __typename\n    id\n  }\n}\n\nfragment AlbumBrowseFragment_pbnwq on Album {\n  pageTitle\n  pageDate\n  title\n  url\n  count\n  images(after: $after, before: $before, first: $first, last: $last) {\n    pageInfo {\n      hasPreviousPage\n      hasNextPage\n      startCursor\n      endCursor\n    }\n    edges {\n      node {\n        id\n        ...AlbumImageFragment\n        __typename\n      }\n      cursor\n    }\n  }\n  id\n}\n\nfragment AlbumImageFragment on Image {\n  id\n  status\n  seq\n  url\n}\n"
+    "text": "query AlbumImagesRefetchQuery(\n  $after: String\n  $before: String\n  $first: Int = 10\n  $last: Int\n  $id: String!\n) {\n  node(id: $id) {\n    __typename\n    ...AlbumBrowseFragment_pbnwq\n    __isNode: __typename\n    id\n  }\n}\n\nfragment AlbumBrowseFragment_pbnwq on Album {\n  pageTitle\n  pageDate\n  title\n  url\n  count\n  images(after: $after, before: $before, first: $first, last: $last) {\n    pageInfo {\n      hasPreviousPage\n      hasNextPage\n      startCursor\n      endCursor\n    }\n    edges {\n      node {\n        id\n        ...AlbumImageFragment\n        __typename\n      }\n      cursor\n    }\n  }\n  id\n}\n\nfragment AlbumImageFragment on Image {\n  id\n  status\n  seq\n  url\n}\n"
   }
 };
 })();
 
-(node as any).hash = "a3b2637d4a08ec4f01eba0f5d797a516";
+(node as any).hash = "5705aef9c3f92a5e884a691e75fd3349";
 
 export default node;

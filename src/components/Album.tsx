@@ -1,6 +1,6 @@
 import { graphql } from "relay-runtime";
 import type { AlbumFragment$key } from "./__generated__/AlbumFragment.graphql.ts";
-import type { AlbumParseMutation as AlbumParseMutationType } from "./__generated__/AlbumParseMutation.graphql.ts";
+import type { AlbumParseMutation as AlbumParseMut } from "./__generated__/AlbumParseMutation.graphql.ts";
 import { useFragment, useMutation } from "react-relay";
 import AlbumImage from "./AlbumImage.tsx";
 import { generateDocPath } from "../utils.ts";
@@ -46,17 +46,16 @@ type Props = {
 };
 function Album({ album }: Props) {
   const data = useFragment(AlbumFragment, album);
-  const [commitMutation, isMutationInFlight] =
-    useMutation<AlbumParseMutationType>(AlbumParseMutation);
+  const [commitMutation] = useMutation<AlbumParseMut>(AlbumParseMutation);
   useEffect(() => {
-    if (data.status === 0 && !isMutationInFlight) {
+    if (data.status === 0) {
       commitMutation({
         variables: {
           input: { id: data.id },
         },
       });
     }
-  }, [commitMutation, data.id, data.status, isMutationInFlight]);
+  }, []);
 
   const image = data.images.nodes[0];
   const docPath = generateDocPath({ url: data.url })!;
@@ -76,7 +75,7 @@ function Album({ album }: Props) {
   return (
     <a href={`/#/album/${data.id}`} target="_blank" className="block h-full">
       <Card className="overflow-hidden h-full hover:shadow-lg transition-shadow">
-        <div className="aspect-[3/4] relative overflow-hidden bg-muted">
+        <div className="aspect-3/4 flex justify-center relative overflow-hidden bg-muted">
           <AlbumImage image={image} docPath={docPath} />
         </div>
         <CardHeader className="p-3">
