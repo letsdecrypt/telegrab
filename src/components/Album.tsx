@@ -13,6 +13,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import useDownloadStore from "@/stores/downloadStore.ts";
 
 const AlbumFragment = graphql`
   fragment AlbumFragment on Album {
@@ -47,15 +48,17 @@ type Props = {
 function Album({ album }: Props) {
   const data = useFragment(AlbumFragment, album);
   const [commitMutation] = useMutation<AlbumParseMut>(AlbumParseMutation);
+  const { markAsRequested, isRequested } = useDownloadStore();
   useEffect(() => {
-    if (data.status === 0) {
+    if (data.status === 0 && !isRequested(data.id)) {
+      markAsRequested(data.id);
       commitMutation({
         variables: {
           input: { id: data.id },
         },
       });
     }
-  }, []);
+  }, [commitMutation, data.id, data.status, isRequested, markAsRequested]);
 
   const image = data.images.nodes[0];
   const docPath = generateDocPath({ url: data.url })!;

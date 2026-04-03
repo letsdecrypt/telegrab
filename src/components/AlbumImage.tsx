@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import type { AlbumImageFragment$key } from "./__generated__/AlbumImageFragment.graphql.ts";
 import type { AlbumImageDownloadMutation as AlbumImageDownloadMutationType } from "./__generated__/AlbumImageDownloadMutation.graphql.ts";
 import { Skeleton } from "@/components/ui/skeleton";
+import useDownloadStore from "@/stores/downloadStore.ts";
 
 const AlbumImageFragment = graphql`
   fragment AlbumImageFragment on Image {
@@ -38,15 +39,18 @@ function AlbumImage({ image, docPath, emptyHeight }: Props) {
     AlbumImageDownloadMutation,
   );
 
+  const { markAsRequested, isRequested } = useDownloadStore();
+
   useEffect(() => {
-    if (data.status === 0) {
+    if (data.status === 0 && !isRequested(data.id)) {
+      markAsRequested(data.id);
       commitMutation({
         variables: {
           input: { id: data.id },
         },
       });
     }
-  }, [data.status]);
+  }, [data.id, data.status, isRequested, markAsRequested, commitMutation]);
 
   if (data.status === 0) {
     return (
