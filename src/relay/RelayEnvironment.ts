@@ -25,6 +25,7 @@ function generateWsUrl(suffix: string) {
 
 const wsClient = createClient({
   url: generateWsUrl("/graphql/ws"),
+  keepAlive: 10_000,
 });
 
 const HTTP_ENDPOINT = "/graphql";
