@@ -1,20 +1,69 @@
-import { Moon, Sun } from "lucide-react";
+import { useCallback, useEffect } from "react";
+import { Moon, Sun, Monitor } from "lucide-react";
+import { useLocalStorageState } from "ahooks";
+import { Button } from "@/components/ui/button";
 
-import { useTheme } from "next-themes";
+const themes = ["light", "dark", "system"] as const;
+type Theme = (typeof themes)[number];
+
+const themeConfig: Record<
+  Theme,
+  { icon: React.ReactNode; label: string; next: Theme }
+> = {
+  light: {
+    icon: <Sun className="h-4 w-4" />,
+    label: "Light",
+    next: "dark",
+  },
+  dark: {
+    icon: <Moon className="h-4 w-4" />,
+    label: "Dark",
+    next: "system",
+  },
+  system: {
+    icon: <Monitor className="h-4 w-4" />,
+    label: "System",
+    next: "light",
+  },
+};
+
+const STORAGE_KEY = "theme";
 
 export function ThemeToggle() {
-  const { setTheme, theme } = useTheme();
+  const [theme, setTheme] = useLocalStorageState<Theme>(STORAGE_KEY, {
+    defaultValue: "system",
+  });
+  const currentTheme = theme || "system";
+
+  // Apply theme to document
+  useEffect(() => {
+    const root = document.documentElement;
+    const resolvedTheme =
+      currentTheme === "system"
+        ? window.matchMedia("(prefers-color-scheme: dark)").matches
+          ? "dark"
+          : "light"
+        : currentTheme;
+
+    root.classList.remove("light", "dark");
+    root.classList.add(resolvedTheme);
+  }, [currentTheme]);
+
+  const handleClick = useCallback(() => {
+    const nextTheme = themeConfig[currentTheme].next;
+    setTheme(nextTheme);
+  }, [currentTheme, setTheme]);
 
   return (
-    <button
-      className="h-8 w-8 rounded-md hover:bg-muted flex items-center justify-center"
-      onClick={() => setTheme(theme === "light" ? "dark" : "light")}
+    <Button
+      variant="ghost"
+      size="icon"
+      className="h-8 w-8"
+      onClick={handleClick}
+      title={`Theme: ${themeConfig[currentTheme].label} (click to switch)`}
+      aria-label={`Current theme: ${themeConfig[currentTheme].label}, click to switch`}
     >
-      {theme === "light" ? (
-        <Moon className="h-4 w-4" />
-      ) : (
-        <Sun className="h-4 w-4" />
-      )}
-    </button>
+      {themeConfig[currentTheme].icon}
+    </Button>
   );
 }

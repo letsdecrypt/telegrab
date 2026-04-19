@@ -1,13 +1,18 @@
-import { useTheme } from "next-themes"
+import { useLocalStorageState } from "ahooks";
 import { Toaster as Sonner, type ToasterProps } from "sonner"
 import { CircleCheckIcon, InfoIcon, TriangleAlertIcon, OctagonXIcon, Loader2Icon } from "lucide-react"
 
+type Theme = "light" | "dark" | "system";
+
 const Toaster = ({ ...props }: ToasterProps) => {
-  const { theme = "system" } = useTheme()
+  const [theme] = useLocalStorageState<Theme>("theme", {
+    defaultValue: "system",
+    listenStorageChange: true,
+  });
 
   return (
     <Sonner
-      theme={theme as ToasterProps["theme"]}
+      theme={theme || "system"}
       className="toaster group"
       icons={{
         success: (
