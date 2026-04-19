@@ -6,7 +6,5 @@ export const Route = createFileRoute("/")({
 });
 
 function Index() {
-  return (
-      <Gallery />
-  );
+  return <Gallery />;
 }

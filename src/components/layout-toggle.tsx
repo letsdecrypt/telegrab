@@ -1,9 +1,10 @@
 "use client";
 
 import {
-  ArrowDownToLine,
   ArrowRightToLine,
   ArrowLeftToLine,
+  ArrowLeftRight,
+  ArrowUpDown,
 } from "lucide-react";
 
 type LayoutMode = "vertical" | "horizontal";
@@ -37,9 +38,9 @@ export function LayoutToggle({
   // Get icon based on layout and direction
   const getLayoutIcon = () => {
     if (layoutMode === "vertical") {
-      return <ArrowDownToLine className="h-4 w-4" />;
+      return <ArrowUpDown className="h-4 w-4" />;
     }
-    return <ArrowRightToLine className="h-4 w-4" />;
+    return <ArrowLeftRight className="h-4 w-4" />;
   };
 
   const getDirectionIcon = () => {

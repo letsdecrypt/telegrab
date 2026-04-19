@@ -2,10 +2,11 @@ import { graphql, type GraphQLSubscriptionConfig } from "relay-runtime";
 import { useMemo, useEffect, useRef } from "react";
 import { useSubscription } from "react-relay";
 import { toast } from "sonner";
-import type {
-  useTaskSubscriptionTaskUpdatedSubscription,
-} from "./__generated__/useTaskSubscriptionTaskUpdatedSubscription.graphql.ts";
-import useTaskStore, { type TaskStatus, type TaskType } from "../stores/taskStore.ts";
+import type { useTaskSubscriptionTaskUpdatedSubscription } from "./__generated__/useTaskSubscriptionTaskUpdatedSubscription.graphql.ts";
+import useTaskStore, {
+  type TaskStatus,
+  type TaskType,
+} from "../stores/taskStore.ts";
 
 const TaskUpdatedSubscription = graphql`
   subscription useTaskSubscriptionTaskUpdatedSubscription {
@@ -81,7 +82,10 @@ function useTaskSubscription() {
                   status: task.status as TaskStatus,
                   createdAt: task.createdAt,
                 });
-                previousTasksRef.current.set(task.id, task.status as TaskStatus);
+                previousTasksRef.current.set(
+                  task.id,
+                  task.status as TaskStatus,
+                );
 
                 // Show toast for new task
                 toast.info(`Task started: ${taskTypeLabels[task.taskType]}`, {
@@ -130,7 +134,10 @@ function useTaskSubscription() {
                     );
                   }
                 }
-                previousTasksRef.current.set(task.id, task.status as TaskStatus);
+                previousTasksRef.current.set(
+                  task.id,
+                  task.status as TaskStatus,
+                );
               }
               break;
             }

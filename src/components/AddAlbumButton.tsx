@@ -24,15 +24,18 @@ const urlSchema = z
   .refine((val) => val.startsWith("https://"), {
     message: "URL must use HTTPS protocol",
   })
-  .refine((val) => {
-    try {
-      return new URL(val).hostname === "telegra.ph";
-    } catch {
-      return false;
-    }
-  }, {
-    message: "URL must be from telegra.ph domain",
-  });
+  .refine(
+    (val) => {
+      try {
+        return new URL(val).hostname === "telegra.ph";
+      } catch {
+        return false;
+      }
+    },
+    {
+      message: "URL must be from telegra.ph domain",
+    },
+  );
 
 const AddAlbumMutation = graphql`
   mutation AddAlbumButtonMutation($input: CreateAlbumInput!) {
@@ -55,9 +58,8 @@ function AddAlbumButton({ className }: AddAlbumButtonProps) {
   const [open, setOpen] = useState(false);
   const [url, setUrl] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [commitMutation, isLoading] = useMutation<AddAlbumButtonMutationType>(
-    AddAlbumMutation,
-  );
+  const [commitMutation, isLoading] =
+    useMutation<AddAlbumButtonMutationType>(AddAlbumMutation);
 
   const handleSubmit = useCallback(
     (e: React.FormEvent) => {
@@ -144,7 +146,8 @@ function AddAlbumButton({ className }: AddAlbumButtonProps) {
           <DialogHeader>
             <DialogTitle>Add Album</DialogTitle>
             <DialogDescription>
-              Enter a webpage URL and the system will automatically parse and create an album.
+              Enter a webpage URL and the system will automatically parse and
+              create an album.
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-4">

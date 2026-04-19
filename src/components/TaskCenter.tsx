@@ -22,10 +22,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import useTaskSubscription from "../hooks/useTaskSubscription";
-import useTaskStore, {
-  type Task,
-  type TaskStatus,
-} from "../stores/taskStore";
+import useTaskStore, { type Task, type TaskStatus } from "../stores/taskStore";
 import type { TaskCenterQuery } from "./__generated__/TaskCenterQuery.graphql";
 
 const TasksQuery = graphql`
@@ -66,7 +63,11 @@ const taskTypeLabels: Record<string, string> = {
 
 const statusConfig: Record<
   TaskStatus,
-  { label: string; icon: React.ReactNode; variant: "default" | "secondary" | "destructive" | "outline" }
+  {
+    label: string;
+    icon: React.ReactNode;
+    variant: "default" | "secondary" | "destructive" | "outline";
+  }
 > = {
   PENDING: {
     label: "Pending",
@@ -207,10 +208,7 @@ function TaskCenter() {
         aria-label="Open Task Center"
       >
         <Activity
-          className={cn(
-            "h-5 w-5",
-            taskStats.processing > 0 && "text-primary",
-          )}
+          className={cn("h-5 w-5", taskStats.processing > 0 && "text-primary")}
         />
         {taskStats.processing > 0 && (
           <span className="absolute -top-1 -right-1 h-4 w-4 rounded-full bg-primary text-[10px] font-medium text-primary-foreground flex items-center justify-center">

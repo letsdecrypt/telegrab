@@ -198,8 +198,8 @@ function Gallery() {
             );
           })}
         </div>
-          </main>
-          <AddAlbumButton />
+      </main>
+      <AddAlbumButton />
     </>
   );
 }
