@@ -126,7 +126,7 @@ function AddAlbumButton({ className }: AddAlbumButtonProps) {
       <Button
         size="icon-sm"
         className={cn(
-          "fixed bottom-6 right-6 z-50 rounded-full shadow-lg",
+          "fixed bottom-12 right-6 z-50 rounded-full shadow-lg",
           className,
         )}
         aria-label="Add Album"
@@ -164,7 +164,7 @@ function AddAlbumButton({ className }: AddAlbumButtonProps) {
               {error && <p className="text-sm text-destructive">{error}</p>}
             </div>
           </div>
-          <DialogFooter>
+          <DialogFooter className="flex-row justify-end gap-2">
             <Button
               type="button"
               variant="outline"

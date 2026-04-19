@@ -200,7 +200,7 @@ function TaskCenter() {
         variant="outline"
         size="icon-sm"
         className={cn(
-          "fixed bottom-18 right-6 z-40 rounded-full shadow-lg",
+          "fixed bottom-20 right-6 z-40 rounded-full shadow-lg",
           taskStats.processing > 0 && "animate-pulse",
         )}
         onClick={() => setIsOpen(true)}
