@@ -1,4 +1,8 @@
-import { graphql, type GraphQLSubscriptionConfig, type RecordSourceSelectorProxy } from "relay-runtime";
+import {
+  graphql,
+  type GraphQLSubscriptionConfig,
+  type RecordSourceSelectorProxy,
+} from "relay-runtime";
 import { useMemo, useEffect, useRef } from "react";
 import { useSubscription } from "react-relay";
 import { toast } from "sonner";
@@ -11,7 +15,11 @@ import useTaskStore, {
 import type { AlbumImageFragment$data } from "../components/__generated__/AlbumImageFragment.graphql";
 
 // Update image status in Relay cache
-function updateImageStatus(store: RecordSourceSelectorProxy, imageId: string, newStatus: number) {
+function updateImageStatus(
+  store: RecordSourceSelectorProxy,
+  imageId: string,
+  newStatus: number,
+) {
   const imageRecord = store.get<AlbumImageFragment$data>(imageId);
   if (imageRecord) {
     const currentStatus = imageRecord.getValue("status");

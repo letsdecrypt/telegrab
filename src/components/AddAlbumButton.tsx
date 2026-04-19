@@ -14,12 +14,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  Tabs,
-  TabsList,
-  TabsTrigger,
-  TabsContent,
-} from "@/components/ui/tabs";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Plus, Loader2, Upload, FileText, CheckCircle2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -65,7 +60,9 @@ function parseCSV(content: string): string[] {
   const lines = content.trim().split("\n");
   if (lines.length === 0) return [];
 
-  const headers = lines[0].split(",").map((h) => h.trim().replace(/^"|"$/g, ""));
+  const headers = lines[0]
+    .split(",")
+    .map((h) => h.trim().replace(/^"|"$/g, ""));
   const urlIndex = headers.indexOf("url");
 
   if (urlIndex === -1) {
@@ -85,7 +82,7 @@ function parseCSV(content: string): string[] {
     for (const char of line) {
       if (char === '"') {
         inQuotes = !inQuotes;
-      } else if (char === ',' && !inQuotes) {
+      } else if (char === "," && !inQuotes) {
         values.push(current.trim());
         current = "";
       } else {
@@ -369,9 +366,7 @@ function AddAlbumButton({ className }: AddAlbumButtonProps) {
                     disabled={isLoading}
                     autoFocus
                   />
-                  {error && (
-                    <p className="text-sm text-destructive">{error}</p>
-                  )}
+                  {error && <p className="text-sm text-destructive">{error}</p>}
                 </div>
               </div>
               <DialogFooter className="flex-row justify-end gap-2">
@@ -444,9 +439,7 @@ function AddAlbumButton({ className }: AddAlbumButtonProps) {
                     </div>
                   )}
 
-                  {error && (
-                    <p className="text-sm text-destructive">{error}</p>
-                  )}
+                  {error && <p className="text-sm text-destructive">{error}</p>}
                 </>
               )}
 

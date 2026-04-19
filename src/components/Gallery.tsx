@@ -96,7 +96,7 @@ function Gallery() {
             Desc
           </label>
         </div>
-      </div>
+      </div>,
     );
   }, [desc, setDesc, setAsc, setHeaderContent]);
 

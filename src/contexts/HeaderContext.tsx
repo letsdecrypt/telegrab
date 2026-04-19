@@ -21,7 +21,9 @@ export function HeaderProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <HeaderContext.Provider value={{ headerContent, setHeaderContent: setContent }}>
+    <HeaderContext.Provider
+      value={{ headerContent, setHeaderContent: setContent }}
+    >
       {children}
     </HeaderContext.Provider>
   );

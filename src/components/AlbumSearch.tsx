@@ -54,7 +54,7 @@ export function AlbumSearch() {
           className="w-32 sm:w-48 md:w-64 transition-all duration-300 ease-in-out focus:w-48 sm:focus:w-64 md:focus:w-80"
         />
         <Button type="submit">搜索</Button>
-      </form>
+      </form>,
     );
   }, [keyword, handleSearch, setHeaderContent]);
 

@@ -115,7 +115,7 @@ function AlbumBrowse(props: Props) {
             }
           }}
         />
-      </div>
+      </div>,
     );
   }, [
     data,
