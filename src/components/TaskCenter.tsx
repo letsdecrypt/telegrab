@@ -198,7 +198,6 @@ function TaskCenter() {
     <>
       {/* Floating trigger button */}
       <Button
-        variant="outline"
         size="icon-sm"
         className={cn(
           "fixed bottom-20 right-6 z-40 rounded-full shadow-lg",
