@@ -1,6 +1,6 @@
 import { enableMapSet } from "immer";
 import { RelayEnvironmentProvider } from "react-relay";
-import { RelayEnvironment } from "./relay/RelayEnvironment.ts";
+import { RelayEnvironment } from "./relay/RelayEnvironment";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import {

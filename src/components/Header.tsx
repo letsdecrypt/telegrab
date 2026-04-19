@@ -1,11 +1,12 @@
-import { type PropsWithChildren, useCallback } from "react";
+import { memo, useCallback } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { fetchQuery } from "react-relay";
-import { RelayEnvironment } from "../relay/RelayEnvironment.ts";
-import type { HeaderRandomAlbumQuery as HeaderRandomAlbumQueryType } from "./__generated__/HeaderRandomAlbumQuery.graphql.ts";
+import { RelayEnvironment } from "../relay/RelayEnvironment";
+import type { HeaderRandomAlbumQuery as HeaderRandomAlbumQueryType } from "./__generated__/HeaderRandomAlbumQuery.graphql";
 import { graphql } from "relay-runtime";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { useHeader } from "../contexts/HeaderContext";
 
 const HeaderRandomAlbumQuery = graphql`
   query HeaderRandomAlbumQuery {
@@ -15,8 +16,10 @@ const HeaderRandomAlbumQuery = graphql`
   }
 `;
 
-function Header(props: PropsWithChildren) {
+function Header() {
   const navigate = useNavigate();
+  const { headerContent } = useHeader();
+
   const fetchAndNavigateToRandomAlbum = useCallback(async () => {
     try {
       const result = await fetchQuery<HeaderRandomAlbumQueryType>(
@@ -35,6 +38,7 @@ function Header(props: PropsWithChildren) {
       console.error("Failed to fetch random album:", error);
     }
   }, [navigate]);
+
   return (
     <header className="fixed top-0 left-0 right-0 h-12 bg-background border-b px-4 md:px-6 flex items-center justify-between z-50 overflow-hidden">
       <div className="flex items-center gap-4">
@@ -52,10 +56,12 @@ function Header(props: PropsWithChildren) {
         </Button>
       </div>
       <div className="flex items-center gap-2">
-        {props.children}
+        {headerContent}
         <ThemeToggle />
       </div>
     </header>
   );
 }
-export default Header;
+
+// Memoize Header to prevent re-renders when parent changes
+export default memo(Header);

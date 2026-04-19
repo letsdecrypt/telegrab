@@ -1,5 +1,7 @@
 import { createRootRoute, Outlet } from "@tanstack/react-router";
-import TaskCenter from "../components/TaskCenter.tsx";
+import { HeaderProvider } from "../contexts/HeaderContext";
+import Header from "../components/Header";
+import TaskCenter from "../components/TaskCenter";
 
 export const Route = createRootRoute({
   component: RootLayout,
@@ -7,9 +9,10 @@ export const Route = createRootRoute({
 
 function RootLayout() {
   return (
-    <>
+    <HeaderProvider>
+      <Header />
       <Outlet />
       <TaskCenter />
-    </>
+    </HeaderProvider>
   );
 }

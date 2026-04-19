@@ -1,10 +1,10 @@
 import { graphql } from "relay-runtime";
-import type { AlbumFragment$key } from "./__generated__/AlbumFragment.graphql.ts";
-import type { AlbumParseMutation as AlbumParseMut } from "./__generated__/AlbumParseMutation.graphql.ts";
+import type { AlbumFragment$key } from "./__generated__/AlbumFragment.graphql";
+import type { AlbumParseMutation as AlbumParseMut } from "./__generated__/AlbumParseMutation.graphql";
 import { useFragment, useMutation } from "react-relay";
-import AlbumImage from "./AlbumImage.tsx";
-import { generateDocPath } from "../utils.ts";
-import Timestamp from "./Timestamp.tsx";
+import AlbumImage from "./AlbumImage";
+import { generateDocPath } from "../utils";
+import Timestamp from "./Timestamp";
 import { useEffect } from "react";
 import {
   Card,
@@ -13,7 +13,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import useDownloadStore from "@/stores/downloadStore.ts";
+import useDownloadStore from "@/stores/downloadStore";
 
 const AlbumFragment = graphql`
   fragment AlbumFragment on Album {

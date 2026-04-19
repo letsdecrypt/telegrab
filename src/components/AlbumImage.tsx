@@ -1,11 +1,11 @@
 import { graphql } from "relay-runtime";
 import { useFragment, useMutation } from "react-relay";
-import { generatePicUrl } from "../utils.ts";
+import { generatePicUrl } from "../utils";
 import { useEffect } from "react";
-import type { AlbumImageFragment$key } from "./__generated__/AlbumImageFragment.graphql.ts";
-import type { AlbumImageDownloadMutation as AlbumImageDownloadMutationType } from "./__generated__/AlbumImageDownloadMutation.graphql.ts";
+import type { AlbumImageFragment$key } from "./__generated__/AlbumImageFragment.graphql";
+import type { AlbumImageDownloadMutation as AlbumImageDownloadMutationType } from "./__generated__/AlbumImageDownloadMutation.graphql";
 import { Skeleton } from "@/components/ui/skeleton";
-import useDownloadStore from "@/stores/downloadStore.ts";
+import useDownloadStore from "@/stores/downloadStore";
 
 const AlbumImageFragment = graphql`
   fragment AlbumImageFragment on Image {

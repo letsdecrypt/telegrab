@@ -1,22 +1,22 @@
 import { graphql } from "relay-runtime";
 import { useLazyLoadQuery, usePaginationFragment } from "react-relay";
-import type { AlbumBrowseQuery as AlbumBrowseQueryType } from "./__generated__/AlbumBrowseQuery.graphql.ts";
-import type { AlbumBrowseFragment$key } from "./__generated__/AlbumBrowseFragment.graphql.ts";
-import type { AlbumImagesRefetchQuery } from "./__generated__/AlbumImagesRefetchQuery.graphql.ts";
-import { generateDocPath } from "../utils.ts";
-import Timestamp from "./Timestamp.tsx";
-import AlbumImage from "./AlbumImage.tsx";
-import Header from "./Header.tsx";
+import type { AlbumBrowseQuery as AlbumBrowseQueryType } from "./__generated__/AlbumBrowseQuery.graphql";
+import type { AlbumBrowseFragment$key } from "./__generated__/AlbumBrowseFragment.graphql";
+import type { AlbumImagesRefetchQuery } from "./__generated__/AlbumImagesRefetchQuery.graphql";
+import { generateDocPath } from "../utils";
+import Timestamp from "./Timestamp";
+import AlbumImage from "./AlbumImage";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useBoolean, useResponsive } from "ahooks";
-import { parentClz, wrapperClz, HEADER_HEIGHT } from "../constants.ts";
+import { parentClz, wrapperClz, HEADER_HEIGHT } from "../constants";
 import { last } from "es-toolkit";
 import { LayoutToggle } from "@/components/layout-toggle";
-import useWindowHeight from "@/hooks/useWindowHeight.ts";
-import { Button } from "@/components/ui/button.tsx";
+import useWindowHeight from "@/hooks/useWindowHeight";
+import { Button } from "@/components/ui/button";
 import { ArrowUpToLine } from "lucide-react";
-import { cn } from "@/lib/utils.ts";
+import { cn } from "@/lib/utils";
+import { useHeader } from "../contexts/HeaderContext";
 
 const AlbumBrowseQuery = graphql`
   query AlbumBrowseQuery($albumId: String!) {
@@ -64,6 +64,7 @@ type Props = {
 function AlbumBrowse(props: Props) {
   const windowHeight = useWindowHeight();
   const responsive = useResponsive();
+  const { setHeaderContent } = useHeader();
 
   const queryData = useLazyLoadQuery<AlbumBrowseQueryType>(AlbumBrowseQuery, {
     albumId: props.id,
@@ -83,6 +84,49 @@ function AlbumBrowse(props: Props) {
 
   // Calculate available height for images
   const availableHeight = windowHeight - HEADER_HEIGHT;
+
+  // Set header content via context
+  useEffect(() => {
+    if (!data) return;
+
+    const titleInfo = `${data.title || data.pageTitle}`;
+    setHeaderContent(
+      <div className="flex items-center gap-2">
+        {/* Hide title on small screens */}
+        <div className="hidden lg:block font-medium">{titleInfo}</div>
+        <div className="hidden lg:block">
+          <Timestamp time={data.pageDate} />
+        </div>
+        <LayoutToggle
+          layoutMode={horizontal ? "horizontal" : "vertical"}
+          directionMode={rtl ? "rtl" : "ltr"}
+          onLayoutChange={(mode) => {
+            if (mode === "horizontal") {
+              setHorizontal();
+            } else {
+              setVertical();
+            }
+          }}
+          onDirectionChange={(mode) => {
+            if (mode === "rtl") {
+              setRtl();
+            } else {
+              setLtr();
+            }
+          }}
+        />
+      </div>
+    );
+  }, [
+    data,
+    horizontal,
+    rtl,
+    setHorizontal,
+    setVertical,
+    setRtl,
+    setLtr,
+    setHeaderContent,
+  ]);
 
   const parentRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -144,33 +188,6 @@ function AlbumBrowse(props: Props) {
 
   return (
     <>
-      <Header>
-        <div className="flex items-center gap-2">
-          {/* Hide title on small screens */}
-          <div className="hidden lg:block font-medium">{titleInfo}</div>
-          <div className="hidden lg:block">
-            <Timestamp time={data.pageDate} />
-          </div>
-          <LayoutToggle
-            layoutMode={horizontal ? "horizontal" : "vertical"}
-            directionMode={rtl ? "rtl" : "ltr"}
-            onLayoutChange={(mode) => {
-              if (mode === "horizontal") {
-                setHorizontal();
-              } else {
-                setVertical();
-              }
-            }}
-            onDirectionChange={(mode) => {
-              if (mode === "rtl") {
-                setRtl();
-              } else {
-                setLtr();
-              }
-            }}
-          />
-        </div>
-      </Header>
       <main
         ref={parentRef}
         className={cn(parentClz, "relative")}

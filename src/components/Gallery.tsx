@@ -1,19 +1,19 @@
 import { graphql } from "relay-runtime";
 import { useLazyLoadQuery, usePaginationFragment } from "react-relay";
-import type { GalleryQuery as GalleryQueryType } from "./__generated__/GalleryQuery.graphql.ts";
-import type { GalleryAlbumsRefetchQuery } from "./__generated__/GalleryAlbumsRefetchQuery.graphql.ts";
-import type { GalleryAlbumsFragment$key } from "./__generated__/GalleryAlbumsFragment.graphql.ts";
-import Album from "./Album.tsx";
+import type { GalleryQuery as GalleryQueryType } from "./__generated__/GalleryQuery.graphql";
+import type { GalleryAlbumsRefetchQuery } from "./__generated__/GalleryAlbumsRefetchQuery.graphql";
+import type { GalleryAlbumsFragment$key } from "./__generated__/GalleryAlbumsFragment.graphql";
+import Album from "./Album";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useEffect, useRef } from "react";
 import { useBoolean, useResponsive } from "ahooks";
-import Header from "./Header.tsx";
-import { HEADER_HEIGHT, parentClz } from "../constants.ts";
+import { HEADER_HEIGHT, parentClz } from "../constants";
 import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import useWindowHeight from "@/hooks/useWindowHeight.ts";
-import AddAlbumButton from "./AddAlbumButton.tsx";
+import useWindowHeight from "@/hooks/useWindowHeight";
+import AddAlbumButton from "./AddAlbumButton";
+import { useHeader } from "../contexts/HeaderContext";
 
 const GalleryQuery = graphql`
   query GalleryQuery($order: SortOrder) {
@@ -71,6 +71,34 @@ function Gallery() {
   const responsive = useResponsive();
   const containerRef = useRef<HTMLDivElement>(null);
   const parentRef = useRef<HTMLDivElement>(null);
+  const { setHeaderContent } = useHeader();
+
+  // Set header content via context
+  useEffect(() => {
+    setHeaderContent(
+      <div className="flex items-center gap-4">
+        <Button variant="ghost">
+          <Link to="/search">Search</Link>
+        </Button>
+        <div className="flex items-center gap-2">
+          <Switch
+            id="desc-mode"
+            checked={desc}
+            onCheckedChange={(checked) => {
+              if (checked) {
+                setDesc();
+              } else {
+                setAsc();
+              }
+            }}
+          />
+          <label htmlFor="desc-mode" className="text-sm cursor-pointer">
+            Desc
+          </label>
+        </div>
+      </div>
+    );
+  }, [desc, setDesc, setAsc, setHeaderContent]);
 
   const queryData = useLazyLoadQuery<GalleryQueryType>(GalleryQuery, {
     order: desc ? "DESC" : "ASC",
@@ -111,29 +139,6 @@ function Gallery() {
 
   return (
     <>
-      <Header>
-        <div className="flex items-center gap-4">
-          <Button variant="ghost">
-            <Link to="/search">Search</Link>
-          </Button>
-          <div className="flex items-center gap-2">
-            <Switch
-              id="desc-mode"
-              checked={desc}
-              onCheckedChange={(checked) => {
-                if (checked) {
-                  setDesc();
-                } else {
-                  setAsc();
-                }
-              }}
-            />
-            <label htmlFor="desc-mode" className="text-sm cursor-pointer">
-              Desc
-            </label>
-          </div>
-        </div>
-      </Header>
       <main
         ref={parentRef}
         className={parentClz}
