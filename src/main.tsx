@@ -1,3 +1,4 @@
+import { enableMapSet } from "immer";
 import { RelayEnvironmentProvider } from "react-relay";
 import { RelayEnvironment } from "./relay/RelayEnvironment.ts";
 import { StrictMode } from "react";
@@ -9,6 +10,9 @@ import {
 } from "@tanstack/react-router";
 import { routeTree } from "./routeTree.gen";
 import { Toaster } from "@/components/ui/sonner";
+
+// Enable Map and Set support for immer before any store is created
+enableMapSet();
 
 const hashHistory = createHashHistory();
 const router = createRouter({ routeTree, history: hashHistory });
