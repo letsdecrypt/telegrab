@@ -8,8 +8,8 @@ export const Route = createRootRoute({
 function RootLayout() {
   return (
     <>
-      <TaskCenter />
       <Outlet />
+      <TaskCenter />
     </>
   );
 }

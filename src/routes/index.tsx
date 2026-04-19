@@ -1,5 +1,4 @@
 import { createFileRoute } from "@tanstack/react-router";
-import TaskCenter from "../components/TaskCenter.tsx";
 import Gallery from "../components/Gallery.tsx";
 
 export const Route = createFileRoute("/")({
@@ -8,9 +7,6 @@ export const Route = createFileRoute("/")({
 
 function Index() {
   return (
-    <>
-      <TaskCenter />
       <Gallery />
-    </>
   );
 }

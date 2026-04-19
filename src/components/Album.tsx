@@ -87,7 +87,7 @@ function Album({ album }: Props) {
           </CardTitle>
         </CardHeader>
         <CardContent className="p-3 pt-0 text-xs text-muted-foreground">
-          <span>{data.count} 张图片</span>
+          <span>{data.count} p</span>
         </CardContent>
         <CardFooter className="p-3 pt-0">
           <Timestamp time={data.pageDate} />

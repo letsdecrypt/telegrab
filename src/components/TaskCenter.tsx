@@ -1,7 +1,32 @@
-import useTaskSubscription from "../hooks/useTaskSubscription.ts";
+import { useMemo } from "react";
 import { graphql } from "relay-runtime";
 import { useLazyLoadQuery } from "react-relay";
-import type { TaskCenterQuery } from "./__generated__/TaskCenterQuery.graphql.ts";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetDescription,
+} from "@/components/ui/sheet";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
+import { Button } from "@/components/ui/button";
+import {
+  ListTodo,
+  CheckCircle2,
+  XCircle,
+  Clock,
+  Loader2,
+  Activity,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
+import useTaskSubscription from "../hooks/useTaskSubscription";
+import useTaskStore, {
+  type Task,
+  type TaskStatus,
+} from "../stores/taskStore";
+import type { TaskCenterQuery } from "./__generated__/TaskCenterQuery.graphql";
 
 const TasksQuery = graphql`
   query TaskCenterQuery {
@@ -27,9 +52,234 @@ const TasksQuery = graphql`
   }
 `;
 
+const taskTypeLabels: Record<string, string> = {
+  ALBUM_PARSE: "Album Parse",
+  ALBUM_DOWNLOAD: "Album Download",
+  IMAGE_DOWNLOAD: "Image Download",
+  CBZ_ARCHIVE: "CBZ Archive",
+  SCAN_DIR: "Scan Directory",
+  REMOVE_CBZ: "Remove CBZ",
+  FS_CBZ_ADDED: "FS CBZ Added",
+  FS_CBZ_REMOVED: "FS CBZ Removed",
+  HTML_PARSE_ALL: "HTML Parse All",
+};
+
+const statusConfig: Record<
+  TaskStatus,
+  { label: string; icon: React.ReactNode; variant: "default" | "secondary" | "destructive" | "outline" }
+> = {
+  PENDING: {
+    label: "Pending",
+    icon: <Clock className="h-3 w-3" />,
+    variant: "secondary",
+  },
+  PROCESSING: {
+    label: "Processing",
+    icon: <Loader2 className="h-3 w-3 animate-spin" />,
+    variant: "default",
+  },
+  COMPLETED: {
+    label: "Completed",
+    icon: <CheckCircle2 className="h-3 w-3" />,
+    variant: "outline",
+  },
+  FAILED: {
+    label: "Failed",
+    icon: <XCircle className="h-3 w-3" />,
+    variant: "destructive",
+  },
+};
+
+function TaskItem({ task }: { task: Task }) {
+  const status = statusConfig[task.status];
+
+  return (
+    <div className="rounded-lg border p-3 space-y-2">
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex-1 min-w-0">
+          <p className="font-medium text-sm truncate">
+            {taskTypeLabels[task.taskType] || task.taskType}
+          </p>
+          <p className="text-xs text-muted-foreground">
+            ID: {task.id.slice(0, 8)}...
+          </p>
+        </div>
+        <Badge variant={status.variant} className="shrink-0 gap-1">
+          {status.icon}
+          {status.label}
+        </Badge>
+      </div>
+
+      {task.status === "PROCESSING" && (
+        <div className="space-y-1">
+          <div className="flex justify-between text-xs">
+            <span className="text-muted-foreground">Progress</span>
+            <span className="font-medium">Processing...</span>
+          </div>
+          <div className="h-1.5 w-full rounded-full bg-secondary">
+            <div className="h-full w-1/3 rounded-full bg-primary animate-pulse" />
+          </div>
+        </div>
+      )}
+
+      {task.result && (
+        <p className="text-xs text-green-600 dark:text-green-400">
+          Result: {task.result}
+        </p>
+      )}
+
+      {task.error && (
+        <p className="text-xs text-destructive">Error: {task.error}</p>
+      )}
+
+      <div className="flex items-center gap-2 text-xs text-muted-foreground">
+        <Clock className="h-3 w-3" />
+        <span>
+          {task.createdAt
+            ? new Date(task.createdAt).toLocaleString()
+            : "Unknown"}
+        </span>
+      </div>
+    </div>
+  );
+}
+
 function TaskCenter() {
   useTaskSubscription();
-  useLazyLoadQuery<TaskCenterQuery>(TasksQuery, {});
-  return <></>;
+  const { tasks, isOpen, setIsOpen } = useTaskStore();
+
+  // Load initial tasks
+  const data = useLazyLoadQuery<TaskCenterQuery>(TasksQuery, {});
+
+  // Merge query data with store
+  const allTasks = useMemo(() => {
+    const merged = new Map(tasks);
+    data?.tasks?.forEach((task) => {
+      if (!merged.has(task.id)) {
+        merged.set(task.id, task as Task);
+      }
+    });
+    return Array.from(merged.values()).sort(
+      (a, b) =>
+        new Date(b.createdAt || 0).getTime() -
+        new Date(a.createdAt || 0).getTime(),
+    );
+  }, [tasks, data]);
+
+  const taskStats = useMemo(() => {
+    const stats = {
+      total: allTasks.length,
+      pending: 0,
+      processing: 0,
+      completed: 0,
+      failed: 0,
+    };
+    allTasks.forEach((task) => {
+      switch (task.status) {
+        case "PENDING":
+          stats.pending++;
+          break;
+        case "PROCESSING":
+          stats.processing++;
+          break;
+        case "COMPLETED":
+          stats.completed++;
+          break;
+        case "FAILED":
+          stats.failed++;
+          break;
+      }
+    });
+    return stats;
+  }, [allTasks]);
+
+  return (
+    <>
+      {/* Floating trigger button */}
+      <Button
+        variant="outline"
+        size="icon-sm"
+        className={cn(
+          "fixed bottom-18 right-6 z-40 rounded-full shadow-lg",
+          taskStats.processing > 0 && "animate-pulse",
+        )}
+        onClick={() => setIsOpen(true)}
+        aria-label="Open Task Center"
+      >
+        <Activity
+          className={cn(
+            "h-5 w-5",
+            taskStats.processing > 0 && "text-primary",
+          )}
+        />
+        {taskStats.processing > 0 && (
+          <span className="absolute -top-1 -right-1 h-4 w-4 rounded-full bg-primary text-[10px] font-medium text-primary-foreground flex items-center justify-center">
+            {taskStats.processing}
+          </span>
+        )}
+      </Button>
+
+      <Sheet open={isOpen} onOpenChange={setIsOpen}>
+        <SheetContent side="right" className="w-full sm:max-w-md p-0">
+          <SheetHeader className="p-4 pb-2">
+            <div className="flex items-center gap-2">
+              <ListTodo className="h-5 w-5" />
+              <SheetTitle>Task Center</SheetTitle>
+            </div>
+            <SheetDescription>
+              Monitor and manage background tasks
+            </SheetDescription>
+          </SheetHeader>
+
+          {/* Stats */}
+          <div className="grid grid-cols-4 gap-2 px-4 pb-2">
+            <div className="rounded-lg border p-2 text-center">
+              <p className="text-2xl font-bold">{taskStats.total}</p>
+              <p className="text-xs text-muted-foreground">Total</p>
+            </div>
+            <div className="rounded-lg border p-2 text-center">
+              <p className="text-2xl font-bold text-primary">
+                {taskStats.processing}
+              </p>
+              <p className="text-xs text-muted-foreground">Active</p>
+            </div>
+            <div className="rounded-lg border p-2 text-center">
+              <p className="text-2xl font-bold text-green-600">
+                {taskStats.completed}
+              </p>
+              <p className="text-xs text-muted-foreground">Done</p>
+            </div>
+            <div className="rounded-lg border p-2 text-center">
+              <p className="text-2xl font-bold text-destructive">
+                {taskStats.failed}
+              </p>
+              <p className="text-xs text-muted-foreground">Failed</p>
+            </div>
+          </div>
+
+          <Separator />
+
+          {/* Task list */}
+          <ScrollArea className="flex-1 h-[calc(100vh-280px)]">
+            <div className="p-4 space-y-3">
+              {allTasks.length === 0 ? (
+                <div className="flex flex-col items-center justify-center py-12 text-center">
+                  <ListTodo className="h-12 w-12 text-muted-foreground/50 mb-4" />
+                  <p className="text-muted-foreground">No tasks yet</p>
+                  <p className="text-sm text-muted-foreground/70">
+                    Tasks will appear here when you add albums or perform
+                    actions
+                  </p>
+                </div>
+              ) : (
+                allTasks.map((task) => <TaskItem key={task.id} task={task} />)
+              )}
+            </div>
+          </ScrollArea>
+        </SheetContent>
+      </Sheet>
+    </>
+  );
 }
+
 export default TaskCenter;

@@ -1,0 +1,95 @@
+import { create } from "zustand";
+import { immer } from "zustand/middleware/immer";
+
+export type TaskStatus =
+  | "PENDING"
+  | "PROCESSING"
+  | "COMPLETED"
+  | "FAILED";
+
+export type TaskType =
+  | "ALBUM_PARSE"
+  | "ALBUM_DOWNLOAD"
+  | "IMAGE_DOWNLOAD"
+  | "CBZ_ARCHIVE"
+  | "SCAN_DIR"
+  | "REMOVE_CBZ"
+  | "FS_CBZ_ADDED"
+  | "FS_CBZ_REMOVED"
+  | "HTML_PARSE_ALL";
+
+export interface Task {
+  id: string;
+  innerId?: string | null;
+  taskType: TaskType;
+  status: TaskStatus;
+  createdAt?: string | null;
+  completedAt?: string | null;
+  result?: string | null;
+  error?: string | null;
+}
+
+export interface ActiveTask {
+  taskId: string;
+  taskType: TaskType;
+  description: string;
+  workerId: number;
+  startedAt: string;
+  durationSecs: number;
+  progress?: number | null;
+}
+
+interface TaskState {
+  tasks: Map<string, Task>;
+  activeTasks: Map<string, ActiveTask>;
+  isOpen: boolean;
+}
+
+interface TaskActions {
+  setTask: (task: Task) => void;
+  removeTask: (taskId: string) => void;
+  setActiveTask: (task: ActiveTask) => void;
+  removeActiveTask: (taskId: string) => void;
+  setIsOpen: (isOpen: boolean) => void;
+  toggleOpen: () => void;
+}
+
+export const useTaskStore = create<TaskState & TaskActions>()(
+  immer((set) => ({
+    tasks: new Map(),
+    activeTasks: new Map(),
+    isOpen: false,
+
+    setTask: (task) =>
+      set((state) => {
+        state.tasks.set(task.id, task);
+      }),
+
+    removeTask: (taskId) =>
+      set((state) => {
+        state.tasks.delete(taskId);
+      }),
+
+    setActiveTask: (task) =>
+      set((state) => {
+        state.activeTasks.set(task.taskId, task);
+      }),
+
+    removeActiveTask: (taskId) =>
+      set((state) => {
+        state.activeTasks.delete(taskId);
+      }),
+
+    setIsOpen: (isOpen) =>
+      set((state) => {
+        state.isOpen = isOpen;
+      }),
+
+    toggleOpen: () =>
+      set((state) => {
+        state.isOpen = !state.isOpen;
+      }),
+  })),
+);
+
+export default useTaskStore;

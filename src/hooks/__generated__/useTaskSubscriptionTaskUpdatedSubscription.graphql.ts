@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<681bd4dc51220d6e8590c92ac4a15be8>>
+ * @generated SignedSource<<9458a51f171f63a221ee4d596e3cfae6>>
  * @lightSyntaxTransform
  * @nogrep
  */
@@ -16,9 +16,12 @@ export type useTaskSubscriptionTaskUpdatedSubscription$variables = Record<Proper
 export type useTaskSubscriptionTaskUpdatedSubscription$data = {
   readonly events: {
     readonly task?: {
+      readonly completedAt?: any | null | undefined;
       readonly createdAt: any;
+      readonly error?: string | null | undefined;
       readonly id: string;
       readonly innerId: string | null | undefined;
+      readonly result?: string | null | undefined;
       readonly status: TaskStatus;
       readonly taskType: TaskType;
     };
@@ -39,67 +42,109 @@ var v0 = {
   "name": "type",
   "storageKey": null
 },
-v1 = [
-  {
-    "alias": null,
-    "args": null,
-    "concreteType": "Task",
-    "kind": "LinkedField",
-    "name": "task",
-    "plural": false,
-    "selections": [
-      {
-        "alias": null,
-        "args": null,
-        "kind": "ScalarField",
-        "name": "taskType",
-        "storageKey": null
-      },
-      {
-        "alias": null,
-        "args": null,
-        "kind": "ScalarField",
-        "name": "status",
-        "storageKey": null
-      },
-      {
-        "alias": null,
-        "args": null,
-        "kind": "ScalarField",
-        "name": "id",
-        "storageKey": null
-      },
-      {
-        "alias": null,
-        "args": null,
-        "kind": "ScalarField",
-        "name": "innerId",
-        "storageKey": null
-      },
-      {
-        "alias": null,
-        "args": null,
-        "kind": "ScalarField",
-        "name": "createdAt",
-        "storageKey": null
-      }
-    ],
-    "storageKey": null
-  }
-],
+v1 = {
+  "alias": null,
+  "args": null,
+  "kind": "ScalarField",
+  "name": "taskType",
+  "storageKey": null
+},
 v2 = {
+  "alias": null,
+  "args": null,
+  "kind": "ScalarField",
+  "name": "status",
+  "storageKey": null
+},
+v3 = {
+  "alias": null,
+  "args": null,
+  "kind": "ScalarField",
+  "name": "id",
+  "storageKey": null
+},
+v4 = {
+  "alias": null,
+  "args": null,
+  "kind": "ScalarField",
+  "name": "innerId",
+  "storageKey": null
+},
+v5 = {
+  "alias": null,
+  "args": null,
+  "kind": "ScalarField",
+  "name": "createdAt",
+  "storageKey": null
+},
+v6 = {
   "kind": "InlineFragment",
-  "selections": (v1/*: any*/),
+  "selections": [
+    {
+      "alias": null,
+      "args": null,
+      "concreteType": "Task",
+      "kind": "LinkedField",
+      "name": "task",
+      "plural": false,
+      "selections": [
+        (v1/*: any*/),
+        (v2/*: any*/),
+        (v3/*: any*/),
+        (v4/*: any*/),
+        (v5/*: any*/)
+      ],
+      "storageKey": null
+    }
+  ],
   "type": "TaskAdded",
   "abstractKey": null
 },
-v3 = {
+v7 = {
   "kind": "InlineFragment",
-  "selections": (v1/*: any*/),
+  "selections": [
+    {
+      "alias": null,
+      "args": null,
+      "concreteType": "Task",
+      "kind": "LinkedField",
+      "name": "task",
+      "plural": false,
+      "selections": [
+        (v1/*: any*/),
+        (v2/*: any*/),
+        (v3/*: any*/),
+        (v4/*: any*/),
+        (v5/*: any*/),
+        {
+          "alias": null,
+          "args": null,
+          "kind": "ScalarField",
+          "name": "completedAt",
+          "storageKey": null
+        },
+        {
+          "alias": null,
+          "args": null,
+          "kind": "ScalarField",
+          "name": "result",
+          "storageKey": null
+        },
+        {
+          "alias": null,
+          "args": null,
+          "kind": "ScalarField",
+          "name": "error",
+          "storageKey": null
+        }
+      ],
+      "storageKey": null
+    }
+  ],
   "type": "TaskUpdated",
   "abstractKey": null
 },
-v4 = {
+v8 = {
   "kind": "InlineFragment",
   "selections": [
     {
@@ -129,9 +174,9 @@ return {
         "plural": false,
         "selections": [
           (v0/*: any*/),
-          (v2/*: any*/),
-          (v3/*: any*/),
-          (v4/*: any*/)
+          (v6/*: any*/),
+          (v7/*: any*/),
+          (v8/*: any*/)
         ],
         "storageKey": null
       }
@@ -161,25 +206,25 @@ return {
             "storageKey": null
           },
           (v0/*: any*/),
-          (v2/*: any*/),
-          (v3/*: any*/),
-          (v4/*: any*/)
+          (v6/*: any*/),
+          (v7/*: any*/),
+          (v8/*: any*/)
         ],
         "storageKey": null
       }
     ]
   },
   "params": {
-    "cacheID": "081c20d2f55037eb688f97d686537f05",
+    "cacheID": "5d850ef7170f9330bf9c007b32066c54",
     "id": null,
     "metadata": {},
     "name": "useTaskSubscriptionTaskUpdatedSubscription",
     "operationKind": "subscription",
-    "text": "subscription useTaskSubscriptionTaskUpdatedSubscription {\n  events {\n    __typename\n    type\n    ... on TaskAdded {\n      task {\n        taskType\n        status\n        id\n        innerId\n        createdAt\n      }\n    }\n    ... on TaskUpdated {\n      task {\n        taskType\n        status\n        id\n        innerId\n        createdAt\n      }\n    }\n    ... on TaskRemoved {\n      taskId\n    }\n  }\n}\n"
+    "text": "subscription useTaskSubscriptionTaskUpdatedSubscription {\n  events {\n    __typename\n    type\n    ... on TaskAdded {\n      task {\n        taskType\n        status\n        id\n        innerId\n        createdAt\n      }\n    }\n    ... on TaskUpdated {\n      task {\n        taskType\n        status\n        id\n        innerId\n        createdAt\n        completedAt\n        result\n        error\n      }\n    }\n    ... on TaskRemoved {\n      taskId\n    }\n  }\n}\n"
   }
 };
 })();
 
-(node as any).hash = "423127e587bf8e9f7b58bd4214deffde";
+(node as any).hash = "894ff998b94006144d77b96d777018d2";
 
 export default node;

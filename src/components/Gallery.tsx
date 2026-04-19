@@ -13,6 +13,7 @@ import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import useWindowHeight from "@/hooks/useWindowHeight.ts";
+import AddAlbumButton from "./AddAlbumButton.tsx";
 
 const GalleryQuery = graphql`
   query GalleryQuery($order: SortOrder) {
@@ -197,7 +198,8 @@ function Gallery() {
             );
           })}
         </div>
-      </main>
+          </main>
+          <AddAlbumButton />
     </>
   );
 }
