@@ -1,12 +1,12 @@
 import { memo, useCallback } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { fetchQuery } from "react-relay";
-import { RelayEnvironment } from "../relay/RelayEnvironment";
+import { RelayEnvironment } from "@/relay/RelayEnvironment";
 import type { HeaderRandomAlbumQuery as HeaderRandomAlbumQueryType } from "./__generated__/HeaderRandomAlbumQuery.graphql";
 import { graphql } from "relay-runtime";
 import { Button } from "@/components/ui/button";
-import { ThemeToggle } from "@/components/theme-toggle";
-import { useHeader } from "../contexts/HeaderContext";
+import { ThemeToggle } from "@/components/ThemeToggle";
+import { useHeader } from "@/contexts/HeaderContext";
 
 const HeaderRandomAlbumQuery = graphql`
   query HeaderRandomAlbumQuery {

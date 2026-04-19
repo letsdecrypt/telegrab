@@ -1,10 +1,8 @@
 import { useCallback, useEffect } from "react";
-import { Moon, Sun, Monitor } from "lucide-react";
+import { Monitor, Moon, Sun } from "lucide-react";
 import { useLocalStorageState } from "ahooks";
 import { Button } from "@/components/ui/button";
-
-const themes = ["light", "dark", "system"] as const;
-type Theme = (typeof themes)[number];
+import { THEME_STORAGE_KEY, type Theme, themeSerDes } from "@/constants";
 
 const themeConfig: Record<
   Theme,
@@ -27,11 +25,11 @@ const themeConfig: Record<
   },
 };
 
-const STORAGE_KEY = "theme";
-
 export function ThemeToggle() {
-  const [theme, setTheme] = useLocalStorageState<Theme>(STORAGE_KEY, {
+  const [theme, setTheme] = useLocalStorageState<Theme>(THEME_STORAGE_KEY, {
     defaultValue: "system",
+    listenStorageChange: true,
+    ...themeSerDes,
   });
   const currentTheme = theme || "system";
 

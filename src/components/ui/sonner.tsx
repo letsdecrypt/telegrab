@@ -7,13 +7,13 @@ import {
   OctagonXIcon,
   Loader2Icon,
 } from "lucide-react";
-
-type Theme = "light" | "dark" | "system";
+import { type Theme, THEME_STORAGE_KEY, themeSerDes } from "@/constants";
 
 const Toaster = ({ ...props }: ToasterProps) => {
-  const [theme] = useLocalStorageState<Theme>("theme", {
+  const [theme] = useLocalStorageState<Theme>(THEME_STORAGE_KEY, {
     defaultValue: "system",
     listenStorageChange: true,
+    ...themeSerDes,
   });
 
   return (

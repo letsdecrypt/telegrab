@@ -3,20 +3,20 @@ import { useLazyLoadQuery, usePaginationFragment } from "react-relay";
 import type { AlbumBrowseQuery as AlbumBrowseQueryType } from "./__generated__/AlbumBrowseQuery.graphql";
 import type { AlbumBrowseFragment$key } from "./__generated__/AlbumBrowseFragment.graphql";
 import type { AlbumImagesRefetchQuery } from "./__generated__/AlbumImagesRefetchQuery.graphql";
-import { generateDocPath } from "../utils";
+import { generateDocPath } from "@/utils";
 import Timestamp from "./Timestamp";
 import AlbumImage from "./AlbumImage";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { useBoolean, useResponsive } from "ahooks";
-import { parentClz, wrapperClz, HEADER_HEIGHT } from "../constants";
+import { useLocalStorageState, useResponsive } from "ahooks";
+import { parentClz, wrapperClz, HEADER_HEIGHT } from "@/constants";
 import { last } from "es-toolkit";
-import { LayoutToggle } from "@/components/layout-toggle";
+import { type LayoutConfig, LayoutToggle } from "@/components/LayoutToggle";
 import useWindowHeight from "@/hooks/useWindowHeight";
 import { Button } from "@/components/ui/button";
 import { ArrowUpToLine } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useHeader } from "../contexts/HeaderContext";
+import { useHeader } from "@/contexts/HeaderContext";
 
 const AlbumBrowseQuery = graphql`
   query AlbumBrowseQuery($albumId: String!) {
@@ -74,10 +74,17 @@ function AlbumBrowse(props: Props) {
     AlbumBrowseFragment$key
   >(AlbumBrowseFragment, queryData.node);
   const imageEdges = data!.images.edges;
-  const [horizontal, { setTrue: setHorizontal, setFalse: setVertical }] =
-    useBoolean();
+  const [layoutConfig, setLayoutConfig] = useLocalStorageState<LayoutConfig>(
+    "layoutConfig",
+    {
+      defaultValue: {
+        layoutMode: "vertical",
+        directionMode: "ltr",
+      },
+      listenStorageChange: true,
+    },
+  );
   const [isVisible, setIsVisible] = useState(false);
-  const [rtl, { setTrue: setRtl, setFalse: setLtr }] = useBoolean();
 
   // Check if screen is small
   const isSmallScreen = !responsive.lg;
@@ -98,35 +105,34 @@ function AlbumBrowse(props: Props) {
           <Timestamp time={data.pageDate} />
         </div>
         <LayoutToggle
-          layoutMode={horizontal ? "horizontal" : "vertical"}
-          directionMode={rtl ? "rtl" : "ltr"}
+          layoutMode={layoutConfig.layoutMode}
+          directionMode={layoutConfig.directionMode}
           onLayoutChange={(mode) => {
             if (mode === "horizontal") {
-              setHorizontal();
+              setLayoutConfig(
+                (nv) => ({ ...nv, layoutMode: "horizontal" }) as LayoutConfig,
+              );
             } else {
-              setVertical();
+              setLayoutConfig(
+                (nv) => ({ ...nv, layoutMode: "vertical" }) as LayoutConfig,
+              );
             }
           }}
           onDirectionChange={(mode) => {
             if (mode === "rtl") {
-              setRtl();
+              setLayoutConfig(
+                (nv) => ({ ...nv, directionMode: "rtl" }) as LayoutConfig,
+              );
             } else {
-              setLtr();
+              setLayoutConfig(
+                (nv) => ({ ...nv, directionMode: "ltr" }) as LayoutConfig,
+              );
             }
           }}
         />
       </div>,
     );
-  }, [
-    data,
-    horizontal,
-    rtl,
-    setHorizontal,
-    setVertical,
-    setRtl,
-    setLtr,
-    setHeaderContent,
-  ]);
+  }, [data, layoutConfig, setLayoutConfig, setHeaderContent]);
 
   const parentRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -154,9 +160,9 @@ function AlbumBrowse(props: Props) {
     getScrollElement: () => parentRef.current,
     estimateSize: () => availableHeight,
     gap: 4,
-    horizontal,
+    horizontal: layoutConfig.layoutMode === "horizontal",
+    isRtl: layoutConfig.directionMode === "rtl",
     overscan: 1,
-    isRtl: rtl,
     useFlushSync: false,
     enabled: true,
   });
@@ -219,7 +225,10 @@ function AlbumBrowse(props: Props) {
             height: isSmallScreen
               ? virtualizer.getTotalSize() - 40
               : virtualizer.getTotalSize(),
-            width: horizontal ? virtualizer.getTotalSize() : "100%",
+            width:
+              layoutConfig.layoutMode === "horizontal"
+                ? virtualizer.getTotalSize()
+                : "100%",
           }}
         >
           <div
@@ -256,7 +265,6 @@ function AlbumBrowse(props: Props) {
           </div>
         </div>
         <Button
-          // variant="outline"
           size="icon"
           onClick={scrollToTop}
           className={cn(
@@ -265,7 +273,7 @@ function AlbumBrowse(props: Props) {
               ? "opacity-100 translate-y-0"
               : "opacity-0 translate-y-10 pointer-events-none",
           )}
-          aria-label="回到顶部"
+          aria-label="back to top"
         >
           <ArrowUpToLine className="h-4 w-4" />
         </Button>

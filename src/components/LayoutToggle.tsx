@@ -6,9 +6,15 @@ import {
   ArrowLeftRight,
   ArrowUpDown,
 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 type LayoutMode = "vertical" | "horizontal";
 type DirectionMode = "ltr" | "rtl";
+
+export type LayoutConfig = {
+  layoutMode: LayoutMode;
+  directionMode: DirectionMode;
+};
 
 interface LayoutToggleProps {
   layoutMode: LayoutMode;
@@ -52,20 +58,24 @@ export function LayoutToggle({
 
   return (
     <div className="flex items-center gap-1">
-      <button
+      {layoutMode === "horizontal" && (
+        <Button
+          variant="ghost"
+          onClick={cycleDirection}
+          className="h-8 w-8 rounded-md hover:bg-muted flex items-center justify-center"
+          title={directionMode === "ltr" ? "Left to Right" : "Right to Left"}
+        >
+          {getDirectionIcon()}
+        </Button>
+      )}
+      <Button
+        variant="ghost"
         onClick={cycleLayout}
         className="h-8 w-8 rounded-md hover:bg-muted flex items-center justify-center"
         title={layoutMode === "vertical" ? "Vertical" : "Horizontal"}
       >
         {getLayoutIcon()}
-      </button>
-      <button
-        onClick={cycleDirection}
-        className="h-8 w-8 rounded-md hover:bg-muted flex items-center justify-center"
-        title={directionMode === "ltr" ? "Left to Right" : "Right to Left"}
-      >
-        {getDirectionIcon()}
-      </button>
+      </Button>
     </div>
   );
 }
