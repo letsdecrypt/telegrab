@@ -2,9 +2,9 @@ import { createFileRoute } from "@tanstack/react-router";
 import Gallery from "../components/Gallery";
 
 export const Route = createFileRoute("/")({
-  component: Index,
+  component: RouteComponent,
 });
 
-function Index() {
+function RouteComponent() {
   return <Gallery />;
 }
