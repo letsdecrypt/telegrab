@@ -1,4 +1,4 @@
-import { useMemo, useCallback } from "react";
+import { useMemo, useCallback, useEffect } from "react";
 import { graphql } from "relay-runtime";
 import { useLazyLoadQuery, useMutation } from "react-relay";
 import {
@@ -23,7 +23,11 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import useTaskSubscription from "../hooks/useTaskSubscription";
-import useTaskStore, { type Task, type TaskStatus } from "../stores/taskStore";
+import useTaskStore, {
+  type Task,
+  type TaskStatus,
+  type ActiveTask,
+} from "../stores/taskStore";
 import type { TaskCenterQuery } from "./__generated__/TaskCenterQuery.graphql";
 import type { TaskCenterCleanupMutation } from "./__generated__/TaskCenterCleanupMutation.graphql";
 
@@ -158,7 +162,14 @@ function TaskItem({ task }: { task: Task }) {
 
 function TaskCenter() {
   useTaskSubscription();
-  const { tasks, isOpen, setIsOpen, cleanupCompleted } = useTaskStore();
+  const {
+    tasks,
+    isOpen,
+    setIsOpen,
+    cleanupCompleted,
+    setTasks,
+    setActiveTasks,
+  } = useTaskStore();
   const [commitCleanup] = useMutation<TaskCenterCleanupMutation>(
     CleanupCompletedMutation,
   );
@@ -166,20 +177,24 @@ function TaskCenter() {
   // Load initial tasks
   const data = useLazyLoadQuery<TaskCenterQuery>(TasksQuery, {});
 
-  // Merge query data with store
+  // Initialize store with query data
+  useEffect(() => {
+    if (data?.tasks) {
+      setTasks(data.tasks as Task[]);
+    }
+    if (data?.activeTasks) {
+      setActiveTasks(data.activeTasks as ActiveTask[]);
+    }
+  }, [data, setTasks, setActiveTasks]);
+
+  // Get tasks from store
   const allTasks = useMemo(() => {
-    const merged = new Map(tasks);
-    data?.tasks?.forEach((task) => {
-      if (!merged.has(task.id)) {
-        merged.set(task.id, task as Task);
-      }
-    });
-    return Array.from(merged.values()).sort(
+    return Array.from(tasks.values()).sort(
       (a, b) =>
         new Date(b.createdAt || 0).getTime() -
         new Date(a.createdAt || 0).getTime(),
     );
-  }, [tasks, data]);
+  }, [tasks]);
 
   const taskStats = useMemo(() => {
     const stats = {

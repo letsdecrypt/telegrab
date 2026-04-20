@@ -44,9 +44,11 @@ interface TaskState {
 
 interface TaskActions {
   setTask: (task: Task) => void;
+  setTasks: (tasks: Task[]) => void;
   removeTask: (taskId: string) => void;
   cleanupCompleted: () => void;
   setActiveTask: (task: ActiveTask) => void;
+  setActiveTasks: (tasks: ActiveTask[]) => void;
   removeActiveTask: (taskId: string) => void;
   setIsOpen: (isOpen: boolean) => void;
   toggleOpen: () => void;
@@ -80,6 +82,19 @@ export const useTaskStore = create<TaskState & TaskActions>()(
           { type: "setTask", task },
         ),
 
+      setTasks: (tasks) =>
+        set(
+          (state) => {
+            tasks.forEach((task) => {
+              if (!state.tasks.has(task.id)) {
+                state.tasks.set(task.id, task);
+              }
+            });
+          },
+          false,
+          { type: "setTasks", tasks },
+        ),
+
       removeTask: (taskId) =>
         set(
           (state) => {
@@ -105,6 +120,17 @@ export const useTaskStore = create<TaskState & TaskActions>()(
           },
           false,
           { type: "setActiveTask", task },
+        ),
+
+      setActiveTasks: (tasks) =>
+        set(
+          (state) => {
+            tasks.forEach((task) => {
+              state.activeTasks.set(task.taskId, task);
+            });
+          },
+          false,
+          { type: "removeActiveTask", tasks },
         ),
 
       removeActiveTask: (taskId) =>
