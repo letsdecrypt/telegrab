@@ -63,6 +63,7 @@ type Props = {
 function AlbumBrowse(props: Props) {
   const windowHeight = useWindowHeight();
   const responsive = useResponsive();
+  const parentRef = useRef<HTMLDivElement>(null);
 
   const queryData = useLazyLoadQuery<AlbumBrowseQueryType>(AlbumBrowseQuery, {
     albumId: props.id,
@@ -90,7 +91,28 @@ function AlbumBrowse(props: Props) {
   // Calculate available height for images
   const availableHeight = windowHeight - HEADER_HEIGHT;
 
-  const parentRef = useRef<HTMLDivElement>(null);
+  const virtualizer = useVirtualizer({
+    count: data?.count || 1,
+    getScrollElement: () => parentRef.current,
+    estimateSize: () => availableHeight,
+    gap: 4,
+    horizontal: layoutConfig.layoutMode === "horizontal",
+    isRtl: layoutConfig.directionMode === "rtl",
+    overscan: 1,
+    useFlushSync: false,
+    enabled: true,
+  });
+
+  function scrollToTop() {
+    virtualizer.scrollToIndex(0, { behavior: "smooth" });
+    parentRef.current?.scrollTo(0, 0);
+  }
+
+  // Scroll to top when album id changes
+  useEffect(() => {
+    scrollToTop();
+  }, [props.id]);
+
   useEffect(() => {
     if (!parentRef.current) {
       return;
@@ -110,21 +132,6 @@ function AlbumBrowse(props: Props) {
   const onEndReached = useCallback(() => {
     loadNext(4);
   }, [loadNext]);
-
-  const virtualizer = useVirtualizer({
-    count: data?.count || 1,
-    getScrollElement: () => parentRef.current,
-    estimateSize: () => availableHeight,
-    gap: 4,
-    horizontal: layoutConfig.layoutMode === "horizontal",
-    isRtl: layoutConfig.directionMode === "rtl",
-    overscan: 1,
-    useFlushSync: false,
-    enabled: true,
-  });
-  function scrollToTop() {
-    virtualizer.scrollToIndex(0, { behavior: "smooth" });
-  }
 
   const virtualItems = virtualizer.getVirtualItems();
 
