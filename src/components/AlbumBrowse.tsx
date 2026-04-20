@@ -154,9 +154,7 @@ function AlbumBrowse(props: Props) {
         pageDate={data.pageDate}
         layoutConfig={layoutConfig}
         onLayoutChange={(mode) =>
-          setLayoutConfig(
-            (nv) => ({ ...nv, layoutMode: mode }) as LayoutConfig,
-          )
+          setLayoutConfig((nv) => ({ ...nv, layoutMode: mode }) as LayoutConfig)
         }
         onDirectionChange={(mode) =>
           setLayoutConfig(

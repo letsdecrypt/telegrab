@@ -15,11 +15,7 @@ import { useForm } from "react-hook-form";
 import useWindowHeight from "@/hooks/useWindowHeight";
 import AddAlbumButton from "./AddAlbumButton";
 import { useHeader } from "../contexts/HeaderContext";
-import {
-  getColumns,
-  GALLERY_ROW_HEIGHT,
-  GALLERY_PAGE_SIZE,
-} from "@/utils";
+import { getColumns, GALLERY_ROW_HEIGHT, GALLERY_PAGE_SIZE } from "@/utils";
 
 const GalleryQuery = graphql`
   query GalleryQuery($order: SortOrder) {
@@ -80,14 +76,18 @@ function Gallery() {
   useEffect(() => {
     setHeaderContent(
       <div className="flex items-center gap-2">
-        <Button variant="ghost" asChild>
+        <Button variant="ghost" size="sm" asChild>
           <Link to="/search">Search</Link>
         </Button>
         <Button
           variant="ghost"
-          size="icon"
+          size="sm"
           onClick={() => form.setValue("desc", !desc)}
-          title={desc ? "ID Descending (Newest First)" : "ID Ascending (Oldest First)"}
+          title={
+            desc
+              ? "ID Descending (Newest First)"
+              : "ID Ascending (Oldest First)"
+          }
         >
           {desc ? (
             <ArrowDown className="h-4 w-4" />

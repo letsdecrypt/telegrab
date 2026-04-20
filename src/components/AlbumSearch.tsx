@@ -28,10 +28,7 @@ export function AlbumSearch() {
   const [isPending, startTransition] = useTransition();
   const { setHeaderContent } = useHeader();
 
-  const {
-    register,
-    handleSubmit,
-  } = useForm<SearchFormValues>({
+  const { register, handleSubmit } = useForm<SearchFormValues>({
     defaultValues: { keyword: "" },
   });
 
@@ -43,14 +40,11 @@ export function AlbumSearch() {
     },
   );
 
-  const handleSearch = useCallback(
-    (data: SearchFormValues) => {
-      startTransition(() => {
-        setSearchTerm(data.keyword);
-      });
-    },
-    [],
-  );
+  const handleSearch = useCallback((data: SearchFormValues) => {
+    startTransition(() => {
+      setSearchTerm(data.keyword);
+    });
+  }, []);
 
   // Set header content via context
   useEffect(() => {

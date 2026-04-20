@@ -444,7 +444,9 @@ function AddAlbumButton({ className }: AddAlbumButtonProps) {
                     </div>
                   )}
 
-                  {csvError && <p className="text-sm text-destructive">{csvError}</p>}
+                  {csvError && (
+                    <p className="text-sm text-destructive">{csvError}</p>
+                  )}
                 </>
               )}
 

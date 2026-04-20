@@ -95,8 +95,7 @@ export function AlbumHeaderContent({
           <span className="font-bold">Pages:</span> {count}
         </span>
         <span>
-          <span className="font-bold">Date:</span>{" "}
-          <Timestamp time={pageDate} />
+          <span className="font-bold">Date:</span> <Timestamp time={pageDate} />
         </span>
       </div>
       <div className="font-medium text-sm">{titleInfo}</div>
