@@ -3,7 +3,7 @@ import { devtools } from "zustand/middleware";
 import { immer } from "zustand/middleware/immer";
 
 interface DownloadStore {
-  requestedIds: Set<string>;
+  requestedIds: string[];
   markAsRequested: (id: string) => void;
   isRequested: (id: string) => boolean;
 }
@@ -11,18 +11,20 @@ interface DownloadStore {
 const useDownloadStore = create<DownloadStore>()(
   devtools(
     immer((set, get) => ({
-      requestedIds: new Set<string>(),
+      requestedIds: [] as string[],
       markAsRequested: (id: string) => {
         set(
           (state) => {
-            state.requestedIds.add(id);
+            if (!state.requestedIds.includes(id)) {
+              state.requestedIds.push(id);
+            }
           },
           false,
           { type: "markAsRequested", id },
         );
       },
       isRequested: (id: string) => {
-        return get().requestedIds.has(id);
+        return get().requestedIds.includes(id);
       },
     })),
     { name: "DownloadStore" },

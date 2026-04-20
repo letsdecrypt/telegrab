@@ -88,13 +88,6 @@ const taskTypeLabels: Record<string, string> = {
   HTML_PARSE_ALL: "HTML Parse All",
 };
 
-const statusLabels: Record<string, string> = {
-  PENDING: "Pending",
-  PROCESSING: "Processing",
-  COMPLETED: "Completed",
-  FAILED: "Failed",
-};
-
 function useTaskSubscription() {
   const { setTask, removeTask, setActiveTask, removeActiveTask } =
     useTaskStore();
@@ -121,11 +114,7 @@ function useTaskSubscription() {
                 };
                 setTask(taskData);
                 previousTasksRef.current.set(task.id, taskData);
-
-                // Show toast for new task
-                toast.info(`Task started: ${taskTypeLabels[task.taskType]}`, {
-                  description: `Status: ${statusLabels[task.status]}`,
-                });
+                // Skip toast for task added to avoid notification spam
               }
               break;
             }
@@ -154,30 +143,17 @@ function useTaskSubscription() {
                   updateImageStatus(store, task.innerId, 1);
                 }
 
-                // Show toast on status change
+                // Only show toast for failed tasks to avoid notification spam
                 if (previousTask && previousTask.status !== task.status) {
-                  if (task.status === "COMPLETED") {
-                    toast.success(
-                      `Task completed: ${taskTypeLabels[task.taskType]}`,
-                      {
-                        description: task.result || undefined,
-                      },
-                    );
-                  } else if (task.status === "FAILED") {
+                  if (task.status === "FAILED") {
                     toast.error(
                       `Task failed: ${taskTypeLabels[task.taskType]}`,
                       {
                         description: task.error || undefined,
                       },
                     );
-                  } else {
-                    toast.info(
-                      `Task updated: ${taskTypeLabels[task.taskType]}`,
-                      {
-                        description: `Status: ${statusLabels[task.status]}`,
-                      },
-                    );
                   }
+                  // Skip toast for COMPLETED and other status changes
                 }
                 previousTasksRef.current.set(task.id, taskData);
               }

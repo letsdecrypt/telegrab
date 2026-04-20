@@ -1,5 +1,8 @@
 import clsx from "clsx";
 
+/**
+ * Album card base styles
+ */
 export const albumClz = clsx(
   "flex items-end justify-center",
   "wrap-break-word",
@@ -8,15 +11,38 @@ export const albumClz = clsx(
   "px-1",
 );
 
-// Header height is 48px (h-12)
+/**
+ * Header height in pixels (h-12 = 3rem = 48px)
+ * Using CSS variable: var(--header-height, 48px)
+ */
 export const HEADER_HEIGHT = 48;
 
-export const parentClz = "mt-12 p-2 md md:p-4 max-w-full mx-auto overflow-auto";
+/**
+ * Main content container styles
+ * mt-12 accounts for fixed header height
+ */
+export const parentClz = clsx(
+  "mt-12",
+  "p-2 md:p-4",
+  "max-w-full mx-auto",
+  "overflow-auto",
+);
+
+/**
+ * Content wrapper styles
+ */
 export const wrapperClz = "w-full relative";
+
+/**
+ * Theme storage key for localStorage
+ */
 export const THEME_STORAGE_KEY = "theme";
 
 export type Theme = "light" | "dark" | "system";
 
+/**
+ * Theme serializer/deserializer for localStorage
+ */
 export const themeSerDes = {
   serializer: (v: Theme): string => v ?? "system",
   deserializer: (v: string): Theme => v as Theme,

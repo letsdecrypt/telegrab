@@ -4,19 +4,18 @@ import type { AlbumBrowseQuery as AlbumBrowseQueryType } from "./__generated__/A
 import type { AlbumBrowseFragment$key } from "./__generated__/AlbumBrowseFragment.graphql";
 import type { AlbumImagesRefetchQuery } from "./__generated__/AlbumImagesRefetchQuery.graphql";
 import { generateDocPath } from "@/utils";
-import Timestamp from "./Timestamp";
 import AlbumImage from "./AlbumImage";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useLocalStorageState, useResponsive } from "ahooks";
 import { parentClz, wrapperClz, HEADER_HEIGHT } from "@/constants";
 import { last } from "es-toolkit";
-import { type LayoutConfig, LayoutToggle } from "@/components/LayoutToggle";
+import type { LayoutConfig } from "@/components/LayoutToggle";
 import useWindowHeight from "@/hooks/useWindowHeight";
 import { Button } from "@/components/ui/button";
 import { ArrowUpToLine } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useHeader } from "@/contexts/HeaderContext";
+import { AlbumHeader, AlbumHeaderContent } from "./AlbumHeader";
 
 const AlbumBrowseQuery = graphql`
   query AlbumBrowseQuery($albumId: String!) {
@@ -64,7 +63,6 @@ type Props = {
 function AlbumBrowse(props: Props) {
   const windowHeight = useWindowHeight();
   const responsive = useResponsive();
-  const { setHeaderContent } = useHeader();
 
   const queryData = useLazyLoadQuery<AlbumBrowseQueryType>(AlbumBrowseQuery, {
     albumId: props.id,
@@ -91,48 +89,6 @@ function AlbumBrowse(props: Props) {
 
   // Calculate available height for images
   const availableHeight = windowHeight - HEADER_HEIGHT;
-
-  // Set header content via context
-  useEffect(() => {
-    if (!data) return;
-
-    const titleInfo = `${data.title || data.pageTitle}`;
-    setHeaderContent(
-      <div className="flex items-center gap-2">
-        {/* Hide title on small screens */}
-        <div className="hidden lg:block font-medium">{titleInfo}</div>
-        <div className="hidden lg:block">
-          <Timestamp time={data.pageDate} />
-        </div>
-        <LayoutToggle
-          layoutMode={layoutConfig.layoutMode}
-          directionMode={layoutConfig.directionMode}
-          onLayoutChange={(mode) => {
-            if (mode === "horizontal") {
-              setLayoutConfig(
-                (nv) => ({ ...nv, layoutMode: "horizontal" }) as LayoutConfig,
-              );
-            } else {
-              setLayoutConfig(
-                (nv) => ({ ...nv, layoutMode: "vertical" }) as LayoutConfig,
-              );
-            }
-          }}
-          onDirectionChange={(mode) => {
-            if (mode === "rtl") {
-              setLayoutConfig(
-                (nv) => ({ ...nv, directionMode: "rtl" }) as LayoutConfig,
-              );
-            } else {
-              setLayoutConfig(
-                (nv) => ({ ...nv, directionMode: "ltr" }) as LayoutConfig,
-              );
-            }
-          }}
-        />
-      </div>,
-    );
-  }, [data, layoutConfig, setLayoutConfig, setHeaderContent]);
 
   const parentRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -189,11 +145,26 @@ function AlbumBrowse(props: Props) {
   }
   const docPath = generateDocPath({ url: data.url })!;
 
-  // Title info for small screen
-  const titleInfo = `${data.title || data.pageTitle}`;
-
   return (
     <>
+      {/* Header for large screen - rendered via Portal to HeaderContext */}
+      <AlbumHeader
+        title={data.title}
+        pageTitle={data.pageTitle}
+        pageDate={data.pageDate}
+        layoutConfig={layoutConfig}
+        onLayoutChange={(mode) =>
+          setLayoutConfig(
+            (nv) => ({ ...nv, layoutMode: mode }) as LayoutConfig,
+          )
+        }
+        onDirectionChange={(mode) =>
+          setLayoutConfig(
+            (nv) => ({ ...nv, directionMode: mode }) as LayoutConfig,
+          )
+        }
+      />
+
       <main
         ref={parentRef}
         className={cn(parentClz, "relative")}
@@ -206,18 +177,12 @@ function AlbumBrowse(props: Props) {
       >
         {/* Show title on small screen at the top of content */}
         {isSmallScreen && (
-          <div className="sticky top-0 bg-background border-b px-2 py-1 z-10">
-            <div className="flex items-center justify-between">
-              <span className="font-light text-sm">
-                <span className="font-bold">Pages:</span> {data.count}
-              </span>
-              <span>
-                <span className="font-bold">Date:</span>{" "}
-                <Timestamp time={data.pageDate} />
-              </span>
-            </div>
-            <div className="font-medium text-sm">{titleInfo}</div>
-          </div>
+          <AlbumHeaderContent
+            title={data.title}
+            pageTitle={data.pageTitle}
+            pageDate={data.pageDate}
+            count={data.count}
+          />
         )}
         <div
           className={wrapperClz}

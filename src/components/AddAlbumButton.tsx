@@ -127,8 +127,10 @@ function AddAlbumButton({ className }: AddAlbumButtonProps) {
     useMutation<AddAlbumButtonMutationType>(AddAlbumMutation);
 
   // Single URL form
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const formResolver = zodResolver(z.object({ url: urlSchema })) as any;
   const form = useForm<{ url: string }>({
-    resolver: zodResolver(z.object({ url: urlSchema })) as any,
+    resolver: formResolver,
     defaultValues: {
       url: "",
     },

@@ -106,7 +106,13 @@ const statusConfig: Record<
   },
 };
 
-function TaskItem({ task }: { task: Task }) {
+function TaskItem({
+  task,
+  activeTask,
+}: {
+  task: Task;
+  activeTask?: ActiveTask;
+}) {
   const status = statusConfig[task.status];
 
   return (
@@ -126,7 +132,28 @@ function TaskItem({ task }: { task: Task }) {
         </Badge>
       </div>
 
-      {task.status === "PROCESSING" && (
+      {task.status === "PROCESSING" && activeTask && (
+        <div className="space-y-1">
+          <div className="flex justify-between text-xs">
+            <span className="text-muted-foreground">Progress</span>
+            <span className="font-medium">
+              {activeTask.progress !== null && activeTask.progress !== undefined
+                ? `${Math.round(activeTask.progress)}%`
+                : "Processing..."}
+            </span>
+          </div>
+          <div className="h-1.5 w-full rounded-full bg-secondary">
+            <div
+              className="h-full rounded-full bg-primary transition-all duration-300"
+              style={{
+                width: `${activeTask.progress !== null && activeTask.progress !== undefined ? activeTask.progress : 100}%`,
+              }}
+            />
+          </div>
+        </div>
+      )}
+
+      {task.status === "PROCESSING" && !activeTask && (
         <div className="space-y-1">
           <div className="flex justify-between text-xs">
             <span className="text-muted-foreground">Progress</span>
@@ -164,11 +191,13 @@ function TaskCenter() {
   useTaskSubscription();
   const {
     tasks,
+    activeTasks,
     isOpen,
     setIsOpen,
     cleanupCompleted,
     setTasks,
     setActiveTasks,
+    stats,
   } = useTaskStore();
   const [commitCleanup] = useMutation<TaskCenterCleanupMutation>(
     CleanupCompletedMutation,
@@ -196,32 +225,17 @@ function TaskCenter() {
     );
   }, [tasks]);
 
-  const taskStats = useMemo(() => {
-    const stats = {
-      total: allTasks.length,
-      pending: 0,
-      processing: 0,
-      completed: 0,
-      failed: 0,
-    };
-    allTasks.forEach((task) => {
-      switch (task.status) {
-        case "PENDING":
-          stats.pending++;
-          break;
-        case "PROCESSING":
-          stats.processing++;
-          break;
-        case "COMPLETED":
-          stats.completed++;
-          break;
-        case "FAILED":
-          stats.failed++;
-          break;
-      }
+  // Use stats from store instead of calculating locally
+  const taskStats = stats;
+
+  // Create active tasks map for quick lookup
+  const activeTasksMap = useMemo(() => {
+    const map = new Map<string, ActiveTask>();
+    activeTasks.forEach((task) => {
+      map.set(task.taskId, task);
     });
-    return stats;
-  }, [allTasks]);
+    return map;
+  }, [activeTasks]);
 
   const handleCleanup = useCallback(() => {
     commitCleanup({
@@ -324,7 +338,13 @@ function TaskCenter() {
                   </p>
                 </div>
               ) : (
-                allTasks.map((task) => <TaskItem key={task.id} task={task} />)
+                allTasks.map((task) => (
+                  <TaskItem
+                    key={task.id}
+                    task={task}
+                    activeTask={activeTasksMap.get(task.id)}
+                  />
+                ))
               )}
             </div>
           </ScrollArea>

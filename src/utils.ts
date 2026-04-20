@@ -15,23 +15,16 @@ export function generateDocPath(album: { url: string }) {
   return last(pp);
 }
 
+/**
+ * Pad page number with leading zeros.
+ * Target digits: max of 3 or total pages digit count.
+ * @param pageNum - Page number to pad (must be non-negative integer)
+ * @param totalPages - Total pages (determines padding width)
+ * @returns Zero-padded page number string
+ */
 function padPageNumber(pageNum: number, totalPages: number): string {
-  // 步骤1：参数合法性校验（转为数字，过滤非正整数）
-  const num = Number(pageNum);
-  const total = Number(totalPages);
-  if (isNaN(num) || num < 0 || !Number.isInteger(num)) {
-    throw new Error("页码必须是非负整数");
-  }
-  if (isNaN(total) || total < 0 || !Number.isInteger(total)) {
-    throw new Error("总页数必须是非负整数");
-  }
-
-  // 步骤2：确定补零的目标位数（至少3位，或总页数的位数）
-  const totalDigits = total.toString().length;
-  const targetDigits = Math.max(totalDigits, 3);
-
-  // 步骤3：左侧补零到目标位数
-  return num.toString().padStart(targetDigits, "0");
+  const totalDigits = Math.max(totalPages.toString().length, 3);
+  return pageNum.toString().padStart(totalDigits, "0");
 }
 
 export function generatePicUrl(pic: IPic, total: number): LocalPic {
@@ -46,11 +39,37 @@ export function generatePicUrl(pic: IPic, total: number): LocalPic {
     };
   }
   const pureFileName = fileName.split(/[?#]/)[0];
-  const extMatch = pureFileName.match(/\.([^.]+)$/); // 单扩展名
-  // const extMatch = pureFileName.match(/\.([^/]+)$/); // 复合扩展名
+  const extMatch = pureFileName.match(/\.([^.]+)$/);
   const ext = extMatch ? extMatch[1] : "";
   return {
     seq,
     ext,
   };
 }
+
+// ==================== Gallery Component Utils ====================
+
+/**
+ * Calculate number of columns based on responsive breakpoints
+ * @param responsive - Responsive state from useResponsive hook
+ * @returns Number of columns for the grid layout
+ */
+export function getColumns(responsive: Record<string, boolean>): number {
+  if (responsive.xxl) return 7;
+  if (responsive.xl) return 6;
+  if (responsive.lg) return 5;
+  if (responsive.md) return 4;
+  if (responsive.sm) return 3;
+  if (responsive.xs) return 2;
+  return 2;
+}
+
+/**
+ * Default row height for gallery items in pixels
+ */
+export const GALLERY_ROW_HEIGHT = 380;
+
+/**
+ * Default number of items to load per page
+ */
+export const GALLERY_PAGE_SIZE = 12;

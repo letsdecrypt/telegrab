@@ -10,6 +10,7 @@ import {
 } from "@tanstack/react-router";
 import { routeTree } from "./routeTree.gen";
 import { Toaster } from "@/components/ui/sonner";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
 
 // Enable Map and Set support for immer before any store is created
 enableMapSet();
@@ -24,10 +25,12 @@ declare module "@tanstack/react-router" {
 }
 
 createRoot(document.getElementById("root")!).render(
-  <RelayEnvironmentProvider environment={RelayEnvironment}>
-    <StrictMode>
-      <RouterProvider router={router} />
-      <Toaster position="top-right" richColors closeButton />
-    </StrictMode>
-  </RelayEnvironmentProvider>,
+  <ErrorBoundary>
+    <RelayEnvironmentProvider environment={RelayEnvironment}>
+      <StrictMode>
+        <RouterProvider router={router} />
+        <Toaster position="top-right" richColors closeButton />
+      </StrictMode>
+    </RelayEnvironmentProvider>
+  </ErrorBoundary>,
 );

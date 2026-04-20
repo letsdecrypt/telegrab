@@ -14,6 +14,11 @@ import { Switch } from "@/components/ui/switch";
 import useWindowHeight from "@/hooks/useWindowHeight";
 import AddAlbumButton from "./AddAlbumButton";
 import { useHeader } from "../contexts/HeaderContext";
+import {
+  getColumns,
+  GALLERY_ROW_HEIGHT,
+  GALLERY_PAGE_SIZE,
+} from "@/utils";
 
 const GalleryQuery = graphql`
   query GalleryQuery($order: SortOrder) {
@@ -53,17 +58,6 @@ const GalleryAlbumsFragment = graphql`
     }
   }
 `;
-
-// Get columns based on responsive info (from large to small)
-function getColumns(responsive: Record<string, boolean>): number {
-  if (responsive.xxl) return 7;
-  if (responsive.xl) return 6;
-  if (responsive.lg) return 5;
-  if (responsive.md) return 4;
-  if (responsive.sm) return 3;
-  if (responsive.xs) return 2;
-  return 2;
-}
 
 function Gallery() {
   const [desc, { setTrue: setDesc, setFalse: setAsc }] = useBoolean(true);
@@ -110,7 +104,7 @@ function Gallery() {
   const albumEdges = data.albums.edges;
 
   const columns = getColumns(responsive);
-  const rowHeight = 380;
+  const rowHeight = GALLERY_ROW_HEIGHT;
 
   const totalItems = hasNext ? albumEdges.length + 1 : albumEdges.length;
   const rowCount = Math.ceil(totalItems / columns);
@@ -133,9 +127,9 @@ function Gallery() {
   useEffect(() => {
     // Only load more when user scrolls near the end
     if (hasNext && !isLoadingNext && lastVisibleIndex >= rowCount - 2) {
-      loadNext(columns * 2);
+      loadNext(GALLERY_PAGE_SIZE);
     }
-  }, [hasNext, isLoadingNext, lastVisibleIndex, rowCount, columns, loadNext]);
+  }, [hasNext, isLoadingNext, lastVisibleIndex, rowCount, loadNext]);
 
   return (
     <>

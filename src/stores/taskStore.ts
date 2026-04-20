@@ -36,10 +36,19 @@ export interface ActiveTask {
   progress?: number | null;
 }
 
+interface TaskStats {
+  total: number;
+  pending: number;
+  processing: number;
+  completed: number;
+  failed: number;
+}
+
 interface TaskState {
   tasks: Map<string, Task>;
   activeTasks: Map<string, ActiveTask>;
   isOpen: boolean;
+  stats: TaskStats;
 }
 
 interface TaskActions {
@@ -52,6 +61,7 @@ interface TaskActions {
   removeActiveTask: (taskId: string) => void;
   setIsOpen: (isOpen: boolean) => void;
   toggleOpen: () => void;
+  recalculateStats: () => void;
 }
 
 // Keep store cleanup as a fast local helper — the server mutation
@@ -66,17 +76,56 @@ function removeCompletedFromStore(state: { tasks: Map<string, Task> }) {
   toDelete.forEach((id) => state.tasks.delete(id));
 }
 
+// Calculate stats from tasks map
+function calculateStats(tasks: Map<string, Task>): TaskStats {
+  const stats: TaskStats = {
+    total: tasks.size,
+    pending: 0,
+    processing: 0,
+    completed: 0,
+    failed: 0,
+  };
+  for (const task of tasks.values()) {
+    switch (task.status) {
+      case "PENDING":
+        stats.pending++;
+        break;
+      case "PROCESSING":
+        stats.processing++;
+        break;
+      case "COMPLETED":
+        stats.completed++;
+        break;
+      case "FAILED":
+        stats.failed++;
+        break;
+    }
+  }
+  return stats;
+}
+
 export const useTaskStore = create<TaskState & TaskActions>()(
   devtools(
     immer((set) => ({
       tasks: new Map(),
       activeTasks: new Map(),
       isOpen: false,
+      stats: { total: 0, pending: 0, processing: 0, completed: 0, failed: 0 },
+
+      recalculateStats: () =>
+        set(
+          (state) => {
+            state.stats = calculateStats(state.tasks);
+          },
+          false,
+          "recalculateStats",
+        ),
 
       setTask: (task) =>
         set(
           (state) => {
             state.tasks.set(task.id, task);
+            state.stats = calculateStats(state.tasks);
           },
           false,
           { type: "setTask", task },
@@ -90,6 +139,7 @@ export const useTaskStore = create<TaskState & TaskActions>()(
                 state.tasks.set(task.id, task);
               }
             });
+            state.stats = calculateStats(state.tasks);
           },
           false,
           { type: "setTasks", tasks },
@@ -99,6 +149,7 @@ export const useTaskStore = create<TaskState & TaskActions>()(
         set(
           (state) => {
             state.tasks.delete(taskId);
+            state.stats = calculateStats(state.tasks);
           },
           false,
           { type: "removeTask", taskId },
@@ -108,6 +159,7 @@ export const useTaskStore = create<TaskState & TaskActions>()(
         set(
           (state) => {
             removeCompletedFromStore(state);
+            state.stats = calculateStats(state.tasks);
           },
           false,
           "cleanupCompleted",
@@ -130,7 +182,7 @@ export const useTaskStore = create<TaskState & TaskActions>()(
             });
           },
           false,
-          { type: "removeActiveTask", tasks },
+          { type: "setActiveTasks", tasks },
         ),
 
       removeActiveTask: (taskId) =>

@@ -1,7 +1,7 @@
 import { graphql } from "relay-runtime";
 import { useFragment, useMutation } from "react-relay";
 import { generatePicUrl } from "../utils";
-import { useEffect } from "react";
+import { useCallback, useEffect } from "react";
 import type { AlbumImageFragment$key } from "./__generated__/AlbumImageFragment.graphql";
 import type { AlbumImageDownloadMutation as AlbumImageDownloadMutationType } from "./__generated__/AlbumImageDownloadMutation.graphql";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -41,16 +41,23 @@ function AlbumImage({ image, docPath, emptyHeight }: Props) {
 
   const { markAsRequested, isRequested } = useDownloadStore();
 
+  const requestDownload = useCallback(
+    (imageId: string) => {
+      commitMutation({
+        variables: {
+          input: { id: imageId },
+        },
+      });
+    },
+    [commitMutation],
+  );
+
   useEffect(() => {
     if (data.status === 0 && !isRequested(data.id)) {
       markAsRequested(data.id);
-      commitMutation({
-        variables: {
-          input: { id: data.id },
-        },
-      });
+      requestDownload(data.id);
     }
-  }, [data.id, data.status, isRequested, markAsRequested, commitMutation]);
+  }, [data.id, data.status, isRequested, markAsRequested, requestDownload]);
 
   if (data.status === 0) {
     return (
