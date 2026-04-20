@@ -34,6 +34,10 @@ const urlSchema = z.url({
   hostname: /^telegra\.ph$/,
 });
 
+// zod v4: schema 定义在组件外部，避免每次渲染重新创建
+const formSchema = z.object({ url: urlSchema });
+const formResolver = zodResolver(formSchema);
+
 const AddAlbumMutation = graphql`
   mutation AddAlbumButtonMutation($input: CreateAlbumInput!) {
     addAlbum(input: $input) {
@@ -127,8 +131,6 @@ function AddAlbumButton({ className }: AddAlbumButtonProps) {
     useMutation<AddAlbumButtonMutationType>(AddAlbumMutation);
 
   // Single URL form
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const formResolver = zodResolver(z.object({ url: urlSchema })) as any;
   const form = useForm<{ url: string }>({
     resolver: formResolver,
     defaultValues: {
