@@ -266,7 +266,7 @@ function AlbumBrowse(props: Props) {
         </div>
       </main>
       <Button
-        size="icon-sm"
+        size="icon"
         onClick={scrollToTop}
         className={cn(
           "fixed bottom-12 right-6 z-50 rounded-full shadow-lg transition-all duration-300",

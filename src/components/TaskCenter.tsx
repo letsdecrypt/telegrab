@@ -236,9 +236,9 @@ function TaskCenter() {
     <>
       {/* Floating trigger button */}
       <Button
-        size="icon-sm"
+        size="icon"
         className={cn(
-          "fixed bottom-20 right-6 z-40 rounded-full shadow-lg",
+          "fixed bottom-22 right-6 z-40 rounded-full shadow-lg",
           taskStats.processing > 0 && "animate-pulse",
         )}
         onClick={() => setIsOpen(true)}
@@ -258,7 +258,7 @@ function TaskCenter() {
         <SheetContent
           showCloseButton={false}
           side="right"
-          className="w-full sm:max-w-md p-0"
+          className="!w-[85vw] !max-w-[85vw] sm:!max-w-md p-0"
         >
           <SheetHeader className="p-4 pb-2">
             <div className="flex items-center justify-between">

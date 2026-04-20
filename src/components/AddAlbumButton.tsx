@@ -318,7 +318,7 @@ function AddAlbumButton({ className }: AddAlbumButtonProps) {
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <Button
-        size="icon-sm"
+        size="icon"
         className={cn(
           "fixed bottom-12 right-6 z-50 rounded-full shadow-lg",
           className,

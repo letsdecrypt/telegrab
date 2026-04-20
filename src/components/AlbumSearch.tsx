@@ -2,6 +2,7 @@ import { graphql, useLazyLoadQuery } from "react-relay";
 import type { AlbumSearchQuery as AlbumSearchQueryType } from "./__generated__/AlbumSearchQuery.graphql";
 import Album from "./Album";
 import { useCallback, useEffect, useState, useTransition } from "react";
+import { useForm } from "react-hook-form";
 import { parentClz } from "../constants";
 import clsx from "clsx";
 import { Input } from "@/components/ui/input";
@@ -18,11 +19,21 @@ const AlbumSearchQuery = graphql`
   }
 `;
 
+interface SearchFormValues {
+  keyword: string;
+}
+
 export function AlbumSearch() {
-  const [keyword, setKeyword] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
   const [isPending, startTransition] = useTransition();
   const { setHeaderContent } = useHeader();
+
+  const {
+    register,
+    handleSubmit,
+  } = useForm<SearchFormValues>({
+    defaultValues: { keyword: "" },
+  });
 
   const { albumSearch: albums } = useLazyLoadQuery<AlbumSearchQueryType>(
     AlbumSearchQuery,
@@ -33,30 +44,31 @@ export function AlbumSearch() {
   );
 
   const handleSearch = useCallback(
-    (e: React.FormEvent) => {
-      e.preventDefault();
+    (data: SearchFormValues) => {
       startTransition(() => {
-        setSearchTerm(keyword);
+        setSearchTerm(data.keyword);
       });
     },
-    [keyword],
+    [],
   );
 
   // Set header content via context
   useEffect(() => {
     setHeaderContent(
-      <form onSubmit={handleSearch} className="flex items-center gap-2">
+      <form
+        onSubmit={handleSubmit(handleSearch)}
+        className="flex items-center gap-2"
+      >
         <Input
           type="text"
-          value={keyword}
-          onChange={(e) => setKeyword(e.target.value)}
+          {...register("keyword")}
           placeholder="Search albums..."
           className="w-32 sm:w-48 md:w-64 transition-all duration-300 ease-in-out focus:w-48 sm:focus:w-64 md:focus:w-80"
         />
         <Button type="submit">Search</Button>
       </form>,
     );
-  }, [keyword, handleSearch, setHeaderContent]);
+  }, [handleSubmit, handleSearch, register, setHeaderContent]);
 
   return (
     <>
