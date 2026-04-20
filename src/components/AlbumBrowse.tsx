@@ -264,20 +264,20 @@ function AlbumBrowse(props: Props) {
             })}
           </div>
         </div>
-        <Button
-          size="icon"
-          onClick={scrollToTop}
-          className={cn(
-            "sticky bottom-4 left-4 z-20 transition-all duration-300",
-            isVisible
-              ? "opacity-100 translate-y-0"
-              : "opacity-0 translate-y-10 pointer-events-none",
-          )}
-          aria-label="back to top"
-        >
-          <ArrowUpToLine className="h-4 w-4" />
-        </Button>
       </main>
+      <Button
+        size="icon-sm"
+        onClick={scrollToTop}
+        className={cn(
+          "fixed bottom-12 right-6 z-50 rounded-full shadow-lg transition-all duration-300",
+          isVisible
+            ? "opacity-100 translate-y-0"
+            : "opacity-0 translate-y-10 pointer-events-none",
+        )}
+        aria-label="back to top"
+      >
+        <ArrowUpToLine className="h-4 w-4" />
+      </Button>
     </>
   );
 }

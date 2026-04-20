@@ -44,10 +44,22 @@ interface TaskState {
 interface TaskActions {
   setTask: (task: Task) => void;
   removeTask: (taskId: string) => void;
+  cleanupCompleted: () => void;
   setActiveTask: (task: ActiveTask) => void;
   removeActiveTask: (taskId: string) => void;
   setIsOpen: (isOpen: boolean) => void;
   toggleOpen: () => void;
+}
+
+// Keep store cleanup as a fast local helper — the server mutation
+// is the source of truth and should be called first.
+function removeCompletedFromStore(state: { tasks: Map<string, Task> }) {
+    for (const [id, task] of state.tasks) {
+        console.log(id, task);
+      if (task.status === "COMPLETED" || task.status === "FAILED") {
+      state.tasks.delete(id);
+    }
+  }
 }
 
 export const useTaskStore = create<TaskState & TaskActions>()(
@@ -64,6 +76,11 @@ export const useTaskStore = create<TaskState & TaskActions>()(
     removeTask: (taskId) =>
       set((state) => {
         state.tasks.delete(taskId);
+      }),
+
+    cleanupCompleted: () =>
+      set((state) => {
+        removeCompletedFromStore(state);
       }),
 
     setActiveTask: (task) =>

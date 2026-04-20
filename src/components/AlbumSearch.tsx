@@ -50,10 +50,10 @@ export function AlbumSearch() {
           type="text"
           value={keyword}
           onChange={(e) => setKeyword(e.target.value)}
-          placeholder="搜索专辑..."
+          placeholder="Search albums..."
           className="w-32 sm:w-48 md:w-64 transition-all duration-300 ease-in-out focus:w-48 sm:focus:w-64 md:focus:w-80"
         />
-        <Button type="submit">搜索</Button>
+        <Button type="submit">Search</Button>
       </form>,
     );
   }, [keyword, handleSearch, setHeaderContent]);
@@ -63,12 +63,12 @@ export function AlbumSearch() {
       <div className={clsx("p-4", parentClz)}>
         {searchTerm && (
           <div className="mb-4 text-muted-foreground flex items-center gap-2">
-            <span>搜索结果：{albums.length} 条记录</span>
+            <span>Search results: {albums.length} records</span>
             {albums.length === 10 && (
-              <span className="text-sm">(最多显示 10 条)</span>
+              <span className="text-sm">(10 records max)</span>
             )}
             {isPending && (
-              <span className="text-primary animate-pulse">加载中...</span>
+              <span className="text-primary animate-pulse">Loading...</span>
             )}
           </div>
         )}
@@ -91,13 +91,13 @@ export function AlbumSearch() {
 
             {!searchTerm && (
               <div className="text-center text-muted-foreground mt-8">
-                请输入关键词开始搜索
+                Please enter a keyword to search
               </div>
             )}
 
             {searchTerm && albums.length === 0 && (
               <div className="text-center text-muted-foreground mt-8">
-                未找到匹配的专辑
+                No matching albums found
               </div>
             )}
           </>

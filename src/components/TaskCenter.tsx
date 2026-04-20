@@ -1,6 +1,6 @@
-import { useMemo } from "react";
+import { useMemo, useCallback } from "react";
 import { graphql } from "relay-runtime";
-import { useLazyLoadQuery } from "react-relay";
+import { useLazyLoadQuery, useMutation } from "react-relay";
 import {
   Sheet,
   SheetContent,
@@ -19,11 +19,13 @@ import {
   Clock,
   Loader2,
   Activity,
+  Trash2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import useTaskSubscription from "../hooks/useTaskSubscription";
 import useTaskStore, { type Task, type TaskStatus } from "../stores/taskStore";
 import type { TaskCenterQuery } from "./__generated__/TaskCenterQuery.graphql";
+import type { TaskCenterCleanupMutation } from "./__generated__/TaskCenterCleanupMutation.graphql";
 
 const TasksQuery = graphql`
   query TaskCenterQuery {
@@ -45,6 +47,15 @@ const TasksQuery = graphql`
       startedAt
       durationSecs
       progress
+    }
+  }
+`;
+
+const CleanupCompletedMutation = graphql`
+  mutation TaskCenterCleanupMutation($input: CleanUpInput!) {
+    cleanupCompleted(input: $input) {
+      removedCount
+      remainingCompleted
     }
   }
 `;
@@ -147,7 +158,10 @@ function TaskItem({ task }: { task: Task }) {
 
 function TaskCenter() {
   useTaskSubscription();
-  const { tasks, isOpen, setIsOpen } = useTaskStore();
+  const { tasks, isOpen, setIsOpen, cleanupCompleted } = useTaskStore();
+  const [commitCleanup] = useMutation<TaskCenterCleanupMutation>(
+    CleanupCompletedMutation,
+  );
 
   // Load initial tasks
   const data = useLazyLoadQuery<TaskCenterQuery>(TasksQuery, {});
@@ -194,6 +208,15 @@ function TaskCenter() {
     return stats;
   }, [allTasks]);
 
+  const handleCleanup = useCallback(() => {
+    commitCleanup({
+      variables: { input: { keepRecent: 0 } },
+      onCompleted: () => {
+        cleanupCompleted();
+      },
+    });
+  }, [commitCleanup, cleanupCompleted]);
+
   return (
     <>
       {/* Floating trigger button */}
@@ -217,11 +240,24 @@ function TaskCenter() {
       </Button>
 
       <Sheet open={isOpen} onOpenChange={setIsOpen}>
-        <SheetContent side="right" className="w-full sm:max-w-md p-0">
+        <SheetContent showCloseButton={false} side="right" className="w-full sm:max-w-md p-0">
           <SheetHeader className="p-4 pb-2">
-            <div className="flex items-center gap-2">
-              <ListTodo className="h-5 w-5" />
-              <SheetTitle>Task Center</SheetTitle>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <ListTodo className="h-5 w-5" />
+                <SheetTitle>Task Center</SheetTitle>
+              </div>
+              {taskStats.completed + taskStats.failed > 0 && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="text-muted-foreground gap-1"
+                  onClick={handleCleanup}
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  Clear
+                </Button>
+              )}
             </div>
             <SheetDescription>
               Monitor and manage background tasks

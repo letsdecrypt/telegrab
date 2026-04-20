@@ -26,6 +26,19 @@ function generateWsUrl(suffix: string) {
 const wsClient = createClient({
   url: generateWsUrl("/graphql/ws"),
   keepAlive: 10_000,
+  // Never give up reconnecting. When the socket dies (mobile browser suspend,
+  // desktop tab throttling, network flap), graphql-ws will retry with
+  // exponential backoff and — critically — re-subscribe ALL active Relay
+  // subscriptions on the new socket, piping data through the original sinks.
+  retryAttempts: Infinity,
+  retryWait: (retries) =>
+    new Promise((resolve) =>
+      setTimeout(resolve, Math.min(1000 * 2 ** retries, 30_000)),
+    ),
+  // Retry on every close event / error, not just abnormal closures.
+  // Default only retries on CloseEvent; we also want to retry on network
+  // errors that don't produce a CloseEvent (e.g. DNS failure on wake).
+  shouldRetry: () => true,
 });
 
 const HTTP_ENDPOINT = "/graphql";
