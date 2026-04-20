@@ -3,6 +3,8 @@ import { graphql, ConnectionHandler } from "relay-runtime";
 import { useMutation } from "react-relay";
 import type { RecordSourceSelectorProxy } from "relay-runtime";
 import { z } from "zod";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
 import type { AddAlbumButtonMutation as AddAlbumButtonMutationType } from "./__generated__/AddAlbumButtonMutation.graphql.ts";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,28 +17,22 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import {
+  Form,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormControl,
+  FormMessage,
+} from "@/components/ui/form";
 import { Plus, Loader2, Upload, FileText, CheckCircle2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-const urlSchema = z
-  .string()
-  .min(1, "Please enter a URL")
-  .url("Please enter a valid URL")
-  .refine((val) => val.startsWith("https://"), {
-    message: "URL must use HTTPS protocol",
-  })
-  .refine(
-    (val) => {
-      try {
-        return new URL(val).hostname === "telegra.ph";
-      } catch {
-        return false;
-      }
-    },
-    {
-      message: "URL must be from telegra.ph domain",
-    },
-  );
+const urlSchema = z.url({
+  message: "Please enter a valid URL",
+  protocol: /^https$/,
+  hostname: /^telegra\.ph$/,
+});
 
 const AddAlbumMutation = graphql`
   mutation AddAlbumButtonMutation($input: CreateAlbumInput!) {
@@ -112,12 +108,9 @@ function AddAlbumButton({ className }: AddAlbumButtonProps) {
   const [open, setOpen] = useState(false);
   const [activeTab, setActiveTab] = useState("single");
 
-  // Single URL state
-  const [url, setUrl] = useState("");
-  const [error, setError] = useState<string | null>(null);
-
   // CSV import state
   const [csvFile, setCsvFile] = useState<File | null>(null);
+  const [csvError, setCsvError] = useState<string | null>(null);
   const [parsedUrls, setParsedUrls] = useState<string[]>([]);
   const [validUrls, setValidUrls] = useState<string[]>([]);
   const [importProgress, setImportProgress] = useState({
@@ -133,10 +126,18 @@ function AddAlbumButton({ className }: AddAlbumButtonProps) {
   const [commitMutation, isLoading] =
     useMutation<AddAlbumButtonMutationType>(AddAlbumMutation);
 
+  // Single URL form
+  const form = useForm<{ url: string }>({
+    resolver: zodResolver(z.object({ url: urlSchema })) as any,
+    defaultValues: {
+      url: "",
+    },
+  });
+
   const resetState = useCallback(() => {
-    setUrl("");
-    setError(null);
+    form.reset({ url: "" });
     setCsvFile(null);
+    setCsvError(null);
     setParsedUrls([]);
     setValidUrls([]);
     setImportProgress({ current: 0, total: 0, completed: 0, failed: 0 });
@@ -145,7 +146,7 @@ function AddAlbumButton({ className }: AddAlbumButtonProps) {
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
     }
-  }, []);
+  }, [form]);
 
   const handleOpenChange = useCallback(
     (newOpen: boolean) => {
@@ -163,7 +164,7 @@ function AddAlbumButton({ className }: AddAlbumButtonProps) {
       if (!file) return;
 
       setCsvFile(file);
-      setError(null);
+      setCsvError(null);
 
       try {
         const content = await file.text();
@@ -174,10 +175,10 @@ function AddAlbumButton({ className }: AddAlbumButtonProps) {
         setValidUrls(valid);
 
         if (valid.length === 0) {
-          setError("No valid telegra.ph URLs found in CSV");
+          setCsvError("No valid telegra.ph URLs found in CSV");
         }
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to parse CSV");
+        setCsvError(err instanceof Error ? err.message : "Failed to parse CSV");
         setParsedUrls([]);
         setValidUrls([]);
       }
@@ -265,19 +266,10 @@ function AddAlbumButton({ className }: AddAlbumButtonProps) {
   }, [validUrls, processUrl]);
 
   const handleSubmit = useCallback(
-    (e: React.FormEvent) => {
-      e.preventDefault();
-      setError(null);
-
-      const result = urlSchema.safeParse(url);
-      if (!result.success) {
-        setError(result.error.issues[0].message);
-        return;
-      }
-
+    (data: { url: string }) => {
       commitMutation({
         variables: {
-          input: { url: result.data },
+          input: { url: data.url },
         },
         updater: (store: RecordSourceSelectorProxy) => {
           const payload = store.getRootField("addAlbum");
@@ -304,15 +296,17 @@ function AddAlbumButton({ className }: AddAlbumButtonProps) {
           ConnectionHandler.insertEdgeBefore(connection, edge);
         },
         onCompleted: () => {
-          setUrl("");
+          form.reset({ url: "" });
           setOpen(false);
         },
         onError: (err) => {
-          setError(err.message || "Failed to create album, please try again");
+          form.setError("url", {
+            message: err.message || "Failed to create album, please try again",
+          });
         },
       });
     },
-    [url, commitMutation],
+    [form, commitMutation],
   );
 
   return (
@@ -351,45 +345,54 @@ function AddAlbumButton({ className }: AddAlbumButtonProps) {
           </DialogHeader>
 
           <TabsContent value="single" className="mt-4">
-            <form onSubmit={handleSubmit}>
-              <div className="grid gap-4 py-4">
-                <div className="grid gap-2">
-                  <label htmlFor="url" className="text-sm font-medium">
-                    Webpage URL
-                  </label>
-                  <Input
-                    id="url"
-                    type="url"
-                    placeholder="https://telegra.ph/example-article"
-                    value={url}
-                    onChange={(e) => setUrl(e.target.value)}
-                    disabled={isLoading}
-                    autoFocus
+            <Form {...form}>
+              <form onSubmit={form.handleSubmit(handleSubmit)}>
+                <div className="grid gap-4 py-4">
+                  <FormField
+                    control={form.control}
+                    name="url"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Webpage URL</FormLabel>
+                        <FormControl>
+                          <Input
+                            type="url"
+                            placeholder="https://telegra.ph/example-article"
+                            disabled={isLoading}
+                            autoFocus
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
                   />
-                  {error && <p className="text-sm text-destructive">{error}</p>}
                 </div>
-              </div>
-              <DialogFooter className="flex-row justify-end gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setOpen(false)}
-                  disabled={isLoading}
-                >
-                  Cancel
-                </Button>
-                <Button type="submit" disabled={isLoading || !url.trim()}>
-                  {isLoading ? (
-                    <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Creating...
-                    </>
-                  ) : (
-                    "Create"
-                  )}
-                </Button>
-              </DialogFooter>
-            </form>
+                <DialogFooter className="flex-row justify-end gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setOpen(false)}
+                    disabled={isLoading}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    type="submit"
+                    disabled={isLoading || !form.getValues("url")?.trim()}
+                  >
+                    {isLoading ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        Creating...
+                      </>
+                    ) : (
+                      "Create"
+                    )}
+                  </Button>
+                </DialogFooter>
+              </form>
+            </Form>
           </TabsContent>
 
           <TabsContent value="csv" className="mt-4">
@@ -439,7 +442,7 @@ function AddAlbumButton({ className }: AddAlbumButtonProps) {
                     </div>
                   )}
 
-                  {error && <p className="text-sm text-destructive">{error}</p>}
+                  {csvError && <p className="text-sm text-destructive">{csvError}</p>}
                 </>
               )}
 
