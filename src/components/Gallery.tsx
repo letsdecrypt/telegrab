@@ -6,11 +6,12 @@ import type { GalleryAlbumsFragment$key } from "./__generated__/GalleryAlbumsFra
 import Album from "./Album";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useEffect, useRef } from "react";
-import { useBoolean, useResponsive } from "ahooks";
+import { useResponsive } from "ahooks";
 import { HEADER_HEIGHT, parentClz } from "../constants";
 import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
+import { ArrowUp, ArrowDown } from "lucide-react";
+import { useForm } from "react-hook-form";
 import useWindowHeight from "@/hooks/useWindowHeight";
 import AddAlbumButton from "./AddAlbumButton";
 import { useHeader } from "../contexts/HeaderContext";
@@ -60,39 +61,43 @@ const GalleryAlbumsFragment = graphql`
 `;
 
 function Gallery() {
-  const [desc, { setTrue: setDesc, setFalse: setAsc }] = useBoolean(true);
   const windowHeight = useWindowHeight();
   const responsive = useResponsive();
   const containerRef = useRef<HTMLDivElement>(null);
   const parentRef = useRef<HTMLDivElement>(null);
   const { setHeaderContent } = useHeader();
 
+  // Use form for desc mode toggle
+  const form = useForm<{ desc: boolean }>({
+    defaultValues: {
+      desc: true,
+    },
+  });
+
+  const desc = form.watch("desc");
+
   // Set header content via context
   useEffect(() => {
     setHeaderContent(
-      <div className="flex items-center gap-4">
-        <Button variant="ghost">
+      <div className="flex items-center gap-2">
+        <Button variant="ghost" asChild>
           <Link to="/search">Search</Link>
         </Button>
-        <div className="flex items-center gap-2">
-          <Switch
-            id="desc-mode"
-            checked={desc}
-            onCheckedChange={(checked) => {
-              if (checked) {
-                setDesc();
-              } else {
-                setAsc();
-              }
-            }}
-          />
-          <label htmlFor="desc-mode" className="text-sm cursor-pointer">
-            Desc
-          </label>
-        </div>
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={() => form.setValue("desc", !desc)}
+          title={desc ? "ID Descending (Newest First)" : "ID Ascending (Oldest First)"}
+        >
+          {desc ? (
+            <ArrowDown className="h-4 w-4" />
+          ) : (
+            <ArrowUp className="h-4 w-4" />
+          )}
+        </Button>
       </div>,
     );
-  }, [desc, setDesc, setAsc, setHeaderContent]);
+  }, [desc, form, setHeaderContent]);
 
   const queryData = useLazyLoadQuery<GalleryQueryType>(GalleryQuery, {
     order: desc ? "DESC" : "ASC",
@@ -175,7 +180,7 @@ function Gallery() {
                             height: `${virtualRow.size}px`,
                           }}
                         >
-                          加载更多...
+                          Loading more...
                         </div>
                       );
                     }
