@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { immer } from "zustand/middleware/immer";
+import { devtools } from "zustand/middleware";
 
 export type TaskStatus = "PENDING" | "PROCESSING" | "COMPLETED" | "FAILED";
 
@@ -54,55 +55,87 @@ interface TaskActions {
 // Keep store cleanup as a fast local helper — the server mutation
 // is the source of truth and should be called first.
 function removeCompletedFromStore(state: { tasks: Map<string, Task> }) {
-    for (const [id, task] of state.tasks) {
-        console.log(id, task);
-      if (task.status === "COMPLETED" || task.status === "FAILED") {
-      state.tasks.delete(id);
+  const toDelete: string[] = [];
+  for (const [id, task] of state.tasks.entries()) {
+    if (task.status === "COMPLETED" || task.status === "FAILED") {
+      toDelete.push(id);
     }
   }
+  toDelete.forEach((id) => state.tasks.delete(id));
 }
 
 export const useTaskStore = create<TaskState & TaskActions>()(
-  immer((set) => ({
-    tasks: new Map(),
-    activeTasks: new Map(),
-    isOpen: false,
+  devtools(
+    immer((set) => ({
+      tasks: new Map(),
+      activeTasks: new Map(),
+      isOpen: false,
 
-    setTask: (task) =>
-      set((state) => {
-        state.tasks.set(task.id, task);
-      }),
+      setTask: (task) =>
+        set(
+          (state) => {
+            state.tasks.set(task.id, task);
+          },
+          false,
+          { type: "setTask", task },
+        ),
 
-    removeTask: (taskId) =>
-      set((state) => {
-        state.tasks.delete(taskId);
-      }),
+      removeTask: (taskId) =>
+        set(
+          (state) => {
+            state.tasks.delete(taskId);
+          },
+          false,
+          { type: "removeTask", taskId },
+        ),
 
-    cleanupCompleted: () =>
-      set((state) => {
-        removeCompletedFromStore(state);
-      }),
+      cleanupCompleted: () =>
+        set(
+          (state) => {
+            removeCompletedFromStore(state);
+          },
+          false,
+          "cleanupCompleted",
+        ),
 
-    setActiveTask: (task) =>
-      set((state) => {
-        state.activeTasks.set(task.taskId, task);
-      }),
+      setActiveTask: (task) =>
+        set(
+          (state) => {
+            state.activeTasks.set(task.taskId, task);
+          },
+          false,
+          { type: "setActiveTask", task },
+        ),
 
-    removeActiveTask: (taskId) =>
-      set((state) => {
-        state.activeTasks.delete(taskId);
-      }),
+      removeActiveTask: (taskId) =>
+        set(
+          (state) => {
+            state.activeTasks.delete(taskId);
+          },
+          false,
+          { type: "removeActiveTask", taskId },
+        ),
 
-    setIsOpen: (isOpen) =>
-      set((state) => {
-        state.isOpen = isOpen;
-      }),
+      setIsOpen: (isOpen) =>
+        set(
+          (state) => {
+            state.isOpen = isOpen;
+          },
+          false,
+          { type: "setIsOpen", isOpen },
+        ),
 
-    toggleOpen: () =>
-      set((state) => {
-        state.isOpen = !state.isOpen;
-      }),
-  })),
+      toggleOpen: () =>
+        set(
+          (state) => {
+            state.isOpen = !state.isOpen;
+          },
+          false,
+          "toggleOpen",
+        ),
+    })),
+    { name: "TaskStore" },
+  ),
 );
 
 export default useTaskStore;

@@ -240,7 +240,11 @@ function TaskCenter() {
       </Button>
 
       <Sheet open={isOpen} onOpenChange={setIsOpen}>
-        <SheetContent showCloseButton={false} side="right" className="w-full sm:max-w-md p-0">
+        <SheetContent
+          showCloseButton={false}
+          side="right"
+          className="w-full sm:max-w-md p-0"
+        >
           <SheetHeader className="p-4 pb-2">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
