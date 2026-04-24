@@ -409,7 +409,10 @@ function AlbumBrowse(props: Props) {
                     </div>
                   ) : isLoading ? (
                     <div className="w-full flex items-center justify-center p-2 md:p-4">
-                      <Skeleton className="w-full" style={{ height: availableHeight - 32 }} />
+                      <Skeleton
+                        className="w-full"
+                        style={{ height: availableHeight - 32 }}
+                      />
                     </div>
                   ) : (
                     <div style={{ height: availableHeight }}>

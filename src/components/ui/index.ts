@@ -1,6 +1,3 @@
-// UI Components unified exports
-// Re-exports all shadcn/ui components for convenient import
-
 export { Avatar, AvatarFallback, AvatarImage } from "./avatar";
 export { Badge, badgeVariants } from "./badge";
 export { Button, buttonVariants, type ButtonProps } from "./button";
