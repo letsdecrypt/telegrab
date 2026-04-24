@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<873f20935eb7eb1ef7462f25bd29f0af>>
+ * @generated SignedSource<<3cda57d9ba2f96b910cae26f330752cc>>
  * @lightSyntaxTransform
  * @nogrep
  */
@@ -58,14 +58,7 @@ v4 = {
   "kind": "ScalarField",
   "name": "url",
   "storageKey": null
-},
-v5 = [
-  {
-    "kind": "Literal",
-    "name": "first",
-    "value": 10
-  }
-];
+};
 return {
   "fragment": {
     "argumentDefinitions": (v0/*: any*/),
@@ -147,7 +140,7 @@ return {
               },
               {
                 "alias": null,
-                "args": (v5/*: any*/),
+                "args": null,
                 "concreteType": "ImagesConnection",
                 "kind": "LinkedField",
                 "name": "images",
@@ -239,11 +232,11 @@ return {
                     "storageKey": null
                   }
                 ],
-                "storageKey": "images(first:10)"
+                "storageKey": null
               },
               {
                 "alias": null,
-                "args": (v5/*: any*/),
+                "args": null,
                 "filters": null,
                 "handle": "connection",
                 "key": "AlbumBrowseFragment_images",
@@ -260,12 +253,12 @@ return {
     ]
   },
   "params": {
-    "cacheID": "4bd8569c1315b3f8d30c9585b0bfd0a0",
+    "cacheID": "9045d95b1328707af00e91b84badfd5a",
     "id": null,
     "metadata": {},
     "name": "AlbumBrowseQuery",
     "operationKind": "query",
-    "text": "query AlbumBrowseQuery(\n  $albumId: String!\n) {\n  node(id: $albumId) {\n    __typename\n    ...AlbumBrowseFragment\n    __isNode: __typename\n    id\n  }\n}\n\nfragment AlbumBrowseFragment on Album {\n  pageTitle\n  pageDate\n  title\n  url\n  count\n  images(first: 10) {\n    pageInfo {\n      hasPreviousPage\n      hasNextPage\n      startCursor\n      endCursor\n    }\n    edges {\n      node {\n        id\n        ...AlbumImageFragment\n        __typename\n      }\n      cursor\n    }\n  }\n  id\n}\n\nfragment AlbumImageFragment on Image {\n  id\n  status\n  seq\n  url\n}\n"
+    "text": "query AlbumBrowseQuery(\n  $albumId: String!\n) {\n  node(id: $albumId) {\n    __typename\n    ...AlbumBrowseFragment\n    __isNode: __typename\n    id\n  }\n}\n\nfragment AlbumBrowseFragment on Album {\n  pageTitle\n  pageDate\n  title\n  url\n  count\n  images {\n    pageInfo {\n      hasPreviousPage\n      hasNextPage\n      startCursor\n      endCursor\n    }\n    edges {\n      node {\n        id\n        ...AlbumImageFragment\n        __typename\n      }\n      cursor\n    }\n  }\n  id\n}\n\nfragment AlbumImageFragment on Image {\n  id\n  status\n  seq\n  url\n}\n"
   }
 };
 })();

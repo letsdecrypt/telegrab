@@ -5,17 +5,24 @@ import type { AlbumBrowseFragment$key } from "./__generated__/AlbumBrowseFragmen
 import type { AlbumImagesRefetchQuery } from "./__generated__/AlbumImagesRefetchQuery.graphql";
 import { generateDocPath } from "@/utils";
 import AlbumImage from "./AlbumImage";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useLocalStorageState, useResponsive } from "ahooks";
 import { parentClz, wrapperClz, HEADER_HEIGHT } from "@/constants";
-import { last } from "es-toolkit";
+import { debounce } from "es-toolkit";
 import type { LayoutConfig } from "@/components/LayoutToggle";
 import useWindowHeight from "@/hooks/useWindowHeight";
 import { Button } from "@/components/ui/button";
-import { ArrowUpToLine } from "lucide-react";
+import { ArrowUpToLine, ArrowDownToLine } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { AlbumHeader, AlbumHeaderContent } from "./AlbumHeader";
+import {
+  getProgress,
+  saveProgress,
+  cleanOldProgress,
+  type AlbumProgress,
+} from "@/stores/progressStore";
+import { Skeleton } from "@/components/ui/skeleton";
 
 const AlbumBrowseQuery = graphql`
   query AlbumBrowseQuery($albumId: String!) {
@@ -30,7 +37,7 @@ const AlbumBrowseFragment = graphql`
   @argumentDefinitions(
     after: { type: "String" }
     before: { type: "String" }
-    first: { type: "Int", defaultValue: 10 }
+    first: { type: "Int" }
     last: { type: "Int" }
   )
   @refetchable(queryName: "AlbumImagesRefetchQuery") {
@@ -60,19 +67,41 @@ const AlbumBrowseFragment = graphql`
 type Props = {
   id: string;
 };
+
 function AlbumBrowse(props: Props) {
   const windowHeight = useWindowHeight();
   const responsive = useResponsive();
   const parentRef = useRef<HTMLDivElement>(null);
 
+  // State for progress restoration
+  const [savedProgress, setSavedProgress] = useState<AlbumProgress | null>(
+    null,
+  );
+  const [isLoadingProgress, setIsLoadingProgress] = useState(true);
+  const [hasRestoredScroll, setHasRestoredScroll] = useState(false);
+  const isRestoringRef = useRef(false);
+
+  // Query data
   const queryData = useLazyLoadQuery<AlbumBrowseQueryType>(AlbumBrowseQuery, {
     albumId: props.id,
   });
-  const { data, hasNext, loadNext, isLoadingNext } = usePaginationFragment<
-    AlbumImagesRefetchQuery,
-    AlbumBrowseFragment$key
-  >(AlbumBrowseFragment, queryData.node);
+
+  const {
+    data,
+    hasNext,
+    hasPrevious,
+    loadNext,
+    loadPrevious,
+    isLoadingNext,
+    isLoadingPrevious,
+  } = usePaginationFragment<AlbumImagesRefetchQuery, AlbumBrowseFragment$key>(
+    AlbumBrowseFragment,
+    queryData.node,
+  );
+
   const imageEdges = data!.images.edges;
+  const totalCount = data?.count ?? 0;
+
   const [layoutConfig, setLayoutConfig] = useLocalStorageState<LayoutConfig>(
     "layoutConfig",
     {
@@ -83,7 +112,8 @@ function AlbumBrowse(props: Props) {
       listenStorageChange: true,
     },
   );
-  const [isVisible, setIsVisible] = useState(false);
+  const [isUpVisible, setIsVisible] = useState(false);
+  const [isDownVisible, setIsDownVisible] = useState(true);
 
   // Check if screen is small
   const isSmallScreen = !responsive.lg;
@@ -91,26 +121,105 @@ function AlbumBrowse(props: Props) {
   // Calculate available height for images
   const availableHeight = windowHeight - HEADER_HEIGHT;
 
+  // Load saved progress on mount
+  useEffect(() => {
+    async function loadSavedProgress() {
+      try {
+        const progress = await getProgress(props.id);
+        if (progress) {
+          setSavedProgress(progress);
+        }
+      } catch (error) {
+        console.error("Failed to load progress:", error);
+      } finally {
+        setIsLoadingProgress(false);
+      }
+    }
+    loadSavedProgress();
+  }, [props.id]);
+
+  // Periodically clean old progress (once per session)
+  useEffect(() => {
+    cleanOldProgress(1000).catch(console.error);
+  }, []);
+
   const virtualizer = useVirtualizer({
-    count: data?.count || 1,
+    count: totalCount,
     getScrollElement: () => parentRef.current,
     estimateSize: () => availableHeight,
     gap: 4,
     horizontal: layoutConfig.layoutMode === "horizontal",
     isRtl: layoutConfig.directionMode === "rtl",
-    overscan: 1,
+    overscan: 3,
     useFlushSync: false,
     enabled: true,
   });
 
-  function scrollToTop() {
-    virtualizer.scrollToIndex(0, { behavior: "smooth" });
-    parentRef.current?.scrollTo(0, 0);
-  }
-
-  // Scroll to top when album id changes
+  // Load data until we reach the saved position
   useEffect(() => {
-    scrollToTop();
+    if (
+      isLoadingProgress ||
+      !savedProgress ||
+      savedProgress.index === 0 ||
+      hasRestoredScroll ||
+      isRestoringRef.current
+    ) {
+      return;
+    }
+
+    // If we have saved progress and need to load more data to reach it
+    if (imageEdges.length <= savedProgress.index && hasNext && !isLoadingNext) {
+      isRestoringRef.current = true;
+      loadNext(20);
+    }
+  }, [
+    isLoadingProgress,
+    savedProgress,
+    hasRestoredScroll,
+    imageEdges.length,
+    hasNext,
+    isLoadingNext,
+    loadNext,
+  ]);
+
+  // Restore scroll position after data is loaded
+  useEffect(() => {
+    if (
+      !isLoadingProgress &&
+      savedProgress &&
+      savedProgress.index > 0 &&
+      !hasRestoredScroll &&
+      imageEdges.length > savedProgress.index
+    ) {
+      // Reset the restoring flag
+      isRestoringRef.current = false;
+      // Scroll to the saved position
+      virtualizer.scrollToIndex(savedProgress.index, { align: "start" });
+      setHasRestoredScroll(true);
+    }
+  }, [
+    isLoadingProgress,
+    savedProgress,
+    hasRestoredScroll,
+    imageEdges.length,
+    virtualizer,
+  ]);
+
+  // Scroll to top when album id changes (only if no saved progress)
+  useEffect(() => {
+    if (isLoadingProgress) return;
+    if (!savedProgress || savedProgress.index === 0) {
+      virtualizer.scrollToIndex(0, { behavior: "smooth" });
+      parentRef.current?.scrollTo(0, 0);
+    }
+  }, [props.id, savedProgress, isLoadingProgress, virtualizer]);
+
+  // Reset state when album changes
+  useEffect(() => {
+    setHasRestoredScroll(false);
+    setSavedProgress(null);
+    setIsLoadingProgress(true);
+    isRestoringRef.current = false;
   }, [props.id]);
 
   useEffect(() => {
@@ -120,32 +229,100 @@ function AlbumBrowse(props: Props) {
     const node = parentRef.current;
     const toggleVisibility = () => {
       setIsVisible(node.scrollTop > availableHeight);
+      const atBottom =
+        node.scrollHeight - node.scrollTop - node.clientHeight < 50;
+      setIsDownVisible(!atBottom);
     };
 
-    // 使用 passive: true 提升滚动性能
     node.addEventListener("scroll", toggleVisibility, { passive: true });
     return () => {
       node.removeEventListener("scroll", toggleVisibility);
     };
   }, [availableHeight]);
 
+  // Debounced progress saving
+  const saveProgressDebounced = useMemo(
+    () =>
+      debounce((index: number, cursor: string) => {
+        saveProgress({
+          albumId: props.id,
+          index,
+          cursor,
+          updatedAt: Date.now(),
+        }).catch(console.error);
+      }, 500),
+    [props.id],
+  );
+
+  // Save progress on scroll
+  useEffect(() => {
+    if (isLoadingProgress) return;
+
+    const handleScroll = () => {
+      const virtualItems = virtualizer.getVirtualItems();
+      const firstVisible = virtualItems[0];
+      if (firstVisible) {
+        const cursor = data?.images.pageInfo.startCursor;
+        if (cursor) {
+          saveProgressDebounced(firstVisible.index, cursor);
+        }
+      }
+    };
+
+    const parent = parentRef.current;
+    parent?.addEventListener("scroll", handleScroll, { passive: true });
+    return () => parent?.removeEventListener("scroll", handleScroll);
+  }, [
+    isLoadingProgress,
+    virtualizer,
+    data?.images.pageInfo.startCursor,
+    saveProgressDebounced,
+  ]);
+
+  // Bi-directional loading
   const onEndReached = useCallback(() => {
-    loadNext(4);
-  }, [loadNext]);
+    if (hasNext && !isLoadingNext && !isRestoringRef.current) {
+      loadNext(10);
+    }
+  }, [hasNext, isLoadingNext, loadNext]);
+
+  const onStartReached = useCallback(() => {
+    if (hasPrevious && !isLoadingPrevious) {
+      loadPrevious(10);
+    }
+  }, [hasPrevious, isLoadingPrevious, loadPrevious]);
 
   const virtualItems = virtualizer.getVirtualItems();
 
   useEffect(() => {
-    const lastItem = last(virtualItems);
+    if (imageEdges.length === 0 || isRestoringRef.current) return;
 
-    if (!lastItem) {
-      return;
-    }
+    const firstItem = virtualItems[0];
+    const lastItem = virtualItems[virtualItems.length - 1];
 
-    if (lastItem.index >= imageEdges.length - 1 && hasNext && !isLoadingNext) {
+    if (!firstItem || !lastItem) return;
+
+    // Load more at the end
+    if (lastItem.index >= imageEdges.length - 2) {
       onEndReached();
     }
-  }, [hasNext, onEndReached, imageEdges.length, isLoadingNext, virtualItems]);
+
+    // Load more at the beginning
+    if (firstItem.index <= 2) {
+      onStartReached();
+    }
+  }, [virtualItems, imageEdges.length, onEndReached, onStartReached]);
+
+  // Scroll to top function
+  function scrollToTop() {
+    virtualizer.scrollToIndex(0, { behavior: "smooth" });
+    parentRef.current?.scrollTo(0, 0);
+  }
+
+  // Scroll to bottom function
+  function scrollToBottom() {
+    virtualizer.scrollToIndex(totalCount - 1, { behavior: "smooth" });
+  }
 
   if (!data) {
     return <div>Empty Content</div>;
@@ -209,6 +386,9 @@ function AlbumBrowse(props: Props) {
           >
             {virtualItems.map((virtualRow) => {
               const edge = imageEdges[virtualRow.index];
+              const isLoading =
+                virtualRow.index >= imageEdges.length && isLoadingNext;
+
               return (
                 <div
                   key={virtualRow.key}
@@ -217,16 +397,29 @@ function AlbumBrowse(props: Props) {
                   className="flex items-center justify-center py-2 md:py-4"
                 >
                   {edge?.node ? (
-                    <AlbumImage
-                      emptyHeight={availableHeight}
-                      image={edge.node}
-                      docPath={docPath}
-                    />
+                    <div className="relative w-full">
+                      <AlbumImage
+                        emptyHeight={availableHeight}
+                        image={edge.node}
+                        docPath={docPath}
+                      />
+                      <span className="absolute bottom-2 right-2 text-xs text-muted-foreground/60 tabular-nums pointer-events-none select-none">
+                        {virtualRow.index + 1}/{totalCount}
+                      </span>
+                    </div>
+                  ) : isLoading ? (
+                    <div className="w-full flex items-center justify-center p-2 md:p-4">
+                      <Skeleton className="w-full" style={{ height: availableHeight - 32 }} />
+                    </div>
                   ) : (
                     <div style={{ height: availableHeight }}>
-                      {isLoadingNext || hasNext
-                        ? "Loading more..."
-                        : "Nothing more to load"}
+                      {virtualRow.index >= imageEdges.length
+                        ? hasNext
+                          ? "Loading more..."
+                          : "End of album"
+                        : hasPrevious
+                          ? "Loading previous..."
+                          : "Start of album"}
                     </div>
                   )}
                 </div>
@@ -235,18 +428,33 @@ function AlbumBrowse(props: Props) {
           </div>
         </div>
       </main>
+
+      {/* Floating action buttons - positioned above and below Activity button */}
       <Button
         size="icon"
         onClick={scrollToTop}
         className={cn(
-          "fixed bottom-12 right-6 z-50 rounded-full shadow-lg transition-all duration-300",
-          isVisible
-            ? "opacity-100 translate-y-0"
-            : "opacity-0 translate-y-10 pointer-events-none",
+          "fixed right-6 z-50 rounded-full shadow-lg transition-all duration-300 bottom-[8.5rem]",
+          isUpVisible
+            ? "opacity-100 translate-x-0"
+            : "opacity-0 translate-x-4 pointer-events-none",
         )}
         aria-label="back to top"
       >
         <ArrowUpToLine className="h-4 w-4" />
+      </Button>
+      <Button
+        size="icon"
+        onClick={scrollToBottom}
+        className={cn(
+          "fixed right-6 z-50 rounded-full shadow-lg transition-all duration-300 bottom-10",
+          isDownVisible && totalCount > 5
+            ? "opacity-100 translate-x-0"
+            : "opacity-0 translate-x-4 pointer-events-none",
+        )}
+        aria-label="scroll to bottom"
+      >
+        <ArrowDownToLine className="h-4 w-4" />
       </Button>
     </>
   );
