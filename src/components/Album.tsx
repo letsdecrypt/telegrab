@@ -1,11 +1,9 @@
 import { graphql } from "relay-runtime";
 import type { AlbumFragment$key } from "./__generated__/AlbumFragment.graphql";
-import type { AlbumParseMutation as AlbumParseMut } from "./__generated__/AlbumParseMutation.graphql";
-import { useFragment, useMutation } from "react-relay";
+import { useFragment } from "react-relay";
 import AlbumImage from "./AlbumImage";
 import { generateDocPath } from "../utils";
 import Timestamp from "./Timestamp";
-import { useEffect } from "react";
 import {
   Card,
   CardContent,
@@ -13,7 +11,8 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import useDownloadStore from "@/stores/downloadStore";
+import { Link } from "@tanstack/react-router";
+import { useEnqueueTask } from "@/hooks/useEnqueueTask";
 
 const AlbumFragment = graphql`
   fragment AlbumFragment on Album {
@@ -31,34 +30,13 @@ const AlbumFragment = graphql`
     }
   }
 `;
-const AlbumParseMutation = graphql`
-  mutation AlbumParseMutation($input: EnqueueTaskInput!) {
-    enqueueTask(input: $input) {
-      task {
-        id
-        innerId
-        taskType
-      }
-    }
-  }
-`;
+
 type Props = {
   album: AlbumFragment$key;
 };
 function Album({ album }: Props) {
   const data = useFragment(AlbumFragment, album);
-  const [commitMutation] = useMutation<AlbumParseMut>(AlbumParseMutation);
-  const { markAsRequested, isRequested } = useDownloadStore();
-  useEffect(() => {
-    if (data.status === 0 && !isRequested(data.id)) {
-      markAsRequested(data.id);
-      commitMutation({
-        variables: {
-          input: { id: data.id },
-        },
-      });
-    }
-  }, [commitMutation, data.id, data.status, isRequested, markAsRequested]);
+  useEnqueueTask(data.id, "ALBUM_PARSE", data.status);
 
   const image = data.images.nodes[0];
   const docPath = generateDocPath({ url: data.url })!;
@@ -76,7 +54,7 @@ function Album({ album }: Props) {
   }
 
   return (
-    <a href={`/#/album/${data.id}`} target="_blank" className="block h-full">
+    <Link to="/album/$id" params={{ id: data.id }} className="block h-full">
       <Card className="overflow-hidden h-full hover:shadow-lg transition-shadow">
         <div className="aspect-3/4 flex justify-center relative overflow-hidden bg-muted">
           <AlbumImage image={image} docPath={docPath} />
@@ -93,7 +71,7 @@ function Album({ album }: Props) {
           <Timestamp time={data.pageDate} />
         </CardFooter>
       </Card>
-    </a>
+    </Link>
   );
 }
 

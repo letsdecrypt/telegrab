@@ -28,6 +28,7 @@ import useTaskStore, {
   type TaskStatus,
   type ActiveTask,
 } from "../stores/taskStore";
+import { TASK_TYPE_LABELS } from "@/constants";
 import type { TaskCenterQuery } from "./__generated__/TaskCenterQuery.graphql";
 import type { TaskCenterCleanupMutation } from "./__generated__/TaskCenterCleanupMutation.graphql";
 
@@ -63,18 +64,6 @@ const CleanupCompletedMutation = graphql`
     }
   }
 `;
-
-const taskTypeLabels: Record<string, string> = {
-  ALBUM_PARSE: "Album Parse",
-  ALBUM_DOWNLOAD: "Album Download",
-  IMAGE_DOWNLOAD: "Image Download",
-  CBZ_ARCHIVE: "CBZ Archive",
-  SCAN_DIR: "Scan Directory",
-  REMOVE_CBZ: "Remove CBZ",
-  FS_CBZ_ADDED: "FS CBZ Added",
-  FS_CBZ_REMOVED: "FS CBZ Removed",
-  HTML_PARSE_ALL: "HTML Parse All",
-};
 
 const statusConfig: Record<
   TaskStatus,
@@ -120,7 +109,7 @@ function TaskItem({
       <div className="flex items-start justify-between gap-2">
         <div className="flex-1 min-w-0">
           <p className="font-medium text-sm truncate">
-            {taskTypeLabels[task.taskType] || task.taskType}
+            {TASK_TYPE_LABELS[task.taskType] || task.taskType}
           </p>
           <p className="text-xs text-muted-foreground">
             ID: {task.id.slice(0, 8)}...

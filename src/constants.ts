@@ -38,6 +38,18 @@ export const wrapperClz = "w-full relative";
  */
 export const THEME_STORAGE_KEY = "theme";
 
+export const TASK_TYPE_LABELS: Record<string, string> = {
+  ALBUM_PARSE: "Album Parse",
+  ALBUM_DOWNLOAD: "Album Download",
+  IMAGE_DOWNLOAD: "Image Download",
+  CBZ_ARCHIVE: "CBZ Archive",
+  SCAN_DIR: "Scan Directory",
+  REMOVE_CBZ: "Remove CBZ",
+  FS_CBZ_ADDED: "FS CBZ Added",
+  FS_CBZ_REMOVED: "FS CBZ Removed",
+  HTML_PARSE_ALL: "HTML Parse All",
+};
+
 export type Theme = "light" | "dark" | "system";
 
 /**

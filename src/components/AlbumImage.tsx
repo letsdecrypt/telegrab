@@ -1,11 +1,9 @@
-import { graphql } from "relay-runtime";
-import { useFragment, useMutation } from "react-relay";
+import { graphql, useFragment } from "react-relay";
+import { useState } from "react";
 import { generatePicUrl } from "../utils";
-import { useCallback, useEffect } from "react";
 import type { AlbumImageFragment$key } from "./__generated__/AlbumImageFragment.graphql";
-import type { AlbumImageDownloadMutation as AlbumImageDownloadMutationType } from "./__generated__/AlbumImageDownloadMutation.graphql";
 import { Skeleton } from "@/components/ui/skeleton";
-import useDownloadStore from "@/stores/downloadStore";
+import { useEnqueueTask } from "@/hooks/useEnqueueTask";
 
 const AlbumImageFragment = graphql`
   fragment AlbumImageFragment on Image {
@@ -16,18 +14,6 @@ const AlbumImageFragment = graphql`
   }
 `;
 
-const AlbumImageDownloadMutation = graphql`
-  mutation AlbumImageDownloadMutation($input: EnqueueTaskInput!) {
-    enqueueTask(input: $input) {
-      task {
-        id
-        innerId
-        taskType
-      }
-    }
-  }
-`;
-
 type Props = {
   emptyHeight?: number;
   image: AlbumImageFragment$key;
@@ -35,29 +21,8 @@ type Props = {
 };
 function AlbumImage({ image, docPath, emptyHeight }: Props) {
   const data = useFragment(AlbumImageFragment, image);
-  const [commitMutation] = useMutation<AlbumImageDownloadMutationType>(
-    AlbumImageDownloadMutation,
-  );
-
-  const { markAsRequested, isRequested } = useDownloadStore();
-
-  const requestDownload = useCallback(
-    (imageId: string) => {
-      commitMutation({
-        variables: {
-          input: { id: imageId },
-        },
-      });
-    },
-    [commitMutation],
-  );
-
-  useEffect(() => {
-    if (data.status === 0 && !isRequested(data.id)) {
-      markAsRequested(data.id);
-      requestDownload(data.id);
-    }
-  }, [data.id, data.status, isRequested, markAsRequested, requestDownload]);
+  useEnqueueTask(data.id, "IMAGE_DOWNLOAD", data.status);
+  const [loaded, setLoaded] = useState(false);
 
   if (data.status === 0) {
     return (
@@ -75,10 +40,11 @@ function AlbumImage({ image, docPath, emptyHeight }: Props) {
   return (
     <img
       key={localPic.seq}
-      className="max-w-full max-h-full w-auto h-auto object-contain"
+      className={`max-w-full max-h-full w-auto h-auto object-contain transition-opacity duration-300 ${loaded ? "opacity-100" : "opacity-0"}`}
       loading="lazy"
       src={`/resource/pic/${docPath}/${localPic.seq}.${localPic.ext}`}
       alt={localPic.seq.toString()}
+      onLoad={() => setLoaded(true)}
     />
   );
 }

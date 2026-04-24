@@ -5,23 +5,19 @@ import type { AlbumBrowseFragment$key } from "./__generated__/AlbumBrowseFragmen
 import type { AlbumImagesRefetchQuery } from "./__generated__/AlbumImagesRefetchQuery.graphql";
 import { generateDocPath } from "@/utils";
 import AlbumImage from "./AlbumImage";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useLocalStorageState, useResponsive } from "ahooks";
 import { parentClz, wrapperClz, HEADER_HEIGHT } from "@/constants";
-import { debounce } from "es-toolkit";
 import type { LayoutConfig } from "@/components/LayoutToggle";
 import useWindowHeight from "@/hooks/useWindowHeight";
 import { Button } from "@/components/ui/button";
 import { ArrowUpToLine, ArrowDownToLine } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { AlbumHeader, AlbumHeaderContent } from "./AlbumHeader";
-import {
-  getProgress,
-  saveProgress,
-  cleanOldProgress,
-  type AlbumProgress,
-} from "@/stores/progressStore";
+import { useScrollProgress } from "@/hooks/useScrollProgress";
+import { useBidirectionalLoad } from "@/hooks/useBidirectionalLoad";
+import { useScrollButtons } from "@/hooks/useScrollButtons";
 import { Skeleton } from "@/components/ui/skeleton";
 
 const AlbumBrowseQuery = graphql`
@@ -73,13 +69,21 @@ function AlbumBrowse(props: Props) {
   const responsive = useResponsive();
   const parentRef = useRef<HTMLDivElement>(null);
 
-  // State for progress restoration
-  const [savedProgress, setSavedProgress] = useState<AlbumProgress | null>(
-    null,
+  // Check if screen is small
+  const isSmallScreen = !responsive.lg;
+  const availableHeight = windowHeight - HEADER_HEIGHT;
+
+  const [layoutConfig, setLayoutConfig] = useLocalStorageState<LayoutConfig>(
+    "layoutConfig",
+    {
+      defaultValue: {
+        layoutMode: "vertical",
+        directionMode: "ltr",
+      },
+      listenStorageChange: true,
+    },
   );
-  const [isLoadingProgress, setIsLoadingProgress] = useState(true);
-  const [hasRestoredScroll, setHasRestoredScroll] = useState(false);
-  const isRestoringRef = useRef(false);
+  const isHorizontal = layoutConfig.layoutMode === "horizontal";
 
   // Query data
   const queryData = useLazyLoadQuery<AlbumBrowseQueryType>(AlbumBrowseQuery, {
@@ -102,58 +106,32 @@ function AlbumBrowse(props: Props) {
   const imageEdges = data!.images.edges;
   const totalCount = data?.count ?? 0;
 
-  const [layoutConfig, setLayoutConfig] = useLocalStorageState<LayoutConfig>(
-    "layoutConfig",
-    {
-      defaultValue: {
-        layoutMode: "vertical",
-        directionMode: "ltr",
-      },
-      listenStorageChange: true,
-    },
-  );
-  const [isUpVisible, setIsVisible] = useState(false);
-  const [isDownVisible, setIsDownVisible] = useState(true);
-
-  // Check if screen is small
-  const isSmallScreen = !responsive.lg;
-
-  // Calculate available height for images
-  const availableHeight = windowHeight - HEADER_HEIGHT;
-
-  // Load saved progress on mount
-  useEffect(() => {
-    async function loadSavedProgress() {
-      try {
-        const progress = await getProgress(props.id);
-        if (progress) {
-          setSavedProgress(progress);
-        }
-      } catch (error) {
-        console.error("Failed to load progress:", error);
-      } finally {
-        setIsLoadingProgress(false);
-      }
-    }
-    loadSavedProgress();
-  }, [props.id]);
-
-  // Periodically clean old progress (once per session)
-  useEffect(() => {
-    cleanOldProgress(1000).catch(console.error);
-  }, []);
-
   const virtualizer = useVirtualizer({
     count: totalCount,
     getScrollElement: () => parentRef.current,
     estimateSize: () => availableHeight,
     gap: 4,
-    horizontal: layoutConfig.layoutMode === "horizontal",
+    horizontal: isHorizontal,
     isRtl: layoutConfig.directionMode === "rtl",
     overscan: 3,
     useFlushSync: false,
     enabled: true,
   });
+
+  const virtualItems = virtualizer.getVirtualItems();
+
+  // Scroll progress restoration
+  const {
+    savedProgress,
+    isLoadingProgress,
+    hasRestoredScroll,
+    setHasRestoredScroll,
+    isRestoringRef,
+  } = useScrollProgress(
+    props.id,
+    virtualizer,
+    data?.images.pageInfo.startCursor,
+  );
 
   // Load data until we reach the saved position
   useEffect(() => {
@@ -167,7 +145,6 @@ function AlbumBrowse(props: Props) {
       return;
     }
 
-    // If we have saved progress and need to load more data to reach it
     if (imageEdges.length <= savedProgress.index && hasNext && !isLoadingNext) {
       isRestoringRef.current = true;
       loadNext(20);
@@ -180,6 +157,7 @@ function AlbumBrowse(props: Props) {
     hasNext,
     isLoadingNext,
     loadNext,
+    isRestoringRef,
   ]);
 
   // Restore scroll position after data is loaded
@@ -191,9 +169,7 @@ function AlbumBrowse(props: Props) {
       !hasRestoredScroll &&
       imageEdges.length > savedProgress.index
     ) {
-      // Reset the restoring flag
       isRestoringRef.current = false;
-      // Scroll to the saved position
       virtualizer.scrollToIndex(savedProgress.index, { align: "start" });
       setHasRestoredScroll(true);
     }
@@ -203,6 +179,8 @@ function AlbumBrowse(props: Props) {
     hasRestoredScroll,
     imageEdges.length,
     virtualizer,
+    isRestoringRef,
+    setHasRestoredScroll,
   ]);
 
   // Scroll to top when album id changes (only if no saved progress)
@@ -214,104 +192,25 @@ function AlbumBrowse(props: Props) {
     }
   }, [props.id, savedProgress, isLoadingProgress, virtualizer]);
 
-  // Reset state when album changes
-  useEffect(() => {
-    setHasRestoredScroll(false);
-    setSavedProgress(null);
-    setIsLoadingProgress(true);
-    isRestoringRef.current = false;
-  }, [props.id]);
-
-  useEffect(() => {
-    if (!parentRef.current) {
-      return;
-    }
-    const node = parentRef.current;
-    const toggleVisibility = () => {
-      setIsVisible(node.scrollTop > availableHeight);
-      const atBottom =
-        node.scrollHeight - node.scrollTop - node.clientHeight < 50;
-      setIsDownVisible(!atBottom);
-    };
-
-    node.addEventListener("scroll", toggleVisibility, { passive: true });
-    return () => {
-      node.removeEventListener("scroll", toggleVisibility);
-    };
-  }, [availableHeight]);
-
-  // Debounced progress saving
-  const saveProgressDebounced = useMemo(
-    () =>
-      debounce((index: number, cursor: string) => {
-        saveProgress({
-          albumId: props.id,
-          index,
-          cursor,
-          updatedAt: Date.now(),
-        }).catch(console.error);
-      }, 500),
-    [props.id],
+  // Bidirectional loading
+  useBidirectionalLoad(
+    virtualItems,
+    imageEdges.length,
+    hasNext,
+    hasPrevious,
+    isLoadingNext,
+    isLoadingPrevious,
+    loadNext,
+    loadPrevious,
+    isRestoringRef.current,
   );
 
-  // Save progress on scroll
-  useEffect(() => {
-    if (isLoadingProgress) return;
-
-    const handleScroll = () => {
-      const virtualItems = virtualizer.getVirtualItems();
-      const firstVisible = virtualItems[0];
-      if (firstVisible) {
-        const cursor = data?.images.pageInfo.startCursor;
-        if (cursor) {
-          saveProgressDebounced(firstVisible.index, cursor);
-        }
-      }
-    };
-
-    const parent = parentRef.current;
-    parent?.addEventListener("scroll", handleScroll, { passive: true });
-    return () => parent?.removeEventListener("scroll", handleScroll);
-  }, [
-    isLoadingProgress,
-    virtualizer,
-    data?.images.pageInfo.startCursor,
-    saveProgressDebounced,
-  ]);
-
-  // Bi-directional loading
-  const onEndReached = useCallback(() => {
-    if (hasNext && !isLoadingNext && !isRestoringRef.current) {
-      loadNext(10);
-    }
-  }, [hasNext, isLoadingNext, loadNext]);
-
-  const onStartReached = useCallback(() => {
-    if (hasPrevious && !isLoadingPrevious) {
-      loadPrevious(10);
-    }
-  }, [hasPrevious, isLoadingPrevious, loadPrevious]);
-
-  const virtualItems = virtualizer.getVirtualItems();
-
-  useEffect(() => {
-    if (imageEdges.length === 0 || isRestoringRef.current) return;
-
-    const firstItem = virtualItems[0];
-    const lastItem = virtualItems[virtualItems.length - 1];
-
-    if (!firstItem || !lastItem) return;
-
-    // Load more at the end
-    if (lastItem.index >= imageEdges.length - 2) {
-      onEndReached();
-    }
-
-    // Load more at the beginning
-    if (firstItem.index <= 2) {
-      onStartReached();
-    }
-  }, [virtualItems, imageEdges.length, onEndReached, onStartReached]);
+  // Scroll buttons visibility
+  const { showUp, showDown } = useScrollButtons(
+    parentRef.current,
+    availableHeight,
+    totalCount,
+  );
 
   // Scroll to top function
   function scrollToTop() {
@@ -325,7 +224,11 @@ function AlbumBrowse(props: Props) {
   }
 
   if (!data) {
-    return <div>Empty Content</div>;
+    return (
+      <div className="flex items-center justify-center h-64 text-muted-foreground">
+        <p>No album data available</p>
+      </div>
+    );
   }
   const docPath = generateDocPath({ url: data.url })!;
 
@@ -338,12 +241,10 @@ function AlbumBrowse(props: Props) {
         pageDate={data.pageDate}
         layoutConfig={layoutConfig}
         onLayoutChange={(mode) =>
-          setLayoutConfig((nv) => ({ ...nv, layoutMode: mode }) as LayoutConfig)
+          setLayoutConfig((nv) => ({ ...nv!, layoutMode: mode }))
         }
         onDirectionChange={(mode) =>
-          setLayoutConfig(
-            (nv) => ({ ...nv, directionMode: mode }) as LayoutConfig,
-          )
+          setLayoutConfig((nv) => ({ ...nv!, directionMode: mode }))
         }
       />
 
@@ -379,9 +280,15 @@ function AlbumBrowse(props: Props) {
           }}
         >
           <div
-            className="absolute top-0 left-0 w-full"
+            className={
+              isHorizontal
+                ? "absolute top-0 left-0 h-full"
+                : "absolute top-0 left-0 w-full"
+            }
             style={{
-              transform: `translateY(${virtualItems[0]?.start ?? 0}px)`,
+              transform: isHorizontal
+                ? `translateX(${virtualItems[0]?.start ?? 0}px)`
+                : `translateY(${virtualItems[0]?.start ?? 0}px)`,
             }}
           >
             {virtualItems.map((virtualRow) => {
@@ -438,7 +345,7 @@ function AlbumBrowse(props: Props) {
         onClick={scrollToTop}
         className={cn(
           "fixed right-6 z-50 rounded-full shadow-lg transition-all duration-300 bottom-[8.5rem]",
-          isUpVisible
+          showUp
             ? "opacity-100 translate-x-0"
             : "opacity-0 translate-x-4 pointer-events-none",
         )}
@@ -451,7 +358,7 @@ function AlbumBrowse(props: Props) {
         onClick={scrollToBottom}
         className={cn(
           "fixed right-6 z-50 rounded-full shadow-lg transition-all duration-300 bottom-10",
-          isDownVisible && totalCount > 5
+          showDown
             ? "opacity-100 translate-x-0"
             : "opacity-0 translate-x-4 pointer-events-none",
         )}

@@ -12,6 +12,7 @@ import useTaskStore, {
   type TaskStatus,
   type TaskType,
 } from "../stores/taskStore";
+import { TASK_TYPE_LABELS } from "@/constants";
 import type { AlbumImageFragment$data } from "../components/__generated__/AlbumImageFragment.graphql";
 import type { AlbumFragment$data } from "../components/__generated__/AlbumFragment.graphql";
 
@@ -76,18 +77,6 @@ const TaskUpdatedSubscription = graphql`
   }
 `;
 
-const taskTypeLabels: Record<string, string> = {
-  ALBUM_PARSE: "Album Parse",
-  ALBUM_DOWNLOAD: "Album Download",
-  IMAGE_DOWNLOAD: "Image Download",
-  CBZ_ARCHIVE: "CBZ Archive",
-  SCAN_DIR: "Scan Directory",
-  REMOVE_CBZ: "Remove CBZ",
-  FS_CBZ_ADDED: "FS CBZ Added",
-  FS_CBZ_REMOVED: "FS CBZ Removed",
-  HTML_PARSE_ALL: "HTML Parse All",
-};
-
 function useTaskSubscription() {
   const { setTask, removeTask, setActiveTask, removeActiveTask } =
     useTaskStore();
@@ -147,7 +136,7 @@ function useTaskSubscription() {
                 if (previousTask && previousTask.status !== task.status) {
                   if (task.status === "FAILED") {
                     toast.error(
-                      `Task failed: ${taskTypeLabels[task.taskType]}`,
+                      `Task failed: ${TASK_TYPE_LABELS[task.taskType]}`,
                       {
                         description: task.error || undefined,
                       },

@@ -5,13 +5,12 @@ import type { GalleryAlbumsRefetchQuery } from "./__generated__/GalleryAlbumsRef
 import type { GalleryAlbumsFragment$key } from "./__generated__/GalleryAlbumsFragment.graphql";
 import Album from "./Album";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useResponsive } from "ahooks";
 import { HEADER_HEIGHT, parentClz } from "../constants";
 import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { ArrowUp, ArrowDown } from "lucide-react";
-import { useForm } from "react-hook-form";
 import useWindowHeight from "@/hooks/useWindowHeight";
 import AddAlbumButton from "./AddAlbumButton";
 import { useHeader } from "../contexts/HeaderContext";
@@ -62,15 +61,7 @@ function Gallery() {
   const containerRef = useRef<HTMLDivElement>(null);
   const parentRef = useRef<HTMLDivElement>(null);
   const { setHeaderContent } = useHeader();
-
-  // Use form for desc mode toggle
-  const form = useForm<{ desc: boolean }>({
-    defaultValues: {
-      desc: true,
-    },
-  });
-
-  const desc = form.watch("desc");
+  const [desc, setDesc] = useState(true);
 
   // Set header content via context
   useEffect(() => {
@@ -82,7 +73,7 @@ function Gallery() {
         <Button
           variant="ghost"
           size="sm"
-          onClick={() => form.setValue("desc", !desc)}
+          onClick={() => setDesc((prev) => !prev)}
           title={
             desc
               ? "ID Descending (Newest First)"
@@ -97,7 +88,7 @@ function Gallery() {
         </Button>
       </div>,
     );
-  }, [desc, form, setHeaderContent]);
+  }, [desc, setHeaderContent]);
 
   const queryData = useLazyLoadQuery<GalleryQueryType>(GalleryQuery, {
     order: desc ? "DESC" : "ASC",
@@ -138,71 +129,80 @@ function Gallery() {
 
   return (
     <>
-      <main
-        ref={parentRef}
-        className={parentClz}
-        style={{ height: `${availableHeight}px` }}
-      >
-        <div
-          ref={containerRef}
-          style={{
-            height: `${virtualizer.getTotalSize()}px`,
-          }}
-        >
-          {virtualItems.map((virtualRow, idx) => {
-            const rowStartIndex = virtualRow.index * columns;
-            const rowItems = albumEdges.slice(
-              rowStartIndex,
-              rowStartIndex + columns,
-            );
-            return (
-              <div
-                key={virtualRow.key}
-                className="flex gap-2 md:gap-4"
-                style={{
-                  height: `${virtualRow.size}px`,
-                  transform: `translateY(${
-                    virtualRow.start - idx * virtualRow.size
-                  }px)`,
-                }}
-              >
-                {rowItems.map((edge, colIndex) => {
-                  const itemIndex = rowStartIndex + colIndex;
-                  const isLoaderRow = itemIndex >= albumEdges.length;
-
-                  if (isLoaderRow) {
-                    if (hasNext && !isLoadingNext) {
-                      return (
-                        <div
-                          key="loader"
-                          className="flex items-center justify-center h-full text-muted-foreground"
-                          style={{
-                            height: `${virtualRow.size}px`,
-                          }}
-                        >
-                          Loading more...
-                        </div>
-                      );
-                    }
-                    return null;
-                  }
-                  return (
-                    <div
-                      key={edge?.node?.id ?? itemIndex}
-                      className="flex-1 w-0 shrink-0"
-                      style={{
-                        height: `${virtualRow.size}px`,
-                      }}
-                    >
-                      {edge?.node ? <Album album={edge.node} /> : null}
-                    </div>
-                  );
-                })}
-              </div>
-            );
-          })}
+      {albumEdges.length === 0 && !isLoadingNext ? (
+        <div className={parentClz} style={{ height: `${availableHeight}px` }}>
+          <div className="flex flex-col items-center justify-center h-full text-muted-foreground gap-2">
+            <p className="text-lg">No albums yet</p>
+            <p className="text-sm">Add an album to get started</p>
+          </div>
         </div>
-      </main>
+      ) : (
+        <main
+          ref={parentRef}
+          className={parentClz}
+          style={{ height: `${availableHeight}px` }}
+        >
+          <div
+            ref={containerRef}
+            style={{
+              height: `${virtualizer.getTotalSize()}px`,
+            }}
+          >
+            {virtualItems.map((virtualRow, idx) => {
+              const rowStartIndex = virtualRow.index * columns;
+              const rowItems = albumEdges.slice(
+                rowStartIndex,
+                rowStartIndex + columns,
+              );
+              return (
+                <div
+                  key={virtualRow.key}
+                  className="flex gap-2 md:gap-4"
+                  style={{
+                    height: `${virtualRow.size}px`,
+                    transform: `translateY(${
+                      virtualRow.start - idx * virtualRow.size
+                    }px)`,
+                  }}
+                >
+                  {rowItems.map((edge, colIndex) => {
+                    const itemIndex = rowStartIndex + colIndex;
+                    const isLoaderRow = itemIndex >= albumEdges.length;
+
+                    if (isLoaderRow) {
+                      if (hasNext && !isLoadingNext) {
+                        return (
+                          <div
+                            key="loader"
+                            className="flex items-center justify-center h-full text-muted-foreground"
+                            style={{
+                              height: `${virtualRow.size}px`,
+                            }}
+                          >
+                            Loading more...
+                          </div>
+                        );
+                      }
+                      return null;
+                    }
+                    return (
+                      <div
+                        key={edge?.node?.id ?? itemIndex}
+                        className="flex-1 w-0 shrink-0"
+                        style={{
+                          height: `${virtualRow.size}px`,
+                        }}
+                      >
+                        {edge?.node ? <Album album={edge.node} /> : null}
+                      </div>
+                    );
+                  })}
+                </div>
+              );
+            })}
+          </div>
+        </main>
+      )}
       <AddAlbumButton />
     </>
   );

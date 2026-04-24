@@ -58,6 +58,10 @@ const fetchFn: FetchFunction = async (request, variables) => {
     }),
   });
 
+  if (!resp.ok) {
+    throw new Error(`Network error: ${resp.status} ${resp.statusText}`);
+  }
+
   return await resp.json();
 };
 
