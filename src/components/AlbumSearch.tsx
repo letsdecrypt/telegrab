@@ -5,7 +5,6 @@ import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { parentClz } from "../constants";
 import clsx from "clsx";
 import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useHeader } from "../contexts/HeaderContext";
 import { debounce } from "es-toolkit";
@@ -65,7 +64,7 @@ export function AlbumSearch() {
   // Set header content via context
   useEffect(() => {
     setHeaderContent(
-      <form onSubmit={handleSearch} className="flex items-center gap-2">
+      <form onSubmit={handleSearch} className="flex items-center">
         <Input
           type="text"
           value={inputValue}
@@ -73,7 +72,6 @@ export function AlbumSearch() {
           placeholder="Search albums..."
           className="w-32 sm:w-48 md:w-64 transition-all duration-300 ease-in-out focus:w-48 sm:focus:w-64 md:focus:w-80"
         />
-        <Button type="submit">Search</Button>
       </form>,
     );
   }, [handleSearch, handleInputChange, inputValue, setHeaderContent]);
