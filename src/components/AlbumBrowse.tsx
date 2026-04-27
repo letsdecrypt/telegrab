@@ -19,6 +19,7 @@ import { useScrollProgress } from "@/hooks/useScrollProgress";
 import { useBidirectionalLoad } from "@/hooks/useBidirectionalLoad";
 import { useScrollButtons } from "@/hooks/useScrollButtons";
 import { Skeleton } from "@/components/ui/skeleton";
+import AlbumEditSidebar, { AlbumEditSidebarTrigger } from "./AlbumEditSidebar";
 
 const AlbumBrowseQuery = graphql`
   query AlbumBrowseQuery($albumId: String!) {
@@ -42,6 +43,10 @@ const AlbumBrowseFragment = graphql`
     title
     url
     count
+    tags {
+      id
+      name
+    }
     images(after: $after, before: $before, first: $first, last: $last)
       @connection(key: "AlbumBrowseFragment_images") {
       pageInfo {
@@ -236,6 +241,7 @@ function AlbumBrowse(props: Props) {
     <>
       {/* Header for large screen - rendered via Portal to HeaderContext */}
       <AlbumHeader
+        count={data.count}
         title={data.title}
         pageTitle={data.pageTitle}
         pageDate={data.pageDate}
@@ -247,7 +253,6 @@ function AlbumBrowse(props: Props) {
           setLayoutConfig((nv) => ({ ...nv!, directionMode: mode }))
         }
       />
-
       <main
         ref={parentRef}
         className={cn(parentClz, "relative")}
@@ -305,11 +310,13 @@ function AlbumBrowse(props: Props) {
                 >
                   {edge?.node ? (
                     <div className="relative w-full">
-                      <AlbumImage
-                        emptyHeight={availableHeight}
-                        image={edge.node}
-                        docPath={docPath}
-                      />
+                      <div className="w-full flex items-center justify-center">
+                        <AlbumImage
+                          emptyHeight={availableHeight}
+                          image={edge.node}
+                          docPath={docPath}
+                        />
+                      </div>
                       <span className="absolute bottom-2 right-2 text-xs text-muted-foreground/60 tabular-nums pointer-events-none select-none">
                         {virtualRow.index + 1}/{totalCount}
                       </span>
@@ -366,6 +373,20 @@ function AlbumBrowse(props: Props) {
       >
         <ArrowDownToLine className="h-4 w-4" />
       </Button>
+
+      <AlbumEditSidebar
+        album={{
+          id: data.id,
+          title: data.title ?? null,
+          pageTitle: data.pageTitle ?? null,
+          pageDate: data.pageDate ?? null,
+          url: data.url,
+          count: data.count,
+          tags: data.tags.map((t) => ({ id: t.id, name: t.name })),
+        }}
+      >
+        <AlbumEditSidebarTrigger />
+      </AlbumEditSidebar>
     </>
   );
 }

@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<3cda57d9ba2f96b910cae26f330752cc>>
+ * @generated SignedSource<<ddbfbf1be02ebaccae8e23e6909b5b43>>
  * @lightSyntaxTransform
  * @nogrep
  */
@@ -141,6 +141,25 @@ return {
               {
                 "alias": null,
                 "args": null,
+                "concreteType": "Tag",
+                "kind": "LinkedField",
+                "name": "tags",
+                "plural": true,
+                "selections": [
+                  (v3/*: any*/),
+                  {
+                    "alias": null,
+                    "args": null,
+                    "kind": "ScalarField",
+                    "name": "name",
+                    "storageKey": null
+                  }
+                ],
+                "storageKey": null
+              },
+              {
+                "alias": null,
+                "args": null,
                 "concreteType": "ImagesConnection",
                 "kind": "LinkedField",
                 "name": "images",
@@ -253,12 +272,12 @@ return {
     ]
   },
   "params": {
-    "cacheID": "9045d95b1328707af00e91b84badfd5a",
+    "cacheID": "ab45279a824e1c427dfcb44b57465f25",
     "id": null,
     "metadata": {},
     "name": "AlbumBrowseQuery",
     "operationKind": "query",
-    "text": "query AlbumBrowseQuery(\n  $albumId: String!\n) {\n  node(id: $albumId) {\n    __typename\n    ...AlbumBrowseFragment\n    __isNode: __typename\n    id\n  }\n}\n\nfragment AlbumBrowseFragment on Album {\n  pageTitle\n  pageDate\n  title\n  url\n  count\n  images {\n    pageInfo {\n      hasPreviousPage\n      hasNextPage\n      startCursor\n      endCursor\n    }\n    edges {\n      node {\n        id\n        ...AlbumImageFragment\n        __typename\n      }\n      cursor\n    }\n  }\n  id\n}\n\nfragment AlbumImageFragment on Image {\n  id\n  status\n  seq\n  url\n}\n"
+    "text": "query AlbumBrowseQuery(\n  $albumId: String!\n) {\n  node(id: $albumId) {\n    __typename\n    ...AlbumBrowseFragment\n    __isNode: __typename\n    id\n  }\n}\n\nfragment AlbumBrowseFragment on Album {\n  pageTitle\n  pageDate\n  title\n  url\n  count\n  tags {\n    id\n    name\n  }\n  images {\n    pageInfo {\n      hasPreviousPage\n      hasNextPage\n      startCursor\n      endCursor\n    }\n    edges {\n      node {\n        id\n        ...AlbumImageFragment\n        __typename\n      }\n      cursor\n    }\n  }\n  id\n}\n\nfragment AlbumImageFragment on Image {\n  id\n  status\n  seq\n  url\n}\n"
   }
 };
 })();

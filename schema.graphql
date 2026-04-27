@@ -8,6 +8,17 @@ type ActiveTask {
 	progress: Float
 }
 
+input AddTagToAlbumInput {
+	albumId: String!
+	tagId: String!
+	clientMutationId: String
+}
+
+type AddTagToAlbumPayload {
+	tag: Tag!
+	clientMutationId: String
+}
+
 type Album implements Node {
 	docId: Int!
 	id: String!
@@ -17,7 +28,16 @@ type Album implements Node {
 	status: Int!
 	count: Int!
 	url: String!
+	tags: [Tag!]!
 	images(after: String, before: String, first: Int, last: Int): ImagesConnection!
+}
+
+type AlbumSearchResult {
+	albums: [Album!]!
+	total: Int!
+	page: Int!
+	pageSize: Int!
+	totalPages: Int!
 }
 
 type AlbumsConnection {
@@ -71,6 +91,17 @@ type CreateAlbumPayload {
 	clientMutationId: String
 }
 
+input CreateTagInput {
+	name: String!
+	description: String
+	clientMutationId: String
+}
+
+type CreateTagPayload {
+	tag: Tag!
+	clientMutationId: String
+}
+
 """
 A datetime with timezone offset.
 
@@ -87,6 +118,16 @@ input DeleteAlbumInput {
 }
 
 type DeleteAlbumPayload {
+	deletedId: String!
+	clientMutationId: String
+}
+
+input DeleteTagInput {
+	id: String!
+	clientMutationId: String
+}
+
+type DeleteTagPayload {
 	deletedId: String!
 	clientMutationId: String
 }
@@ -148,6 +189,11 @@ type MutationRoot {
 	deleteAlbum(input: DeleteAlbumInput!): DeleteAlbumPayload!
 	enqueueTask(input: EnqueueTaskInput!): EnqueueTaskPayload!
 	cleanupCompleted(input: CleanUpInput!): CleanUpPayload!
+	createTag(input: CreateTagInput!): CreateTagPayload!
+	updateTag(input: UpdateTagInput!): UpdateTagPayload!
+	deleteTag(input: DeleteTagInput!): DeleteTagPayload!
+	addTagToAlbum(input: AddTagToAlbumInput!): AddTagToAlbumPayload!
+	removeTagFromAlbum(input: RemoveTagFromAlbumInput!): RemoveTagFromAlbumPayload!
 }
 
 interface Node {
@@ -183,16 +229,31 @@ type QueryRoot {
 	randomAlbum: Album!
 	album(id: ID!): Album!
 	albums(after: String, before: String, first: Int, last: Int, order: SortOrder, title: String): AlbumsConnection!
-	albumSearch(keyword: String): [Album!]!
+	albumSearch(keyword: String, page: Int! = 1, pageSize: Int! = 10): AlbumSearchResult!
 	image(id: String!): Image!
 	tasks: [Task!]!
 	activeTasks: [ActiveTask!]!
 	node(id: String!): Node
 	nodes(ids: [String!]!): [Node]!
+	tag(id: ID!): Tag!
+	tags: [Tag!]!
+	tagSearch(keyword: String, albumId: ID, first: Int): [Tag!]!
+	albumsByTag(id: ID!, after: String, before: String, first: Int, last: Int): AlbumsConnection!
 }
 
 type QueueCleared implements TaskEvent {
 	type: TaskEventType!
+}
+
+input RemoveTagFromAlbumInput {
+	albumId: String!
+	tagId: String!
+	clientMutationId: String
+}
+
+type RemoveTagFromAlbumPayload {
+	removedTagId: String!
+	clientMutationId: String
 }
 
 enum SortOrder {
@@ -202,6 +263,15 @@ enum SortOrder {
 
 type SubscriptionRoot {
 	events: TaskEvent!
+}
+
+type Tag implements Node {
+	tagId: Int!
+	id: String!
+	name: String!
+	description: String
+	albumCount: Int!
+	albums: AlbumsConnection!
 }
 
 type Task {
@@ -315,6 +385,18 @@ input UpdateAlbumInput {
 
 type UpdateAlbumPayload {
 	album: Album!
+	clientMutationId: String
+}
+
+input UpdateTagInput {
+	id: String!
+	name: String
+	description: String
+	clientMutationId: String
+}
+
+type UpdateTagPayload {
+	tag: Tag!
 	clientMutationId: String
 }
 

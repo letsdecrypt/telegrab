@@ -26,6 +26,9 @@ export const parentClz = clsx(
   "p-2 md:p-4",
   "max-w-full mx-auto",
   "overflow-auto",
+  "min-h-screen",
+  "bg-background",
+  "text-foreground",
 );
 
 /**

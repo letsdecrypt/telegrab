@@ -1,45 +1,100 @@
 import { graphql, useLazyLoadQuery } from "react-relay";
 import type { AlbumSearchQuery as AlbumSearchQueryType } from "./__generated__/AlbumSearchQuery.graphql";
 import Album from "./Album";
-import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { useCallback, useRef, useState, useTransition } from "react";
 import { parentClz } from "../constants";
 import clsx from "clsx";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useHeader } from "../contexts/HeaderContext";
+import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationLink,
+  PaginationPrevious,
+  PaginationNext,
+  PaginationEllipsis,
+} from "@/components/ui/pagination";
 import { debounce } from "es-toolkit";
 
+const PAGE_SIZE = 10;
+
 const AlbumSearchQuery = graphql`
-  query AlbumSearchQuery($keyword: String!) {
-    albumSearch(keyword: $keyword) {
-      id
-      ...AlbumFragment
+  query AlbumSearchQuery(
+    $keyword: String!
+    $page: Int = 1
+    $pageSize: Int = 10
+  ) {
+    albumSearch(keyword: $keyword, page: $page, pageSize: $pageSize) {
+      albums {
+        id
+        ...AlbumFragment
+      }
+      total
+      totalPages
     }
   }
 `;
 
+function getPageNumbers(
+  current: number,
+  total: number,
+): (number | "ellipsis")[] {
+  if (total <= 5) {
+    return Array.from({ length: total }, (_, i) => i + 1);
+  }
+  const pages: (number | "ellipsis")[] = [1];
+  if (current > 3) {
+    pages.push("ellipsis");
+  }
+  const start = Math.max(2, current - 1);
+  const end = Math.min(total - 1, current + 1);
+  for (let i = start; i <= end; i++) {
+    pages.push(i);
+  }
+  if (current < total - 2) {
+    pages.push("ellipsis");
+  }
+  pages.push(total);
+  return pages;
+}
+
 export function AlbumSearch() {
   const [searchTerm, setSearchTerm] = useState("");
-  const [inputValue, setInputValue] = useState("");
+  const [page, setPage] = useState(1);
   const [isPending, startTransition] = useTransition();
-  const { setHeaderContent } = useHeader();
+  const isComposingRef = useRef(false);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   // Debounced search: trigger query 300ms after user stops typing
   const debouncedSearch = useRef(
     debounce((value: string) => {
       startTransition(() => {
         setSearchTerm(value);
+        setPage(1);
       });
     }, 300),
   ).current;
 
   const handleInputChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
-      const value = e.target.value;
-      setInputValue(value);
-      debouncedSearch(value);
+      if (!isComposingRef.current) {
+        debouncedSearch(e.target.value);
+      }
     },
-    [debouncedSearch],
+    [debouncedSearch, isComposingRef],
+  );
+
+  const handleCompositionStart = useCallback(() => {
+    isComposingRef.current = true;
+  }, []);
+
+  const handleCompositionEnd = useCallback(
+    (e: React.CompositionEvent<HTMLInputElement>) => {
+      isComposingRef.current = false;
+      debouncedSearch((e.target as HTMLInputElement).value);
+    },
+    [debouncedSearch, isComposingRef],
   );
 
   const handleSearch = useCallback(
@@ -47,80 +102,113 @@ export function AlbumSearch() {
       e.preventDefault();
       debouncedSearch.cancel();
       startTransition(() => {
-        setSearchTerm(inputValue);
+        setSearchTerm(inputRef.current?.value ?? "");
+        setPage(1);
       });
     },
-    [debouncedSearch, inputValue],
+    [debouncedSearch],
   );
 
-  const { albumSearch: albums } = useLazyLoadQuery<AlbumSearchQueryType>(
+  const { albumSearch } = useLazyLoadQuery<AlbumSearchQueryType>(
     AlbumSearchQuery,
-    { keyword: searchTerm },
+    { keyword: searchTerm, page, pageSize: PAGE_SIZE },
     {
       fetchPolicy: "store-or-network",
     },
   );
 
-  // Set header content via context
-  useEffect(() => {
-    setHeaderContent(
-      <form onSubmit={handleSearch} className="flex items-center">
-        <Input
-          type="text"
-          value={inputValue}
-          onChange={handleInputChange}
-          placeholder="Search albums..."
-          className="w-32 sm:w-48 md:w-64 transition-all duration-300 ease-in-out focus:w-48 sm:focus:w-64 md:focus:w-80"
-        />
-      </form>,
-    );
-  }, [handleSearch, handleInputChange, inputValue, setHeaderContent]);
+  const albums = albumSearch?.albums ?? [];
+  const total = albumSearch?.total ?? 0;
+  const totalPages = albumSearch?.totalPages ?? 0;
 
   return (
-    <>
-      <div className={clsx("p-4", parentClz)}>
-        {searchTerm && (
-          <div className="mb-4 text-muted-foreground flex items-center gap-2">
-            <span>Search results: {albums.length} records</span>
-            {albums.length === 10 && (
-              <span className="text-sm">(10 records max)</span>
-            )}
-            {isPending && (
-              <span className="text-primary animate-pulse">Loading...</span>
-            )}
-          </div>
-        )}
+    <div className={clsx("p-4", parentClz)}>
+      <form onSubmit={handleSearch} className="mb-4 flex justify-center">
+        <Input
+          ref={inputRef}
+          type="text"
+          defaultValue={searchTerm}
+          onChange={handleInputChange}
+          onCompositionStart={handleCompositionStart}
+          onCompositionEnd={handleCompositionEnd}
+          placeholder="Search albums..."
+          className="w-full sm:w-64"
+        />
+      </form>
 
-        {isPending && searchTerm ? (
+      {searchTerm && (
+        <div className="mb-4 text-muted-foreground flex items-center gap-2">
+          <span>Search results: {total} records</span>
+          {isPending && (
+            <span className="text-primary animate-pulse">Loading...</span>
+          )}
+        </div>
+      )}
+
+      {isPending && searchTerm ? (
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+          {Array.from({ length: PAGE_SIZE }).map((_, index) => (
+            <Skeleton key={index} className="h-64 rounded-lg" />
+          ))}
+        </div>
+      ) : (
+        <>
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
-            {Array.from({ length: 10 }).map((_, index) => (
-              <Skeleton key={index} className="h-64 rounded-lg" />
+            {albums.map((album) => (
+              <div key={album.id}>
+                <Album album={album} />
+              </div>
             ))}
           </div>
-        ) : (
-          <>
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
-              {albums.map((album) => (
-                <div key={album.id}>
-                  <Album album={album} />
-                </div>
-              ))}
+
+          {!searchTerm && (
+            <div className="text-center text-muted-foreground mt-8">
+              Please enter a keyword to search
             </div>
+          )}
 
-            {!searchTerm && (
-              <div className="text-center text-muted-foreground mt-8">
-                Please enter a keyword to search
-              </div>
-            )}
+          {searchTerm && albums.length === 0 && (
+            <div className="text-center text-muted-foreground mt-8">
+              No matching albums found
+            </div>
+          )}
 
-            {searchTerm && albums.length === 0 && (
-              <div className="text-center text-muted-foreground mt-8">
-                No matching albums found
-              </div>
-            )}
-          </>
-        )}
-      </div>
-    </>
+          {totalPages > 1 && (
+            <Pagination className="mt-6">
+              <PaginationContent>
+                <PaginationItem>
+                  <PaginationPrevious
+                    onClick={() => page > 1 && setPage((p) => p - 1)}
+                    disabled={page <= 1}
+                  />
+                </PaginationItem>
+                {getPageNumbers(page, totalPages).map((p, i) =>
+                  p === "ellipsis" ? (
+                    <PaginationItem key={`ellipsis-${i}`}>
+                      <PaginationEllipsis />
+                    </PaginationItem>
+                  ) : (
+                    <PaginationItem key={p}>
+                      <PaginationLink
+                        isActive={p === page}
+                        onClick={() => setPage(p)}
+                      >
+                        {p}
+                      </PaginationLink>
+                    </PaginationItem>
+                  ),
+                )}
+                <PaginationItem>
+                  <PaginationNext
+                    onClick={() => page < totalPages && setPage((p) => p + 1)}
+                    disabled={page >= totalPages}
+                  />
+                </PaginationItem>
+              </PaginationContent>
+            </Pagination>
+          )}
+        </>
+      )}
+    </div>
   );
 }

@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<699370225b4f9825bcff0afa26131677>>
+ * @generated SignedSource<<674dd9911080867e90285e78d15d9bcf>>
  * @lightSyntaxTransform
  * @nogrep
  */
@@ -196,6 +196,25 @@ return {
               },
               {
                 "alias": null,
+                "args": null,
+                "concreteType": "Tag",
+                "kind": "LinkedField",
+                "name": "tags",
+                "plural": true,
+                "selections": [
+                  (v8/*: any*/),
+                  {
+                    "alias": null,
+                    "args": null,
+                    "kind": "ScalarField",
+                    "name": "name",
+                    "storageKey": null
+                  }
+                ],
+                "storageKey": null
+              },
+              {
+                "alias": null,
                 "args": (v6/*: any*/),
                 "concreteType": "ImagesConnection",
                 "kind": "LinkedField",
@@ -309,16 +328,16 @@ return {
     ]
   },
   "params": {
-    "cacheID": "ba6e4cdf30304e257072a4ac637e1805",
+    "cacheID": "790485ea69948a3e929d3613718a4d36",
     "id": null,
     "metadata": {},
     "name": "AlbumImagesRefetchQuery",
     "operationKind": "query",
-    "text": "query AlbumImagesRefetchQuery(\n  $after: String\n  $before: String\n  $first: Int\n  $last: Int\n  $id: String!\n) {\n  node(id: $id) {\n    __typename\n    ...AlbumBrowseFragment_pbnwq\n    __isNode: __typename\n    id\n  }\n}\n\nfragment AlbumBrowseFragment_pbnwq on Album {\n  pageTitle\n  pageDate\n  title\n  url\n  count\n  images(after: $after, before: $before, first: $first, last: $last) {\n    pageInfo {\n      hasPreviousPage\n      hasNextPage\n      startCursor\n      endCursor\n    }\n    edges {\n      node {\n        id\n        ...AlbumImageFragment\n        __typename\n      }\n      cursor\n    }\n  }\n  id\n}\n\nfragment AlbumImageFragment on Image {\n  id\n  status\n  seq\n  url\n}\n"
+    "text": "query AlbumImagesRefetchQuery(\n  $after: String\n  $before: String\n  $first: Int\n  $last: Int\n  $id: String!\n) {\n  node(id: $id) {\n    __typename\n    ...AlbumBrowseFragment_pbnwq\n    __isNode: __typename\n    id\n  }\n}\n\nfragment AlbumBrowseFragment_pbnwq on Album {\n  pageTitle\n  pageDate\n  title\n  url\n  count\n  tags {\n    id\n    name\n  }\n  images(after: $after, before: $before, first: $first, last: $last) {\n    pageInfo {\n      hasPreviousPage\n      hasNextPage\n      startCursor\n      endCursor\n    }\n    edges {\n      node {\n        id\n        ...AlbumImageFragment\n        __typename\n      }\n      cursor\n    }\n  }\n  id\n}\n\nfragment AlbumImageFragment on Image {\n  id\n  status\n  seq\n  url\n}\n"
   }
 };
 })();
 
-(node as any).hash = "9008e3904915c1699af089d861d3215b";
+(node as any).hash = "15f301b7e49d3e628c6607c617837912";
 
 export default node;

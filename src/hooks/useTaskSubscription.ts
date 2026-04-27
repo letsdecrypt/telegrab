@@ -14,7 +14,7 @@ import useTaskStore, {
 } from "../stores/taskStore";
 import { TASK_TYPE_LABELS } from "@/constants";
 import type { AlbumImageFragment$data } from "../components/__generated__/AlbumImageFragment.graphql";
-import type { AlbumFragment$data } from "../components/__generated__/AlbumFragment.graphql";
+// import type { AlbumFragment$data } from "../components/__generated__/AlbumFragment.graphql";
 
 // Update image status in Relay cache
 function updateImageStatus(
@@ -31,7 +31,7 @@ function updateImageStatus(
   }
 }
 
-function updateAlbumStatus(
+/*function updateAlbumStatus(
   store: RecordSourceSelectorProxy,
   albumId: string,
   newStatus: number,
@@ -43,7 +43,7 @@ function updateAlbumStatus(
       albumRecord.setValue(newStatus, "status");
     }
   }
-}
+}*/
 
 const TaskUpdatedSubscription = graphql`
   subscription useTaskSubscriptionTaskUpdatedSubscription {
@@ -159,9 +159,9 @@ function useTaskSubscription() {
                   updateImageStatus(store, task.innerId, 1);
                 }
                 // Update image status when ALBUM_PARSE task is removed
-                if (task?.taskType === "ALBUM_PARSE" && task.innerId) {
+                /*if (task?.taskType === "ALBUM_PARSE" && task.innerId) {
                   updateAlbumStatus(store, task.innerId, 1);
-                }
+                }*/
 
                 removeTask(taskId);
                 previousTasksRef.current.delete(taskId);

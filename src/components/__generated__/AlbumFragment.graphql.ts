@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<d64878a89c56a185eb95abf3eba0890d>>
+ * @generated SignedSource<<67d9bbbb6fe7c22a8913b58fa3477262>>
  * @lightSyntaxTransform
  * @nogrep
  */
@@ -21,6 +21,10 @@ export type AlbumFragment$data = {
   readonly pageDate: any | null | undefined;
   readonly pageTitle: string | null | undefined;
   readonly status: number;
+  readonly tags: ReadonlyArray<{
+    readonly id: string;
+    readonly name: string;
+  }>;
   readonly title: string | null | undefined;
   readonly url: string;
   readonly " $fragmentType": "AlbumFragment";
@@ -30,19 +34,21 @@ export type AlbumFragment$key = {
   readonly " $fragmentSpreads": FragmentRefs<"AlbumFragment">;
 };
 
-const node: ReaderFragment = {
+const node: ReaderFragment = (function(){
+var v0 = {
+  "alias": null,
+  "args": null,
+  "kind": "ScalarField",
+  "name": "id",
+  "storageKey": null
+};
+return {
   "argumentDefinitions": [],
   "kind": "Fragment",
   "metadata": null,
   "name": "AlbumFragment",
   "selections": [
-    {
-      "alias": null,
-      "args": null,
-      "kind": "ScalarField",
-      "name": "id",
-      "storageKey": null
-    },
+    (v0/*: any*/),
     {
       "alias": null,
       "args": null,
@@ -87,6 +93,25 @@ const node: ReaderFragment = {
     },
     {
       "alias": null,
+      "args": null,
+      "concreteType": "Tag",
+      "kind": "LinkedField",
+      "name": "tags",
+      "plural": true,
+      "selections": [
+        (v0/*: any*/),
+        {
+          "alias": null,
+          "args": null,
+          "kind": "ScalarField",
+          "name": "name",
+          "storageKey": null
+        }
+      ],
+      "storageKey": null
+    },
+    {
+      "alias": null,
       "args": [
         {
           "kind": "Literal",
@@ -122,7 +147,8 @@ const node: ReaderFragment = {
   "type": "Album",
   "abstractKey": null
 };
+})();
 
-(node as any).hash = "c52ebc43d8f24cbd68bbf99a33fe15ad";
+(node as any).hash = "ea97d7e2391001a1adaf93a4d3e7a03d";
 
 export default node;

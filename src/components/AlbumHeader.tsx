@@ -5,6 +5,7 @@ import { LayoutToggle } from "./LayoutToggle";
 import type { LayoutConfig } from "./LayoutToggle";
 
 interface AlbumHeaderProps {
+  count: number;
   title: string | null | undefined;
   pageTitle: string | null | undefined;
   pageDate: string | null | undefined;
@@ -14,6 +15,7 @@ interface AlbumHeaderProps {
 }
 
 export function AlbumHeader({
+  count,
   title,
   pageTitle,
   pageDate,
@@ -43,7 +45,9 @@ export function AlbumHeader({
 
     setHeaderContent(
       <div className="flex items-center gap-2">
-        <div className="hidden lg:block font-medium">{titleInfo}</div>
+        <div className="hidden lg:block font-medium">
+          {titleInfo} <small>{count}p</small>
+        </div>
         <div className="hidden lg:block">
           <Timestamp time={pageDate} />
         </div>

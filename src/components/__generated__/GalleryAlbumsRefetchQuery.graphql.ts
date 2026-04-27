@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<22ca052dfc938d0b821fa28e8001292e>>
+ * @generated SignedSource<<70f22210fb5fc542e3e808b53fdd59fb>>
  * @lightSyntaxTransform
  * @nogrep
  */
@@ -220,6 +220,25 @@ return {
                   },
                   {
                     "alias": null,
+                    "args": null,
+                    "concreteType": "Tag",
+                    "kind": "LinkedField",
+                    "name": "tags",
+                    "plural": true,
+                    "selections": [
+                      (v2/*: any*/),
+                      {
+                        "alias": null,
+                        "args": null,
+                        "kind": "ScalarField",
+                        "name": "name",
+                        "storageKey": null
+                      }
+                    ],
+                    "storageKey": null
+                  },
+                  {
+                    "alias": null,
                     "args": [
                       {
                         "kind": "Literal",
@@ -293,12 +312,12 @@ return {
     ]
   },
   "params": {
-    "cacheID": "0186a6639a8815cf818b94692b3285ab",
+    "cacheID": "b1f00eca0e7c13214deba1870a4af823",
     "id": null,
     "metadata": {},
     "name": "GalleryAlbumsRefetchQuery",
     "operationKind": "query",
-    "text": "query GalleryAlbumsRefetchQuery(\n  $after: String\n  $before: String\n  $first: Int = 12\n  $last: Int\n  $order: SortOrder\n) {\n  ...GalleryAlbumsFragment_16fISc\n}\n\nfragment AlbumFragment on Album {\n  id\n  url\n  status\n  pageDate\n  pageTitle\n  title\n  count\n  images(first: 1) {\n    nodes {\n      ...AlbumImageFragment\n    }\n  }\n}\n\nfragment AlbumImageFragment on Image {\n  id\n  status\n  seq\n  url\n}\n\nfragment GalleryAlbumsFragment_16fISc on QueryRoot {\n  albums(after: $after, before: $before, first: $first, last: $last, order: $order) {\n    pageInfo {\n      hasPreviousPage\n      hasNextPage\n      startCursor\n      endCursor\n    }\n    edges {\n      node {\n        id\n        ...AlbumFragment\n        __typename\n      }\n      cursor\n    }\n  }\n}\n"
+    "text": "query GalleryAlbumsRefetchQuery(\n  $after: String\n  $before: String\n  $first: Int = 12\n  $last: Int\n  $order: SortOrder\n) {\n  ...GalleryAlbumsFragment_16fISc\n}\n\nfragment AlbumFragment on Album {\n  id\n  url\n  status\n  pageDate\n  pageTitle\n  title\n  count\n  tags {\n    id\n    name\n  }\n  images(first: 1) {\n    nodes {\n      ...AlbumImageFragment\n    }\n  }\n}\n\nfragment AlbumImageFragment on Image {\n  id\n  status\n  seq\n  url\n}\n\nfragment GalleryAlbumsFragment_16fISc on QueryRoot {\n  albums(after: $after, before: $before, first: $first, last: $last, order: $order) {\n    pageInfo {\n      hasPreviousPage\n      hasNextPage\n      startCursor\n      endCursor\n    }\n    edges {\n      node {\n        id\n        ...AlbumFragment\n        __typename\n      }\n      cursor\n    }\n  }\n}\n"
   }
 };
 })();

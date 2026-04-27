@@ -23,6 +23,10 @@ const AlbumFragment = graphql`
     pageTitle
     title
     count
+    tags {
+      id
+      name
+    }
     images(first: 1) {
       nodes {
         ...AlbumImageFragment

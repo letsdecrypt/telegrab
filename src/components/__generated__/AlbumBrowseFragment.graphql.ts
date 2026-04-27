@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<9d66631d758c7035df396bc2bc4af6f9>>
+ * @generated SignedSource<<c3b9d2300aaffa61a071d55b2f70e81f>>
  * @lightSyntaxTransform
  * @nogrep
  */
@@ -29,6 +29,10 @@ export type AlbumBrowseFragment$data = {
   };
   readonly pageDate: any | null | undefined;
   readonly pageTitle: string | null | undefined;
+  readonly tags: ReadonlyArray<{
+    readonly id: string;
+    readonly name: string;
+  }>;
   readonly title: string | null | undefined;
   readonly url: string;
   readonly " $fragmentType": "AlbumBrowseFragment";
@@ -144,6 +148,25 @@ return {
       "storageKey": null
     },
     {
+      "alias": null,
+      "args": null,
+      "concreteType": "Tag",
+      "kind": "LinkedField",
+      "name": "tags",
+      "plural": true,
+      "selections": [
+        (v1/*: any*/),
+        {
+          "alias": null,
+          "args": null,
+          "kind": "ScalarField",
+          "name": "name",
+          "storageKey": null
+        }
+      ],
+      "storageKey": null
+    },
+    {
       "alias": "images",
       "args": null,
       "concreteType": "ImagesConnection",
@@ -242,6 +265,6 @@ return {
 };
 })();
 
-(node as any).hash = "9008e3904915c1699af089d861d3215b";
+(node as any).hash = "15f301b7e49d3e628c6607c617837912";
 
 export default node;
