@@ -4,14 +4,14 @@ import type { GalleryQuery as GalleryQueryType } from "./__generated__/GalleryQu
 import type { GalleryAlbumsRefetchQuery } from "./__generated__/GalleryAlbumsRefetchQuery.graphql";
 import type { GalleryAlbumsFragment$key } from "./__generated__/GalleryAlbumsFragment.graphql";
 import Album from "./Album";
-import { useVirtualizer } from "@tanstack/react-virtual";
-import { useEffect, useRef, useState } from "react";
+import { useWindowVirtualizer } from "@tanstack/react-virtual";
+import { useEffect, useState } from "react";
 import { useResponsive } from "ahooks";
 import { HEADER_HEIGHT, parentClz } from "../constants";
 import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { ArrowUp, ArrowDown } from "lucide-react";
-import useWindowHeight from "@/hooks/useWindowHeight";
+import { cn } from "@/lib/utils";
 import AddAlbumButton from "./AddAlbumButton";
 import { useHeader } from "../contexts/HeaderContext";
 import { getColumns, GALLERY_ROW_HEIGHT, GALLERY_PAGE_SIZE } from "@/utils";
@@ -56,10 +56,7 @@ const GalleryAlbumsFragment = graphql`
 `;
 
 function Gallery() {
-  const windowHeight = useWindowHeight();
   const responsive = useResponsive();
-  const containerRef = useRef<HTMLDivElement>(null);
-  const parentRef = useRef<HTMLDivElement>(null);
   const { setHeaderContent } = useHeader();
   const [desc, setDesc] = useState(true);
 
@@ -105,20 +102,18 @@ function Gallery() {
   const totalItems = hasNext ? albumEdges.length + 1 : albumEdges.length;
   const rowCount = Math.ceil(totalItems / columns);
 
-  const virtualizer = useVirtualizer({
+  const virtualizer = useWindowVirtualizer({
     count: rowCount,
-    getScrollElement: () => parentRef.current,
     estimateSize: () => rowHeight,
     gap: 4,
     overscan: 3,
     useFlushSync: false,
+    scrollMargin: HEADER_HEIGHT,
   });
 
   // Use virtualizer's state instead of getVirtualItems() to avoid infinite loop
   const virtualItems = virtualizer.getVirtualItems();
   const lastVisibleIndex = virtualizer.range?.endIndex ?? -1;
-  // Calculate available height for images
-  const availableHeight = windowHeight - HEADER_HEIGHT;
 
   useEffect(() => {
     // Only load more when user scrolls near the end
@@ -130,7 +125,7 @@ function Gallery() {
   return (
     <>
       {albumEdges.length === 0 && !isLoadingNext ? (
-        <div className={parentClz} style={{ height: `${availableHeight}px` }}>
+        <div className={cn(parentClz, "overflow-visible")} style={{ minHeight: `calc(100vh - ${HEADER_HEIGHT}px)` }}>
           <div className="flex flex-col items-center justify-center h-full text-muted-foreground gap-2">
             <p className="text-lg">No albums yet</p>
             <p className="text-sm">Add an album to get started</p>
@@ -138,12 +133,10 @@ function Gallery() {
         </div>
       ) : (
         <main
-          ref={parentRef}
-          className={parentClz}
-          style={{ height: `${availableHeight}px` }}
+          className={cn(parentClz, "overflow-visible")}
+          style={{ minHeight: `calc(100vh - ${HEADER_HEIGHT}px)` }}
         >
           <div
-            ref={containerRef}
             style={{
               height: `${virtualizer.getTotalSize()}px`,
             }}

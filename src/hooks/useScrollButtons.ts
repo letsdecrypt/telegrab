@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 
 export function useScrollButtons(
-  scrollElement: HTMLElement | null,
   availableHeight: number,
   totalCount: number,
 ) {
@@ -9,25 +8,23 @@ export function useScrollButtons(
   const [isDownVisible, setIsDownVisible] = useState(true);
 
   useEffect(() => {
-    if (!scrollElement) return;
-
     const toggleVisibility = () => {
-      setIsUpVisible(scrollElement.scrollTop > availableHeight);
+      setIsUpVisible(window.scrollY > availableHeight);
       const atBottom =
-        scrollElement.scrollHeight -
-          scrollElement.scrollTop -
-          scrollElement.clientHeight <
+        document.documentElement.scrollHeight -
+          window.scrollY -
+          window.innerHeight <
         50;
       setIsDownVisible(!atBottom);
     };
 
-    scrollElement.addEventListener("scroll", toggleVisibility, {
+    window.addEventListener("scroll", toggleVisibility, {
       passive: true,
     });
     return () => {
-      scrollElement.removeEventListener("scroll", toggleVisibility);
+      window.removeEventListener("scroll", toggleVisibility);
     };
-  }, [scrollElement, availableHeight]);
+  }, [availableHeight]);
 
   const showUp = isUpVisible;
   const showDown = isDownVisible && totalCount > 5;

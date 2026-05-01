@@ -9,7 +9,7 @@ import {
 } from "@/stores/progressStore";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function useScrollProgress<T extends HTMLElement>(
+export function useScrollProgress<T extends Element | Window>(
   albumId: string,
   virtualizer: Virtualizer<T, any>,
   startCursor: string | null | undefined,

@@ -5,12 +5,11 @@ import type { AlbumBrowseFragment$key } from "./__generated__/AlbumBrowseFragmen
 import type { AlbumImagesRefetchQuery } from "./__generated__/AlbumImagesRefetchQuery.graphql";
 import { generateDocPath } from "@/utils";
 import AlbumImage from "./AlbumImage";
-import { useEffect, useRef } from "react";
-import { useVirtualizer } from "@tanstack/react-virtual";
+import { useEffect } from "react";
+import { useWindowVirtualizer } from "@tanstack/react-virtual";
 import { useLocalStorageState, useResponsive } from "ahooks";
 import { parentClz, wrapperClz, HEADER_HEIGHT } from "@/constants";
 import type { LayoutConfig } from "@/components/LayoutToggle";
-import useWindowHeight from "@/hooks/useWindowHeight";
 import { Button } from "@/components/ui/button";
 import { ArrowUpToLine, ArrowDownToLine } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -70,13 +69,11 @@ type Props = {
 };
 
 function AlbumBrowse(props: Props) {
-  const windowHeight = useWindowHeight();
   const responsive = useResponsive();
-  const parentRef = useRef<HTMLDivElement>(null);
 
   // Check if screen is small
   const isSmallScreen = !responsive.lg;
-  const availableHeight = windowHeight - HEADER_HEIGHT;
+  const availableHeight = window.innerHeight - HEADER_HEIGHT;
 
   const [layoutConfig, setLayoutConfig] = useLocalStorageState<LayoutConfig>(
     "layoutConfig",
@@ -111,9 +108,8 @@ function AlbumBrowse(props: Props) {
   const imageEdges = data!.images.edges;
   const totalCount = data?.count ?? 0;
 
-  const virtualizer = useVirtualizer({
+  const virtualizer = useWindowVirtualizer({
     count: totalCount,
-    getScrollElement: () => parentRef.current,
     estimateSize: () => availableHeight,
     gap: 4,
     horizontal: isHorizontal,
@@ -121,6 +117,7 @@ function AlbumBrowse(props: Props) {
     overscan: 3,
     useFlushSync: false,
     enabled: true,
+    scrollMargin: HEADER_HEIGHT,
   });
 
   const virtualItems = virtualizer.getVirtualItems();
@@ -193,7 +190,7 @@ function AlbumBrowse(props: Props) {
     if (isLoadingProgress) return;
     if (!savedProgress || savedProgress.index === 0) {
       virtualizer.scrollToIndex(0, { behavior: "smooth" });
-      parentRef.current?.scrollTo(0, 0);
+      window.scrollTo({ top: 0, behavior: "smooth" });
     }
   }, [props.id, savedProgress, isLoadingProgress, virtualizer]);
 
@@ -212,7 +209,6 @@ function AlbumBrowse(props: Props) {
 
   // Scroll buttons visibility
   const { showUp, showDown } = useScrollButtons(
-    parentRef.current,
     availableHeight,
     totalCount,
   );
@@ -220,7 +216,7 @@ function AlbumBrowse(props: Props) {
   // Scroll to top function
   function scrollToTop() {
     virtualizer.scrollToIndex(0, { behavior: "smooth" });
-    parentRef.current?.scrollTo(0, 0);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   // Scroll to bottom function
@@ -254,13 +250,9 @@ function AlbumBrowse(props: Props) {
         }
       />
       <main
-        ref={parentRef}
-        className={cn(parentClz, "relative")}
+        className={cn(parentClz, "relative", "overflow-visible")}
         style={{
-          height: availableHeight,
-          overflowY: "auto",
-          contain: "strict",
-          overflowAnchor: "none",
+          minHeight: `calc(100vh - ${HEADER_HEIGHT}px)`,
         }}
       >
         {/* Show title on small screen at the top of content */}

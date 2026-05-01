@@ -6,8 +6,16 @@ import { parentClz } from "../constants";
 import clsx from "clsx";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Separator } from "@/components/ui/separator";
 import {
-  Pagination,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { ArrowRightToLine, Rows3 } from "lucide-react";
+import {
   PaginationContent,
   PaginationItem,
   PaginationLink,
@@ -17,7 +25,7 @@ import {
 } from "@/components/ui/pagination";
 import { debounce } from "es-toolkit";
 
-const PAGE_SIZE = 10;
+const PAGE_SIZE_OPTIONS = [10, 20, 50];
 
 const AlbumSearchQuery = graphql`
   query AlbumSearchQuery(
@@ -62,6 +70,8 @@ function getPageNumbers(
 export function AlbumSearch() {
   const [searchTerm, setSearchTerm] = useState("");
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(PAGE_SIZE_OPTIONS[0]);
+  const [jumpInput, setJumpInput] = useState("");
   const [isPending, startTransition] = useTransition();
   const isComposingRef = useRef(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -111,7 +121,7 @@ export function AlbumSearch() {
 
   const { albumSearch } = useLazyLoadQuery<AlbumSearchQueryType>(
     AlbumSearchQuery,
-    { keyword: searchTerm, page, pageSize: PAGE_SIZE },
+    { keyword: searchTerm, page, pageSize },
     {
       fetchPolicy: "store-or-network",
     },
@@ -147,7 +157,7 @@ export function AlbumSearch() {
 
       {isPending && searchTerm ? (
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
-          {Array.from({ length: PAGE_SIZE }).map((_, index) => (
+          {Array.from({ length: pageSize }).map((_, index) => (
             <Skeleton key={index} className="h-64 rounded-lg" />
           ))}
         </div>
@@ -174,7 +184,10 @@ export function AlbumSearch() {
           )}
 
           {totalPages > 1 && (
-            <Pagination className="mt-6">
+            <nav
+              className="mt-6 flex items-center justify-center gap-2"
+              aria-label="pagination"
+            >
               <PaginationContent>
                 <PaginationItem>
                   <PaginationPrevious
@@ -205,7 +218,56 @@ export function AlbumSearch() {
                   />
                 </PaginationItem>
               </PaginationContent>
-            </Pagination>
+
+              <Separator orientation="vertical" className="h-6" />
+
+              <div className="flex items-center gap-1.5">
+                <Rows3 className="h-4 w-4 text-muted-foreground" />
+                <Select
+                  value={String(pageSize)}
+                  onValueChange={(val) => {
+                    const newSize = Number(val);
+                    setPageSize(newSize);
+                    setPage(1);
+                  }}
+                >
+                  <SelectTrigger className="h-8 w-[70px]">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {PAGE_SIZE_OPTIONS.map((size) => (
+                      <SelectItem key={size} value={String(size)}>
+                        {size}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <Separator orientation="vertical" className="h-6" />
+
+              <div className="flex items-center gap-1.5">
+                <ArrowRightToLine className="h-4 w-4 text-muted-foreground" />
+                <Input
+                  type="number"
+                  min={1}
+                  max={totalPages}
+                  value={jumpInput}
+                  onChange={(e) => setJumpInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      const p = Number(jumpInput);
+                      if (p >= 1 && p <= totalPages) {
+                        setPage(p);
+                      }
+                      setJumpInput("");
+                    }
+                  }}
+                  className="h-8 w-16 text-center"
+                  placeholder={`${page}`}
+                />
+              </div>
+            </nav>
           )}
         </>
       )}
