@@ -1,13 +1,16 @@
 import { graphql } from "relay-runtime";
 import { useLazyLoadQuery, usePaginationFragment } from "react-relay";
 import type { AlbumBrowseQuery as AlbumBrowseQueryType } from "./__generated__/AlbumBrowseQuery.graphql";
-import type { AlbumBrowseFragment$key } from "./__generated__/AlbumBrowseFragment.graphql";
+import type { AlbumBrowseFragment$data } from "./__generated__/AlbumBrowseFragment.graphql";
 import type { AlbumImagesRefetchQuery } from "./__generated__/AlbumImagesRefetchQuery.graphql";
+import type { AlbumBrowseFragment$key } from "./__generated__/AlbumBrowseFragment.graphql";
 import { generateDocPath } from "@/utils";
 import AlbumImage from "./AlbumImage";
 import { useEffect } from "react";
 import { useWindowVirtualizer } from "@tanstack/react-virtual";
-import { useLocalStorageState, useResponsive } from "ahooks";
+import { useLocalStorageState } from "ahooks";
+import { useSsrSafeResponsive } from "@/hooks/useSsrSafeResponsive";
+import { useClientOnly } from "@/hooks/useClientOnly";
 import { parentClz, wrapperClz, HEADER_HEIGHT } from "@/constants";
 import type { LayoutConfig } from "@/components/LayoutToggle";
 import { Button } from "@/components/ui/button";
@@ -68,45 +71,38 @@ type Props = {
   id: string;
 };
 
-function AlbumBrowse(props: Props) {
-  const responsive = useResponsive();
-
-  // Check if screen is small
-  const isSmallScreen = !responsive.lg;
-  const availableHeight = window.innerHeight - HEADER_HEIGHT;
-
-  const [layoutConfig, setLayoutConfig] = useLocalStorageState<LayoutConfig>(
-    "layoutConfig",
-    {
-      defaultValue: {
-        layoutMode: "vertical",
-        directionMode: "ltr",
-      },
-      listenStorageChange: true,
-    },
-  );
-  const isHorizontal = layoutConfig.layoutMode === "horizontal";
-
-  // Query data
-  const queryData = useLazyLoadQuery<AlbumBrowseQueryType>(AlbumBrowseQuery, {
-    albumId: props.id,
-  });
-
-  const {
-    data,
-    hasNext,
-    hasPrevious,
-    loadNext,
-    loadPrevious,
-    isLoadingNext,
-    isLoadingPrevious,
-  } = usePaginationFragment<AlbumImagesRefetchQuery, AlbumBrowseFragment$key>(
-    AlbumBrowseFragment,
-    queryData.node,
-  );
-
-  const imageEdges = data!.images.edges;
+function AlbumBrowseVirtualized({
+  data,
+  hasNext,
+  hasPrevious,
+  loadNext,
+  loadPrevious,
+  isLoadingNext,
+  isLoadingPrevious,
+  isSmallScreen,
+  layoutConfig,
+  setLayoutConfig,
+  availableHeight,
+  albumId,
+}: {
+  data: AlbumBrowseFragment$data;
+  hasNext: boolean;
+  hasPrevious: boolean;
+  loadNext: (count: number) => void;
+  loadPrevious: (count: number) => void;
+  isLoadingNext: boolean;
+  isLoadingPrevious: boolean;
+  isSmallScreen: boolean;
+  layoutConfig: LayoutConfig;
+  setLayoutConfig: (
+    val: LayoutConfig | ((prev: LayoutConfig | undefined) => LayoutConfig),
+  ) => void;
+  availableHeight: number;
+  albumId: string;
+}) {
+  const imageEdges = data.images.edges;
   const totalCount = data?.count ?? 0;
+  const isHorizontal = layoutConfig.layoutMode === "horizontal";
 
   const virtualizer = useWindowVirtualizer({
     count: totalCount,
@@ -122,7 +118,6 @@ function AlbumBrowse(props: Props) {
 
   const virtualItems = virtualizer.getVirtualItems();
 
-  // Scroll progress restoration
   const {
     savedProgress,
     isLoadingProgress,
@@ -130,12 +125,11 @@ function AlbumBrowse(props: Props) {
     setHasRestoredScroll,
     isRestoringRef,
   } = useScrollProgress(
-    props.id,
+    albumId,
     virtualizer,
     data?.images.pageInfo.startCursor,
   );
 
-  // Load data until we reach the saved position
   useEffect(() => {
     if (
       isLoadingProgress ||
@@ -162,7 +156,6 @@ function AlbumBrowse(props: Props) {
     isRestoringRef,
   ]);
 
-  // Restore scroll position after data is loaded
   useEffect(() => {
     if (
       !isLoadingProgress &&
@@ -185,16 +178,14 @@ function AlbumBrowse(props: Props) {
     setHasRestoredScroll,
   ]);
 
-  // Scroll to top when album id changes (only if no saved progress)
   useEffect(() => {
     if (isLoadingProgress) return;
     if (!savedProgress || savedProgress.index === 0) {
       virtualizer.scrollToIndex(0, { behavior: "smooth" });
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
-  }, [props.id, savedProgress, isLoadingProgress, virtualizer]);
+  }, [albumId, savedProgress, isLoadingProgress, virtualizer]);
 
-  // Bidirectional loading
   useBidirectionalLoad(
     virtualItems,
     imageEdges.length,
@@ -207,35 +198,21 @@ function AlbumBrowse(props: Props) {
     isRestoringRef.current,
   );
 
-  // Scroll buttons visibility
-  const { showUp, showDown } = useScrollButtons(
-    availableHeight,
-    totalCount,
-  );
+  const { showUp, showDown } = useScrollButtons(availableHeight, totalCount);
 
-  // Scroll to top function
   function scrollToTop() {
     virtualizer.scrollToIndex(0, { behavior: "smooth" });
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  // Scroll to bottom function
   function scrollToBottom() {
     virtualizer.scrollToIndex(totalCount - 1, { behavior: "smooth" });
   }
 
-  if (!data) {
-    return (
-      <div className="flex items-center justify-center h-64 text-muted-foreground">
-        <p>No album data available</p>
-      </div>
-    );
-  }
   const docPath = generateDocPath({ url: data.url })!;
 
   return (
     <>
-      {/* Header for large screen - rendered via Portal to HeaderContext */}
       <AlbumHeader
         count={data.count}
         title={data.title}
@@ -255,7 +232,6 @@ function AlbumBrowse(props: Props) {
           minHeight: `calc(100vh - ${HEADER_HEIGHT}px)`,
         }}
       >
-        {/* Show title on small screen at the top of content */}
         {isSmallScreen && (
           <AlbumHeaderContent
             title={data.title}
@@ -338,7 +314,6 @@ function AlbumBrowse(props: Props) {
         </div>
       </main>
 
-      {/* Floating action buttons - positioned above and below Activity button */}
       <Button
         size="icon"
         onClick={scrollToTop}
@@ -380,6 +355,106 @@ function AlbumBrowse(props: Props) {
         <AlbumEditSidebarTrigger />
       </AlbumEditSidebar>
     </>
+  );
+}
+
+function AlbumBrowse(props: Props) {
+  const isClient = useClientOnly();
+  const responsive = useSsrSafeResponsive();
+
+  const isSmallScreen = !responsive.lg;
+  const availableHeight =
+    (typeof window !== "undefined" ? window.innerHeight : 800) - HEADER_HEIGHT;
+
+  const [layoutConfig, setLayoutConfig] = useLocalStorageState<LayoutConfig>(
+    "layoutConfig",
+    {
+      defaultValue: {
+        layoutMode: "vertical",
+        directionMode: "ltr",
+      },
+      listenStorageChange: true,
+    },
+  );
+
+  const queryData = useLazyLoadQuery<AlbumBrowseQueryType>(AlbumBrowseQuery, {
+    albumId: props.id,
+  });
+
+  const {
+    data,
+    hasNext,
+    hasPrevious,
+    loadNext,
+    loadPrevious,
+    isLoadingNext,
+    isLoadingPrevious,
+  } = usePaginationFragment<AlbumImagesRefetchQuery, AlbumBrowseFragment$key>(
+    AlbumBrowseFragment,
+    queryData.node,
+  );
+
+  if (!data) {
+    return (
+      <div className="flex items-center justify-center h-64 text-muted-foreground">
+        <p>No album data available</p>
+      </div>
+    );
+  }
+
+  // SSR: render simple list without virtualizer (requires window)
+  if (!isClient) {
+    const docPath = generateDocPath({ url: data.url })!;
+    return (
+      <main
+        className={cn(parentClz, "relative", "overflow-visible")}
+        style={{ minHeight: `calc(100vh - ${HEADER_HEIGHT}px)` }}
+      >
+        {isSmallScreen && (
+          <AlbumHeaderContent
+            title={data.title}
+            pageTitle={data.pageTitle}
+            pageDate={data.pageDate}
+            count={data.count}
+          />
+        )}
+        <div className={wrapperClz}>
+          {data.images.edges.map((edge) =>
+            edge?.node ? (
+              <div
+                key={edge.node.id}
+                className="flex items-center justify-center py-2 md:py-4"
+              >
+                <AlbumImage
+                  emptyHeight={availableHeight}
+                  image={edge.node}
+                  docPath={docPath}
+                />
+              </div>
+            ) : null,
+          )}
+        </div>
+      </main>
+    );
+  }
+
+  return (
+    <AlbumBrowseVirtualized
+      data={data}
+      hasNext={hasNext}
+      hasPrevious={hasPrevious}
+      loadNext={loadNext}
+      loadPrevious={loadPrevious}
+      isLoadingNext={isLoadingNext}
+      isLoadingPrevious={isLoadingPrevious}
+      isSmallScreen={isSmallScreen}
+      layoutConfig={
+        layoutConfig ?? { layoutMode: "vertical", directionMode: "ltr" }
+      }
+      setLayoutConfig={setLayoutConfig}
+      availableHeight={availableHeight}
+      albumId={props.id}
+    />
   );
 }
 

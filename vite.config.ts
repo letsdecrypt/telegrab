@@ -19,6 +19,11 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
+      // ESM wrappers for CJS packages. These use createRequire() to load
+      // the CJS modules natively via Node, then re-export as ESM named + default.
+      // This avoids Vite 8's ESM-only module runner choking on CJS require().
+      "relay-runtime": path.resolve(__dirname, "src/relay/relay-runtime-ssr.ts"),
+      "react-relay": path.resolve(__dirname, "src/relay/react-relay-ssr.ts"),
     },
   },
   server: {
@@ -31,5 +36,8 @@ export default defineConfig({
       },
       "/resource": "https://telegrab.o0x0o.cn",
     },
+  },
+  ssr: {
+    external: ["graphql", "graphql-ws", "graphql-tag"],
   },
 });

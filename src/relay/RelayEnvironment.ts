@@ -7,39 +7,33 @@ import {
   Store,
   type SubscribeFunction,
 } from "relay-runtime";
-import { createClient } from "graphql-ws";
+import { createClient, type Client } from "graphql-ws";
+
+let wsClient: Client | null = null;
+
+function getWsClient() {
+  if (!wsClient) {
+    wsClient = createClient({
+      url: generateWsUrl("/graphql/ws"),
+      keepAlive: 10_000,
+      retryAttempts: Infinity,
+      retryWait: (retries) =>
+        new Promise((resolve) =>
+          setTimeout(resolve, Math.min(1000 * 2 ** retries, 30_000)),
+        ),
+      shouldRetry: () => true,
+    });
+  }
+  return wsClient;
+}
 
 function generateWsUrl(suffix: string) {
   const host = location.host;
   const protocol = location.protocol;
-  let wsUrl = "";
-  if (protocol === "https:") {
-    wsUrl += `wss://${host}`;
-  } else {
-    wsUrl += `ws://${host}`;
-  }
-  wsUrl += suffix;
-
-  return wsUrl;
+  return protocol === "https:"
+    ? `wss://${host}${suffix}`
+    : `ws://${host}${suffix}`;
 }
-
-const wsClient = createClient({
-  url: generateWsUrl("/graphql/ws"),
-  keepAlive: 10_000,
-  // Never give up reconnecting. When the socket dies (mobile browser suspend,
-  // desktop tab throttling, network flap), graphql-ws will retry with
-  // exponential backoff and — critically — re-subscribe ALL active Relay
-  // subscriptions on the new socket, piping data through the original sinks.
-  retryAttempts: Infinity,
-  retryWait: (retries) =>
-    new Promise((resolve) =>
-      setTimeout(resolve, Math.min(1000 * 2 ** retries, 30_000)),
-    ),
-  // Retry on every close event / error, not just abnormal closures.
-  // Default only retries on CloseEvent; we also want to retry on network
-  // errors that don't produce a CloseEvent (e.g. DNS failure on wake).
-  shouldRetry: () => true,
-});
 
 const HTTP_ENDPOINT = "/graphql";
 
@@ -50,10 +44,9 @@ const fetchFn: FetchFunction = async (request, variables) => {
       Accept:
         "application/graphql-response+json; charset=utf-8, application/json; charset=utf-8",
       "Content-Type": "application/json",
-      // <-- Additional headers like 'Authorization' would go here
     },
     body: JSON.stringify({
-      query: request.text, // <-- The GraphQL document composed by Relay
+      query: request.text,
       variables,
     }),
   });
@@ -67,7 +60,7 @@ const fetchFn: FetchFunction = async (request, variables) => {
 
 const subscribeFn: SubscribeFunction = (operation, variables) => {
   return Observable.create<never>((sink) => {
-    return wsClient.subscribe(
+    return getWsClient().subscribe(
       {
         operationName: operation.name,
         query: operation.text!,
@@ -78,10 +71,10 @@ const subscribeFn: SubscribeFunction = (operation, variables) => {
   });
 };
 
-function createRelayEnvironment() {
+export function createRelayEnvironment(store?: Store) {
   return new Environment({
     network: Network.create(fetchFn, subscribeFn),
-    store: new Store(new RecordSource()),
+    store: store ?? new Store(new RecordSource()),
   });
 }
 

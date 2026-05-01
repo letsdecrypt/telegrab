@@ -1,9 +1,6 @@
 import { useEffect, useState } from "react";
 
-export function useScrollButtons(
-  availableHeight: number,
-  totalCount: number,
-) {
+export function useScrollButtons(availableHeight: number, totalCount: number) {
   const [isUpVisible, setIsUpVisible] = useState(false);
   const [isDownVisible, setIsDownVisible] = useState(true);
 
@@ -18,6 +15,7 @@ export function useScrollButtons(
       setIsDownVisible(!atBottom);
     };
 
+    toggleVisibility();
     window.addEventListener("scroll", toggleVisibility, {
       passive: true,
     });

@@ -1,5 +1,7 @@
+import { Suspense } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import AlbumBrowse from "../../components/AlbumBrowse";
+import { AlbumSkeleton } from "../../components/SkeletonFallbacks";
 
 export const Route = createFileRoute("/album/$id")({
   component: RouteComponent,
@@ -8,5 +10,9 @@ export const Route = createFileRoute("/album/$id")({
 function RouteComponent() {
   const { id } = Route.useParams();
 
-  return <AlbumBrowse id={id} />;
+  return (
+    <Suspense fallback={<AlbumSkeleton />}>
+      <AlbumBrowse id={id} />
+    </Suspense>
+  );
 }
