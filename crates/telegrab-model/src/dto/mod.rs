@@ -1,5 +1,6 @@
 pub mod cbz;
 pub mod doc;
+pub mod opds;
 pub mod pagination;
 pub mod pic;
 

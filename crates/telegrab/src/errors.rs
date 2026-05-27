@@ -35,6 +35,8 @@ pub enum Error {
     InvalidStatusCode(#[from] axum::http::status::InvalidStatusCode),
     #[error(transparent)]
     Axum(#[from] axum::Error),
+    #[error("{0}")]
+    QuickXml(String),
 
     // Listener Error
     #[error("Listener Error {0}")]
@@ -76,6 +78,12 @@ impl Error {
 impl From<serde_json::Error> for Error {
     fn from(val: serde_json::Error) -> Self {
         Self::JSON(val).bt()
+    }
+}
+
+impl From<quick_xml::Error> for Error {
+    fn from(val: quick_xml::Error) -> Self {
+        Self::QuickXml(val.to_string())
     }
 }
 

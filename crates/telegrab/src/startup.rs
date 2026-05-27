@@ -1,7 +1,7 @@
 use crate::{
     Result,
     configuration::Settings,
-    controller::{assets, cbz, doc, gallery, health_check, pic, task},
+    controller::{assets, cbz, doc, gallery, health_check, opds, pic, task},
     errors::Error::ListenerError,
     listener,
     middleware::{TeleGrabRequestId, request_id_middleware},
@@ -21,6 +21,7 @@ pub fn app(state: AppState) -> Router {
         .nest("/api/pic", pic::routers())
         .nest("/api/cbz", cbz::routers())
         .nest("/api/task", task::routers())
+        .nest("/opds", opds::routers())
         .with_state(state)
 }
 

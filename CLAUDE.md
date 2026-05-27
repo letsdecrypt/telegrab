@@ -32,7 +32,7 @@ telegrab-model ─── data types (entities, DTOs)
 - **Graceful shutdown** (`telegrab-core/graceful.rs`) uses a `TaskGuard` RAII guard. While any guard is alive, shutdown is blocked. Workers hold a guard during task processing.
 - **GraphQL layer** uses async-graphql with DataLoaders (LRU-cached, 1000 items) for album/image/tag batch loading. Schema is built in `root_schema.rs` and data is injected via `Schema::data()`.
 - **Controller modules** (`controller/*.rs`) define axum `Router`s per resource: `doc`, `pic`, `cbz`, `task`, plus `/graphql` and `/resource/*` for static CBZ download.
-- **`telegrab-bd`** provides repository functions (plain async functions taking `&PgPool`) for doc/pic/cbz/tag CRUD. No trait abstraction — just free functions grouped by entity.
+- **`telegrab-db`** provides repository functions (plain async functions taking `&PgPool`) for doc/pic/cbz/tag CRUD. No trait abstraction — just free functions grouped by entity.
 - **`telegrabber`** shares `telegrab-core` for HTTP + archiver logic but has no database dependency. It parses args → fetches telegra.ph page → downloads images → creates CBZ.
 
 ## Configuration
