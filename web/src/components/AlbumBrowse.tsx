@@ -56,6 +56,39 @@ const AlbumBrowseFragment = graphql`
     title
     url
     count
+    series
+    number
+    issueCount
+    volume
+    summary
+    notes
+    year
+    month
+    day
+    writer
+    penciller
+    inker
+    colorist
+    letterer
+    coverArtist
+    editor
+    publisher
+    imprint
+    genre
+    metadataTags
+    web
+    language
+    format
+    blackAndWhite
+    characters
+    teams
+    locations
+    scanInformation
+    storyArc
+    seriesGroup
+    ageRating
+    communityRating
+    criticalRating
     tags {
       id
       name
@@ -686,6 +719,42 @@ function AlbumBrowseVirtualized({
           url: data.url,
           count: data.count,
           tags: data.tags.map((t) => ({ id: t.id, name: t.name })),
+          metadata: {
+            title: data.title ?? null,
+            series: data.series ?? null,
+            number: data.number ?? null,
+            issueCount: data.issueCount ?? null,
+            volume: data.volume ?? null,
+            summary: data.summary ?? null,
+            notes: data.notes ?? null,
+            year: data.year ?? null,
+            month: data.month ?? null,
+            day: data.day ?? null,
+            writer: data.writer ?? null,
+            penciller: data.penciller ?? null,
+            inker: data.inker ?? null,
+            colorist: data.colorist ?? null,
+            letterer: data.letterer ?? null,
+            coverArtist: data.coverArtist ?? null,
+            editor: data.editor ?? null,
+            publisher: data.publisher ?? null,
+            imprint: data.imprint ?? null,
+            genre: data.genre ?? null,
+            metadataTags: data.metadataTags ?? null,
+            web: data.web ?? null,
+            language: data.language ?? null,
+            format: data.format ?? null,
+            blackAndWhite: data.blackAndWhite ?? null,
+            characters: data.characters ?? null,
+            teams: data.teams ?? null,
+            locations: data.locations ?? null,
+            scanInformation: data.scanInformation ?? null,
+            storyArc: data.storyArc ?? null,
+            seriesGroup: data.seriesGroup ?? null,
+            ageRating: data.ageRating ?? null,
+            communityRating: data.communityRating ?? null,
+            criticalRating: data.criticalRating ?? null,
+          },
         }}
       >
         <AlbumEditSidebarTrigger />

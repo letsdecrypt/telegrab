@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<cbd6ee482db9605c56ca46229f480e23>>
+ * @generated SignedSource<<1791e03af240da45267285999c72552b>>
  * @lightSyntaxTransform
  */
 
@@ -10,7 +10,18 @@
 import { ReaderFragment } from 'relay-runtime';
 import { FragmentRefs } from "relay-runtime";
 export type AlbumBrowseFragment$data = {
+  readonly ageRating: string | null | undefined;
+  readonly blackAndWhite: boolean | null | undefined;
+  readonly characters: string | null | undefined;
+  readonly colorist: string | null | undefined;
+  readonly communityRating: string | null | undefined;
   readonly count: number;
+  readonly coverArtist: string | null | undefined;
+  readonly criticalRating: string | null | undefined;
+  readonly day: number | null | undefined;
+  readonly editor: string | null | undefined;
+  readonly format: string | null | undefined;
+  readonly genre: string | null | undefined;
   readonly id: string;
   readonly images: {
     readonly edges: ReadonlyArray<{
@@ -26,14 +37,36 @@ export type AlbumBrowseFragment$data = {
       readonly startCursor: string | null | undefined;
     };
   };
+  readonly imprint: string | null | undefined;
+  readonly inker: string | null | undefined;
+  readonly issueCount: string | null | undefined;
+  readonly language: string | null | undefined;
+  readonly letterer: string | null | undefined;
+  readonly locations: string | null | undefined;
+  readonly metadataTags: string | null | undefined;
+  readonly month: number | null | undefined;
+  readonly notes: string | null | undefined;
+  readonly number: string | null | undefined;
   readonly pageDate: any | null | undefined;
   readonly pageTitle: string | null | undefined;
+  readonly penciller: string | null | undefined;
+  readonly publisher: string | null | undefined;
+  readonly scanInformation: string | null | undefined;
+  readonly series: string | null | undefined;
+  readonly seriesGroup: string | null | undefined;
+  readonly storyArc: string | null | undefined;
+  readonly summary: string | null | undefined;
   readonly tags: ReadonlyArray<{
     readonly id: string;
     readonly name: string;
   }>;
+  readonly teams: string | null | undefined;
   readonly title: string | null | undefined;
   readonly url: string;
+  readonly volume: string | null | undefined;
+  readonly web: string | null | undefined;
+  readonly writer: string | null | undefined;
+  readonly year: number | null | undefined;
   readonly " $fragmentType": "AlbumBrowseFragment";
 };
 export type AlbumBrowseFragment$key = {
@@ -144,6 +177,237 @@ return {
       "args": null,
       "kind": "ScalarField",
       "name": "count",
+      "storageKey": null
+    },
+    {
+      "alias": null,
+      "args": null,
+      "kind": "ScalarField",
+      "name": "series",
+      "storageKey": null
+    },
+    {
+      "alias": null,
+      "args": null,
+      "kind": "ScalarField",
+      "name": "number",
+      "storageKey": null
+    },
+    {
+      "alias": null,
+      "args": null,
+      "kind": "ScalarField",
+      "name": "issueCount",
+      "storageKey": null
+    },
+    {
+      "alias": null,
+      "args": null,
+      "kind": "ScalarField",
+      "name": "volume",
+      "storageKey": null
+    },
+    {
+      "alias": null,
+      "args": null,
+      "kind": "ScalarField",
+      "name": "summary",
+      "storageKey": null
+    },
+    {
+      "alias": null,
+      "args": null,
+      "kind": "ScalarField",
+      "name": "notes",
+      "storageKey": null
+    },
+    {
+      "alias": null,
+      "args": null,
+      "kind": "ScalarField",
+      "name": "year",
+      "storageKey": null
+    },
+    {
+      "alias": null,
+      "args": null,
+      "kind": "ScalarField",
+      "name": "month",
+      "storageKey": null
+    },
+    {
+      "alias": null,
+      "args": null,
+      "kind": "ScalarField",
+      "name": "day",
+      "storageKey": null
+    },
+    {
+      "alias": null,
+      "args": null,
+      "kind": "ScalarField",
+      "name": "writer",
+      "storageKey": null
+    },
+    {
+      "alias": null,
+      "args": null,
+      "kind": "ScalarField",
+      "name": "penciller",
+      "storageKey": null
+    },
+    {
+      "alias": null,
+      "args": null,
+      "kind": "ScalarField",
+      "name": "inker",
+      "storageKey": null
+    },
+    {
+      "alias": null,
+      "args": null,
+      "kind": "ScalarField",
+      "name": "colorist",
+      "storageKey": null
+    },
+    {
+      "alias": null,
+      "args": null,
+      "kind": "ScalarField",
+      "name": "letterer",
+      "storageKey": null
+    },
+    {
+      "alias": null,
+      "args": null,
+      "kind": "ScalarField",
+      "name": "coverArtist",
+      "storageKey": null
+    },
+    {
+      "alias": null,
+      "args": null,
+      "kind": "ScalarField",
+      "name": "editor",
+      "storageKey": null
+    },
+    {
+      "alias": null,
+      "args": null,
+      "kind": "ScalarField",
+      "name": "publisher",
+      "storageKey": null
+    },
+    {
+      "alias": null,
+      "args": null,
+      "kind": "ScalarField",
+      "name": "imprint",
+      "storageKey": null
+    },
+    {
+      "alias": null,
+      "args": null,
+      "kind": "ScalarField",
+      "name": "genre",
+      "storageKey": null
+    },
+    {
+      "alias": null,
+      "args": null,
+      "kind": "ScalarField",
+      "name": "metadataTags",
+      "storageKey": null
+    },
+    {
+      "alias": null,
+      "args": null,
+      "kind": "ScalarField",
+      "name": "web",
+      "storageKey": null
+    },
+    {
+      "alias": null,
+      "args": null,
+      "kind": "ScalarField",
+      "name": "language",
+      "storageKey": null
+    },
+    {
+      "alias": null,
+      "args": null,
+      "kind": "ScalarField",
+      "name": "format",
+      "storageKey": null
+    },
+    {
+      "alias": null,
+      "args": null,
+      "kind": "ScalarField",
+      "name": "blackAndWhite",
+      "storageKey": null
+    },
+    {
+      "alias": null,
+      "args": null,
+      "kind": "ScalarField",
+      "name": "characters",
+      "storageKey": null
+    },
+    {
+      "alias": null,
+      "args": null,
+      "kind": "ScalarField",
+      "name": "teams",
+      "storageKey": null
+    },
+    {
+      "alias": null,
+      "args": null,
+      "kind": "ScalarField",
+      "name": "locations",
+      "storageKey": null
+    },
+    {
+      "alias": null,
+      "args": null,
+      "kind": "ScalarField",
+      "name": "scanInformation",
+      "storageKey": null
+    },
+    {
+      "alias": null,
+      "args": null,
+      "kind": "ScalarField",
+      "name": "storyArc",
+      "storageKey": null
+    },
+    {
+      "alias": null,
+      "args": null,
+      "kind": "ScalarField",
+      "name": "seriesGroup",
+      "storageKey": null
+    },
+    {
+      "alias": null,
+      "args": null,
+      "kind": "ScalarField",
+      "name": "ageRating",
+      "storageKey": null
+    },
+    {
+      "alias": null,
+      "args": null,
+      "kind": "ScalarField",
+      "name": "communityRating",
+      "storageKey": null
+    },
+    {
+      "alias": null,
+      "args": null,
+      "kind": "ScalarField",
+      "name": "criticalRating",
       "storageKey": null
     },
     {
@@ -264,6 +528,6 @@ return {
 };
 })();
 
-(node as any).hash = "15f301b7e49d3e628c6607c617837912";
+(node as any).hash = "2644e900ddafa97301dbde908a6d3f0b";
 
 export default node;

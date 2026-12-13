@@ -123,6 +123,138 @@ type Album implements Node {
 	"""
 	url: String!
 	"""
+	Series name
+	"""
+	series: String
+	"""
+	Issue number
+	"""
+	number: String
+	"""
+	Issue count (ComicInfo `Count` value)
+	"""
+	issueCount: String
+	"""
+	Volume number
+	"""
+	volume: String
+	"""
+	Summary description
+	"""
+	summary: String
+	"""
+	Notes
+	"""
+	notes: String
+	"""
+	Publication year
+	"""
+	year: Int
+	"""
+	Publication month
+	"""
+	month: Int
+	"""
+	Publication day
+	"""
+	day: Int
+	"""
+	Writer credit
+	"""
+	writer: String
+	"""
+	Penciller credit
+	"""
+	penciller: String
+	"""
+	Inker credit
+	"""
+	inker: String
+	"""
+	Colorist credit
+	"""
+	colorist: String
+	"""
+	Letterer credit
+	"""
+	letterer: String
+	"""
+	Cover artist credit
+	"""
+	coverArtist: String
+	"""
+	Editor credit
+	"""
+	editor: String
+	"""
+	Publisher name
+	"""
+	publisher: String
+	"""
+	Imprint name
+	"""
+	imprint: String
+	"""
+	Genre classification
+	"""
+	genre: String
+	"""
+	ComicInfo tags string (distinct from the relational `tags`)
+	"""
+	metadataTags: String
+	"""
+	Web URL
+	"""
+	web: String
+	"""
+	Language code
+	"""
+	language: String
+	"""
+	Format (e.g., Comic, Manga)
+	"""
+	format: String
+	"""
+	Whether the album is black and white
+	"""
+	blackAndWhite: Boolean
+	"""
+	Characters featured
+	"""
+	characters: String
+	"""
+	Teams featured
+	"""
+	teams: String
+	"""
+	Locations featured
+	"""
+	locations: String
+	"""
+	Scan information
+	"""
+	scanInformation: String
+	"""
+	Story arc name
+	"""
+	storyArc: String
+	"""
+	Series group name
+	"""
+	seriesGroup: String
+	"""
+	Age rating
+	"""
+	ageRating: String
+	"""
+	Community rating
+	"""
+	communityRating: String
+	"""
+	Critical rating
+	"""
+	criticalRating: String
+	"""
 	Tags associated with this album
 	"""
 	tags: [Tag!]!

@@ -31,6 +31,9 @@ pub type ArcStoragePaths = Arc<StoragePaths>;
     name = "Node",
     field(name = "id", ty = "String", desc = "The id of the object")
 )]
+// Album grew with the ComicInfo metadata fields; the enum is transient
+// per-request and boxing inside the Interface derive is not supported.
+#[allow(clippy::large_enum_variant)]
 pub enum RelayNode {
     Album(Album),
     Image(Image),

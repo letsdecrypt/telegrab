@@ -21,6 +21,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import TagSelector from "./TagSelector";
+import { MetadataEditor, type AlbumMetadata } from "./MetadataEditor";
 
 type Tag = {
   id: string;
@@ -35,6 +36,7 @@ type AlbumData = {
   url: string;
   count: number;
   tags: Tag[];
+  metadata: AlbumMetadata;
 };
 
 type SidebarContextType = {
@@ -191,6 +193,17 @@ function AlbumEditSidebar({ album, children }: Props) {
                     isOpen={isEditingTags}
                   />
                 </Suspense>
+              </section>
+
+              <Separator />
+
+              {/* ComicInfo metadata editor */}
+              <section className="space-y-4">
+                <h3 className="text-sm font-medium flex items-center gap-2">
+                  <Settings className="h-4 w-4" />
+                  Metadata (ComicInfo)
+                </h3>
+                <MetadataEditor albumId={album.id} album={album.metadata} />
               </section>
             </div>
           </ScrollArea>

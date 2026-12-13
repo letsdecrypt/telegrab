@@ -102,6 +102,73 @@ pub struct Album {
     pub count: usize,
     /// URL to the album source or cover
     pub url: String,
+    // ---- ComicInfo metadata (additive read-side companions of UpdateAlbumInput) ----
+    /// Series name
+    pub series: Option<String>,
+    /// Issue number
+    pub number: Option<String>,
+    /// Issue count (ComicInfo `Count` value)
+    pub issue_count: Option<String>,
+    /// Volume number
+    pub volume: Option<String>,
+    /// Summary description
+    pub summary: Option<String>,
+    /// Notes
+    pub notes: Option<String>,
+    /// Publication year
+    pub year: Option<i32>,
+    /// Publication month
+    pub month: Option<i32>,
+    /// Publication day
+    pub day: Option<i32>,
+    /// Writer credit
+    pub writer: Option<String>,
+    /// Penciller credit
+    pub penciller: Option<String>,
+    /// Inker credit
+    pub inker: Option<String>,
+    /// Colorist credit
+    pub colorist: Option<String>,
+    /// Letterer credit
+    pub letterer: Option<String>,
+    /// Cover artist credit
+    pub cover_artist: Option<String>,
+    /// Editor credit
+    pub editor: Option<String>,
+    /// Publisher name
+    pub publisher: Option<String>,
+    /// Imprint name
+    pub imprint: Option<String>,
+    /// Genre classification
+    pub genre: Option<String>,
+    /// ComicInfo tags string (distinct from the relational `tags`)
+    pub metadata_tags: Option<String>,
+    /// Web URL
+    pub web: Option<String>,
+    /// Language code
+    pub language: Option<String>,
+    /// Format (e.g., Comic, Manga)
+    pub format: Option<String>,
+    /// Whether the album is black and white
+    pub black_and_white: Option<bool>,
+    /// Characters featured
+    pub characters: Option<String>,
+    /// Teams featured
+    pub teams: Option<String>,
+    /// Locations featured
+    pub locations: Option<String>,
+    /// Scan information
+    pub scan_information: Option<String>,
+    /// Story arc name
+    pub story_arc: Option<String>,
+    /// Series group name
+    pub series_group: Option<String>,
+    /// Age rating
+    pub age_rating: Option<String>,
+    /// Community rating
+    pub community_rating: Option<String>,
+    /// Critical rating
+    pub critical_rating: Option<String>,
 }
 
 impl From<Doc> for Album {
@@ -115,6 +182,39 @@ impl From<Doc> for Album {
             status: value.status,
             count: value.page_count.map(|s| s as usize).unwrap_or(0),
             url: value.url,
+            series: value.series,
+            number: value.number,
+            issue_count: value.count,
+            volume: value.volume,
+            summary: value.summary,
+            notes: value.notes,
+            year: value.year,
+            month: value.month,
+            day: value.day,
+            writer: value.writer,
+            penciller: value.penciller,
+            inker: value.inker,
+            colorist: value.colorist,
+            letterer: value.letterer,
+            cover_artist: value.cover_artist,
+            editor: value.editor,
+            publisher: value.publisher,
+            imprint: value.imprint,
+            genre: value.genre,
+            metadata_tags: value.tags,
+            web: value.web,
+            language: value.language,
+            format: value.format,
+            black_and_white: value.black_and_white,
+            characters: value.characters,
+            teams: value.teams,
+            locations: value.locations,
+            scan_information: value.scan_information,
+            story_arc: value.story_arc,
+            series_group: value.series_group,
+            age_rating: value.age_rating,
+            community_rating: value.community_rating,
+            critical_rating: value.critical_rating,
         }
     }
 }
