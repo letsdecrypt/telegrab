@@ -1,16 +1,6 @@
-import { Suspense } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import Gallery from "../components/Gallery";
-import { GallerySkeleton } from "../components/SkeletonFallbacks";
+import GalleryPage from "@/components/Gallery";
 
 export const Route = createFileRoute("/")({
-  component: RouteComponent,
+  component: GalleryPage,
 });
-
-function RouteComponent() {
-  return (
-    <Suspense fallback={<GallerySkeleton />}>
-      <Gallery />
-    </Suspense>
-  );
-}

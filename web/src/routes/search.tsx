@@ -1,16 +1,6 @@
-import { Suspense } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { AlbumSearch } from "../components/AlbumSearch";
-import { SearchSkeleton } from "../components/SkeletonFallbacks";
+import SearchPage from "@/components/AlbumSearch";
 
 export const Route = createFileRoute("/search")({
-  component: RouteComponent,
+  component: SearchPage,
 });
-
-function RouteComponent() {
-  return (
-    <Suspense fallback={<SearchSkeleton />}>
-      <AlbumSearch />
-    </Suspense>
-  );
-}

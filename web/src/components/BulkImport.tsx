@@ -32,7 +32,7 @@ const AddAlbumsMutation = graphql`
   }
 `;
 
-export default function BulkImport() {
+export default function ImportPage() {
   const [text, setText] = useState("");
   const [enqueue, setEnqueue] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);

@@ -1,6 +1,7 @@
 import { graphql, useLazyLoadQuery, useMutation } from "react-relay";
 import { toast } from "sonner";
-import { useState } from "react";
+import { useState, Suspense } from "react";
+import { TagsManagementSkeleton } from "./SkeletonFallbacks";
 import { useRouter } from "@tanstack/react-router";
 import { Plus, Pencil, Trash2, Tag as TagIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -372,4 +373,13 @@ function TagsManagement() {
   );
 }
 
-export default TagsManagement;
+/** Route entry for `/tags`: tag management with suspense skeleton */
+export function TagsPage() {
+  return (
+    <Suspense fallback={<TagsManagementSkeleton />}>
+      <TagsManagement />
+    </Suspense>
+  );
+}
+
+export default TagsPage;

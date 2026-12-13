@@ -8,7 +8,7 @@ import { generateDocPath, generatePicUrl } from "@/utils";
 import AlbumImage from "./AlbumImage";
 import { AlbumImageFragment } from "@/graphql/fragments";
 import type { AlbumImageFragment$key } from "./__generated__/AlbumImageFragment.graphql";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, Suspense, type ReactNode } from "react";
 import { useFragment } from "react-relay";
 import {
   useVirtualizer,
@@ -18,6 +18,8 @@ import {
 } from "@tanstack/react-virtual";
 import { useLocalStorageState, useResponsive } from "ahooks";
 import { parentClz, wrapperClz, HEADER_HEIGHT } from "@/constants";
+import { Route } from "../routes/album/$id";
+import { AlbumSkeleton } from "./SkeletonFallbacks";
 import type { LayoutConfig } from "@/components/LayoutToggle";
 import { Button } from "@/components/ui/button";
 import { ArrowUpToLine, ArrowDownToLine } from "lucide-react";
@@ -733,4 +735,14 @@ function AlbumBrowse(props: Props) {
   );
 }
 
-export default AlbumBrowse;
+/** Route entry for `/album/$id`: reader with suspense skeleton */
+export function AlbumBrowsePage() {
+  const { id } = Route.useParams();
+  return (
+    <Suspense fallback={<AlbumSkeleton />}>
+      <AlbumBrowse id={id} />
+    </Suspense>
+  );
+}
+
+export default AlbumBrowsePage;

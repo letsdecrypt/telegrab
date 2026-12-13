@@ -10,7 +10,7 @@ import { AlbumFragment } from "@/graphql/fragments";
 import AlbumImage from "./AlbumImage";
 import Timestamp from "./Timestamp";
 import { useWindowVirtualizer } from "@tanstack/react-virtual";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, Suspense } from "react";
 import { useResponsive } from "ahooks";
 import { HEADER_HEIGHT, parentClz } from "../constants";
 import { Link } from "@tanstack/react-router";
@@ -44,6 +44,7 @@ import {
   type GalleryDensity,
 } from "@/utils";
 import { GalleryBulkActions } from "./GalleryBulkActions";
+import { GallerySkeleton } from "./SkeletonFallbacks";
 import { GalleryFilterPanel } from "./GalleryFilterPanel";
 import {
   EMPTY_GALLERY_FILTERS,
@@ -528,4 +529,13 @@ function Gallery() {
   );
 }
 
-export default Gallery;
+/** Route entry for `/`: gallery with suspense skeleton */
+export function GalleryPage() {
+  return (
+    <Suspense fallback={<GallerySkeleton />}>
+      <Gallery />
+    </Suspense>
+  );
+}
+
+export default GalleryPage;

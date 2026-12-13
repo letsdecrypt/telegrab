@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import TaskManagement from "@/components/TaskManagement";
+import TasksPage from "@/components/TaskManagement";
 
 export const Route = createFileRoute("/tasks")({
-  component: TaskManagement,
+  component: TasksPage,
 });

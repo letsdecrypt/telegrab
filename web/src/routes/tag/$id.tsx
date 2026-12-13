@@ -1,18 +1,6 @@
-import { Suspense } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import TagAlbums from "../../components/TagAlbums";
-import { TagPageSkeleton } from "../../components/SkeletonFallbacks";
+import TagAlbumsPage from "@/components/TagAlbums";
 
 export const Route = createFileRoute("/tag/$id")({
-  component: RouteComponent,
+  component: TagAlbumsPage,
 });
-
-function RouteComponent() {
-  const { id } = Route.useParams();
-
-  return (
-    <Suspense fallback={<TagPageSkeleton />}>
-      <TagAlbums tagId={id} />
-    </Suspense>
-  );
-}

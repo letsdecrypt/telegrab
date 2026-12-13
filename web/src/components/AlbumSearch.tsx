@@ -1,9 +1,10 @@
 import { graphql, useLazyLoadQuery } from "react-relay";
 import type { AlbumSearchQuery as AlbumSearchQueryType } from "./__generated__/AlbumSearchQuery.graphql";
 import Album from "./Album";
-import { useCallback, useRef, useState, useTransition } from "react";
+import { useCallback, useRef, useState, useTransition, Suspense } from "react";
 import { parentClz } from "../constants";
 import clsx from "clsx";
+import { SearchSkeleton } from "./SkeletonFallbacks";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Separator } from "@/components/ui/separator";
@@ -67,7 +68,7 @@ function getPageNumbers(
   return pages;
 }
 
-export function AlbumSearch() {
+function AlbumSearch() {
   const [searchTerm, setSearchTerm] = useState("");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(PAGE_SIZE_OPTIONS[0]);
@@ -274,3 +275,14 @@ export function AlbumSearch() {
     </div>
   );
 }
+
+/** Route entry for `/search`: search with suspense skeleton */
+export function SearchPage() {
+  return (
+    <Suspense fallback={<SearchSkeleton />}>
+      <AlbumSearch />
+    </Suspense>
+  );
+}
+
+export default SearchPage;

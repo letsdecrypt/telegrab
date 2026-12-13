@@ -1,10 +1,12 @@
 import { graphql, useLazyLoadQuery } from "react-relay";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { useRef } from "react";
+import { useRef, Suspense } from "react";
 import { useResponsive } from "ahooks";
 import { HEADER_HEIGHT, parentClz } from "@/constants";
 import { getColumns, GALLERY_ROW_HEIGHT } from "@/utils";
 import useWindowHeight from "@/hooks/useWindowHeight";
+import { Route } from "../routes/tag/$id";
+import { TagPageSkeleton } from "./SkeletonFallbacks";
 import Album from "./Album";
 import type { TagAlbumsQuery } from "./__generated__/TagAlbumsQuery.graphql";
 import type { AlbumFragment$key } from "./__generated__/AlbumFragment.graphql";
@@ -171,4 +173,14 @@ function TagAlbums({ tagId }: Props) {
   );
 }
 
-export default TagAlbums;
+/** Route entry for `/tag/$id`: albums of a tag with suspense skeleton */
+export function TagAlbumsPage() {
+  const { id } = Route.useParams();
+  return (
+    <Suspense fallback={<TagPageSkeleton />}>
+      <TagAlbums tagId={id} />
+    </Suspense>
+  );
+}
+
+export default TagAlbumsPage;

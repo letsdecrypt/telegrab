@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import BulkImport from "@/components/BulkImport";
+import ImportPage from "@/components/BulkImport";
 
 export const Route = createFileRoute("/import")({
-  component: BulkImport,
+  component: ImportPage,
 });

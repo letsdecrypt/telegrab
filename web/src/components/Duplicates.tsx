@@ -97,7 +97,7 @@ function GroupSection({
   };
 
   return (
-    <div className="space-y-4 bg-background text-foreground min-h-[calc(100vh-48px)]">
+    <div className="space-y-4 min-h-[calc(100vh-48px)]">
       <div className="flex items-center gap-3">
         <Button
           variant="destructive"
@@ -179,7 +179,7 @@ function Duplicates() {
 
   return (
     <main
-      className="absolute inset-0 overflow-y-auto px-4 md:px-6 py-4 space-y-6"
+      className="absolute inset-0 bg-background text-foreground overflow-y-auto px-4 md:px-6 py-4 space-y-6"
       style={{ paddingTop: HEADER_HEIGHT }}
     >
       <div className="flex items-center gap-2">

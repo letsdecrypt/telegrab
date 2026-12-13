@@ -137,7 +137,7 @@ function TaskRow({
   );
 }
 
-export default function TaskManagement() {
+export default function TasksPage() {
   useTaskSubscription();
   const { retryTask, cancelTask } = useTaskActions();
   const { tasks, activeTasks, setTasks, setActiveTasks, cleanupCompleted, stats } =
