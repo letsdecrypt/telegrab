@@ -50,24 +50,49 @@ export function generatePicUrl(pic: IPic, total: number): LocalPic {
 // ==================== Gallery Component Utils ====================
 
 /**
+ * Gallery view density
+ * - comfortable: default grid
+ * - compact: denser grid (more columns, shorter rows)
+ * - list: single-column list rows
+ */
+export type GalleryDensity = "comfortable" | "compact" | "list";
+
+/**
  * Calculate number of columns based on responsive breakpoints
  * @param responsive - Responsive state from useResponsive hook
+ * @param density - Gallery view density (default comfortable)
  * @returns Number of columns for the grid layout
  */
-export function getColumns(responsive: Record<string, boolean>): number {
-  if (responsive.xxl) return 7;
-  if (responsive.xl) return 6;
-  if (responsive.lg) return 5;
-  if (responsive.md) return 4;
-  if (responsive.sm) return 3;
-  if (responsive.xs) return 2;
-  return 2;
+export function getColumns(
+  responsive: Record<string, boolean>,
+  density: GalleryDensity = "comfortable",
+): number {
+  const base = (() => {
+    if (responsive.xxl) return 7;
+    if (responsive.xl) return 6;
+    if (responsive.lg) return 5;
+    if (responsive.md) return 4;
+    if (responsive.sm) return 3;
+    if (responsive.xs) return 2;
+    return 2;
+  })();
+  return density === "compact" ? Math.min(base + 2, 9) : base;
 }
 
 /**
  * Default row height for gallery items in pixels
  */
 export const GALLERY_ROW_HEIGHT = 380;
+
+/**
+ * Row height for the compact gallery density in pixels
+ */
+export const GALLERY_COMPACT_ROW_HEIGHT = 240;
+
+/**
+ * Row height for the list density in pixels
+ */
+export const GALLERY_LIST_ROW_HEIGHT = 96;
 
 /**
  * Default number of items to load per page

@@ -14,7 +14,7 @@ import {
 import { Link } from "@tanstack/react-router";
 import { useEnqueueTask } from "@/hooks/useEnqueueTask";
 
-const AlbumFragment = graphql`
+export const AlbumFragment = graphql`
   fragment AlbumFragment on Album {
     id
     url

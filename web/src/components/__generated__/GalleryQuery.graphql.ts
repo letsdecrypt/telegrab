@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<f1d9e1fbaf1474501a9a0d29c16e8d76>>
+ * @generated SignedSource<<d5f28eb36c2b9e1f09cb1f5a42c6f768>>
  * @lightSyntaxTransform
  */
 
@@ -9,9 +9,17 @@
 
 import { ConcreteRequest } from 'relay-runtime';
 import { FragmentRefs } from "relay-runtime";
+export type AlbumSortBy = "ID" | "PAGE_COUNT" | "PAGE_DATE" | "TITLE" | "%future added value";
 export type SortOrder = "ASC" | "DESC" | "%future added value";
 export type GalleryQuery$variables = {
+  dateFrom?: any | null | undefined;
+  dateTo?: any | null | undefined;
+  maxCount?: number | null | undefined;
+  minCount?: number | null | undefined;
   order?: SortOrder | null | undefined;
+  sortBy?: AlbumSortBy | null | undefined;
+  status?: number | null | undefined;
+  tagIds?: ReadonlyArray<string> | null | undefined;
 };
 export type GalleryQuery$data = {
   readonly " $fragmentSpreads": FragmentRefs<"GalleryAlbumsFragment">;
@@ -22,41 +30,116 @@ export type GalleryQuery = {
 };
 
 const node: ConcreteRequest = (function(){
-var v0 = [
-  {
-    "defaultValue": null,
-    "kind": "LocalArgument",
-    "name": "order"
-  }
-],
+var v0 = {
+  "defaultValue": null,
+  "kind": "LocalArgument",
+  "name": "dateFrom"
+},
 v1 = {
+  "defaultValue": null,
+  "kind": "LocalArgument",
+  "name": "dateTo"
+},
+v2 = {
+  "defaultValue": null,
+  "kind": "LocalArgument",
+  "name": "maxCount"
+},
+v3 = {
+  "defaultValue": null,
+  "kind": "LocalArgument",
+  "name": "minCount"
+},
+v4 = {
+  "defaultValue": null,
+  "kind": "LocalArgument",
+  "name": "order"
+},
+v5 = {
+  "defaultValue": null,
+  "kind": "LocalArgument",
+  "name": "sortBy"
+},
+v6 = {
+  "defaultValue": null,
+  "kind": "LocalArgument",
+  "name": "status"
+},
+v7 = {
+  "defaultValue": null,
+  "kind": "LocalArgument",
+  "name": "tagIds"
+},
+v8 = {
+  "kind": "Variable",
+  "name": "dateFrom",
+  "variableName": "dateFrom"
+},
+v9 = {
+  "kind": "Variable",
+  "name": "dateTo",
+  "variableName": "dateTo"
+},
+v10 = {
+  "kind": "Variable",
+  "name": "maxCount",
+  "variableName": "maxCount"
+},
+v11 = {
+  "kind": "Variable",
+  "name": "minCount",
+  "variableName": "minCount"
+},
+v12 = {
   "kind": "Variable",
   "name": "order",
   "variableName": "order"
 },
-v2 = [
+v13 = {
+  "kind": "Variable",
+  "name": "sortBy",
+  "variableName": "sortBy"
+},
+v14 = {
+  "kind": "Variable",
+  "name": "status",
+  "variableName": "status"
+},
+v15 = {
+  "kind": "Variable",
+  "name": "tagIds",
+  "variableName": "tagIds"
+},
+v16 = [
+  (v8/*:: as any*/),
+  (v9/*:: as any*/),
   {
     "kind": "Literal",
     "name": "first",
     "value": 12
   },
-  (v1/*:: as any*/)
+  (v10/*:: as any*/),
+  (v11/*:: as any*/),
+  (v12/*:: as any*/),
+  (v13/*:: as any*/),
+  (v14/*:: as any*/),
+  (v15/*:: as any*/)
 ],
-v3 = {
+v17 = {
   "alias": null,
   "args": null,
   "kind": "ScalarField",
   "name": "id",
   "storageKey": null
 },
-v4 = {
+v18 = {
   "alias": null,
   "args": null,
   "kind": "ScalarField",
   "name": "url",
   "storageKey": null
 },
-v5 = {
+v19 = {
   "alias": null,
   "args": null,
   "kind": "ScalarField",
@@ -65,14 +148,30 @@ v5 = {
 };
 return {
   "fragment": {
-    "argumentDefinitions": (v0/*:: as any*/),
+    "argumentDefinitions": [
+      (v0/*:: as any*/),
+      (v1/*:: as any*/),
+      (v2/*:: as any*/),
+      (v3/*:: as any*/),
+      (v4/*:: as any*/),
+      (v5/*:: as any*/),
+      (v6/*:: as any*/),
+      (v7/*:: as any*/)
+    ],
     "kind": "Fragment",
     "metadata": null,
     "name": "GalleryQuery",
     "selections": [
       {
         "args": [
-          (v1/*:: as any*/)
+          (v8/*:: as any*/),
+          (v9/*:: as any*/),
+          (v10/*:: as any*/),
+          (v11/*:: as any*/),
+          (v12/*:: as any*/),
+          (v13/*:: as any*/),
+          (v14/*:: as any*/),
+          (v15/*:: as any*/)
         ],
         "kind": "FragmentSpread",
         "name": "GalleryAlbumsFragment"
@@ -83,13 +182,22 @@ return {
   },
   "kind": "Request",
   "operation": {
-    "argumentDefinitions": (v0/*:: as any*/),
+    "argumentDefinitions": [
+      (v4/*:: as any*/),
+      (v5/*:: as any*/),
+      (v6/*:: as any*/),
+      (v7/*:: as any*/),
+      (v0/*:: as any*/),
+      (v1/*:: as any*/),
+      (v3/*:: as any*/),
+      (v2/*:: as any*/)
+    ],
     "kind": "Operation",
     "name": "GalleryQuery",
     "selections": [
       {
         "alias": null,
-        "args": (v2/*:: as any*/),
+        "args": (v16/*:: as any*/),
         "concreteType": "AlbumsConnection",
         "kind": "LinkedField",
         "name": "albums",
@@ -150,9 +258,9 @@ return {
                 "name": "node",
                 "plural": false,
                 "selections": [
-                  (v3/*:: as any*/),
-                  (v4/*:: as any*/),
-                  (v5/*:: as any*/),
+                  (v17/*:: as any*/),
+                  (v18/*:: as any*/),
+                  (v19/*:: as any*/),
                   {
                     "alias": null,
                     "args": null,
@@ -189,7 +297,7 @@ return {
                     "name": "tags",
                     "plural": true,
                     "selections": [
-                      (v3/*:: as any*/),
+                      (v17/*:: as any*/),
                       {
                         "alias": null,
                         "args": null,
@@ -222,8 +330,8 @@ return {
                         "name": "nodes",
                         "plural": true,
                         "selections": [
-                          (v3/*:: as any*/),
-                          (v5/*:: as any*/),
+                          (v17/*:: as any*/),
+                          (v19/*:: as any*/),
                           {
                             "alias": null,
                             "args": null,
@@ -231,7 +339,7 @@ return {
                             "name": "seq",
                             "storageKey": null
                           },
-                          (v4/*:: as any*/)
+                          (v18/*:: as any*/)
                         ],
                         "storageKey": null
                       }
@@ -263,9 +371,16 @@ return {
       },
       {
         "alias": null,
-        "args": (v2/*:: as any*/),
+        "args": (v16/*:: as any*/),
         "filters": [
-          "order"
+          "order",
+          "sortBy",
+          "status",
+          "tagIds",
+          "dateFrom",
+          "dateTo",
+          "minCount",
+          "maxCount"
         ],
         "handle": "connection",
         "key": "GalleryAlbumsFragment_albums",
@@ -275,16 +390,16 @@ return {
     ]
   },
   "params": {
-    "cacheID": "af7de271db29503ebd32883cd9e69c65",
+    "cacheID": "07634597e79614ae24c5b7773e889bc4",
     "id": null,
     "metadata": {},
     "name": "GalleryQuery",
     "operationKind": "query",
-    "text": "query GalleryQuery(\n  $order: SortOrder\n) {\n  ...GalleryAlbumsFragment_17VYVu\n}\n\nfragment AlbumFragment on Album {\n  id\n  url\n  status\n  pageDate\n  pageTitle\n  title\n  count\n  tags {\n    id\n    name\n  }\n  images(first: 1) {\n    nodes {\n      ...AlbumImageFragment\n    }\n  }\n}\n\nfragment AlbumImageFragment on Image {\n  id\n  status\n  seq\n  url\n}\n\nfragment GalleryAlbumsFragment_17VYVu on QueryRoot {\n  albums(first: 12, order: $order) {\n    pageInfo {\n      hasPreviousPage\n      hasNextPage\n      startCursor\n      endCursor\n    }\n    edges {\n      node {\n        id\n        ...AlbumFragment\n        __typename\n      }\n      cursor\n    }\n  }\n}\n"
+    "text": "query GalleryQuery(\n  $order: SortOrder\n  $sortBy: AlbumSortBy\n  $status: Int\n  $tagIds: [ID!]\n  $dateFrom: DateTime\n  $dateTo: DateTime\n  $minCount: Int\n  $maxCount: Int\n) {\n  ...GalleryAlbumsFragment_20SudI\n}\n\nfragment AlbumFragment on Album {\n  id\n  url\n  status\n  pageDate\n  pageTitle\n  title\n  count\n  tags {\n    id\n    name\n  }\n  images(first: 1) {\n    nodes {\n      ...AlbumImageFragment\n    }\n  }\n}\n\nfragment AlbumImageFragment on Image {\n  id\n  status\n  seq\n  url\n}\n\nfragment GalleryAlbumsFragment_20SudI on QueryRoot {\n  albums(first: 12, order: $order, sortBy: $sortBy, status: $status, tagIds: $tagIds, dateFrom: $dateFrom, dateTo: $dateTo, minCount: $minCount, maxCount: $maxCount) {\n    pageInfo {\n      hasPreviousPage\n      hasNextPage\n      startCursor\n      endCursor\n    }\n    edges {\n      node {\n        id\n        ...AlbumFragment\n        __typename\n      }\n      cursor\n    }\n  }\n}\n"
   }
 };
 })();
 
-(node as any).hash = "331adf47bda0f1657b2641b33a4f9473";
+(node as any).hash = "33dc68264c052a4e99676708fc7fafa4";
 
 export default node;

@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<25ebfce69642823b1cf5c0d6765c68a3>>
+ * @generated SignedSource<<7430b5031a93da4b944f94f17d087c7b>>
  * @lightSyntaxTransform
  */
 
@@ -50,6 +50,16 @@ return {
       "name": "before"
     },
     {
+      "defaultValue": null,
+      "kind": "LocalArgument",
+      "name": "dateFrom"
+    },
+    {
+      "defaultValue": null,
+      "kind": "LocalArgument",
+      "name": "dateTo"
+    },
+    {
       "defaultValue": 12,
       "kind": "LocalArgument",
       "name": "first"
@@ -62,7 +72,32 @@ return {
     {
       "defaultValue": null,
       "kind": "LocalArgument",
+      "name": "maxCount"
+    },
+    {
+      "defaultValue": null,
+      "kind": "LocalArgument",
+      "name": "minCount"
+    },
+    {
+      "defaultValue": null,
+      "kind": "LocalArgument",
       "name": "order"
+    },
+    {
+      "defaultValue": null,
+      "kind": "LocalArgument",
+      "name": "sortBy"
+    },
+    {
+      "defaultValue": null,
+      "kind": "LocalArgument",
+      "name": "status"
+    },
+    {
+      "defaultValue": null,
+      "kind": "LocalArgument",
+      "name": "tagIds"
     }
   ],
   "kind": "Fragment",
@@ -98,8 +133,43 @@ return {
       "args": [
         {
           "kind": "Variable",
+          "name": "dateFrom",
+          "variableName": "dateFrom"
+        },
+        {
+          "kind": "Variable",
+          "name": "dateTo",
+          "variableName": "dateTo"
+        },
+        {
+          "kind": "Variable",
+          "name": "maxCount",
+          "variableName": "maxCount"
+        },
+        {
+          "kind": "Variable",
+          "name": "minCount",
+          "variableName": "minCount"
+        },
+        {
+          "kind": "Variable",
           "name": "order",
           "variableName": "order"
+        },
+        {
+          "kind": "Variable",
+          "name": "sortBy",
+          "variableName": "sortBy"
+        },
+        {
+          "kind": "Variable",
+          "name": "status",
+          "variableName": "status"
+        },
+        {
+          "kind": "Variable",
+          "name": "tagIds",
+          "variableName": "tagIds"
         }
       ],
       "concreteType": "AlbumsConnection",
@@ -203,6 +273,6 @@ return {
 };
 })();
 
-(node as any).hash = "7dd53d4c564447401d0f800c0d64961d";
+(node as any).hash = "f1e12065f29155f629f721fadb23ddd3";
 
 export default node;

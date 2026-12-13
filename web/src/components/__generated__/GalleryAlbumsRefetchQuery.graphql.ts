@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<adecdb86df10abc35971f88c142ec786>>
+ * @generated SignedSource<<c611ee1dde57dd747393055da39a4730>>
  * @lightSyntaxTransform
  */
 
@@ -9,13 +9,21 @@
 
 import { ConcreteRequest } from 'relay-runtime';
 import { FragmentRefs } from "relay-runtime";
+export type AlbumSortBy = "ID" | "PAGE_COUNT" | "PAGE_DATE" | "TITLE" | "%future added value";
 export type SortOrder = "ASC" | "DESC" | "%future added value";
 export type GalleryAlbumsRefetchQuery$variables = {
   after?: string | null | undefined;
   before?: string | null | undefined;
+  dateFrom?: any | null | undefined;
+  dateTo?: any | null | undefined;
   first?: number | null | undefined;
   last?: number | null | undefined;
+  maxCount?: number | null | undefined;
+  minCount?: number | null | undefined;
   order?: SortOrder | null | undefined;
+  sortBy?: AlbumSortBy | null | undefined;
+  status?: number | null | undefined;
+  tagIds?: ReadonlyArray<string> | null | undefined;
 };
 export type GalleryAlbumsRefetchQuery$data = {
   readonly " $fragmentSpreads": FragmentRefs<"GalleryAlbumsFragment">;
@@ -38,6 +46,16 @@ var v0 = [
     "name": "before"
   },
   {
+    "defaultValue": null,
+    "kind": "LocalArgument",
+    "name": "dateFrom"
+  },
+  {
+    "defaultValue": null,
+    "kind": "LocalArgument",
+    "name": "dateTo"
+  },
+  {
     "defaultValue": 12,
     "kind": "LocalArgument",
     "name": "first"
@@ -50,7 +68,32 @@ var v0 = [
   {
     "defaultValue": null,
     "kind": "LocalArgument",
+    "name": "maxCount"
+  },
+  {
+    "defaultValue": null,
+    "kind": "LocalArgument",
+    "name": "minCount"
+  },
+  {
+    "defaultValue": null,
+    "kind": "LocalArgument",
     "name": "order"
+  },
+  {
+    "defaultValue": null,
+    "kind": "LocalArgument",
+    "name": "sortBy"
+  },
+  {
+    "defaultValue": null,
+    "kind": "LocalArgument",
+    "name": "status"
+  },
+  {
+    "defaultValue": null,
+    "kind": "LocalArgument",
+    "name": "tagIds"
   }
 ],
 v1 = [
@@ -66,6 +109,16 @@ v1 = [
   },
   {
     "kind": "Variable",
+    "name": "dateFrom",
+    "variableName": "dateFrom"
+  },
+  {
+    "kind": "Variable",
+    "name": "dateTo",
+    "variableName": "dateTo"
+  },
+  {
+    "kind": "Variable",
     "name": "first",
     "variableName": "first"
   },
@@ -76,8 +129,33 @@ v1 = [
   },
   {
     "kind": "Variable",
+    "name": "maxCount",
+    "variableName": "maxCount"
+  },
+  {
+    "kind": "Variable",
+    "name": "minCount",
+    "variableName": "minCount"
+  },
+  {
+    "kind": "Variable",
     "name": "order",
     "variableName": "order"
+  },
+  {
+    "kind": "Variable",
+    "name": "sortBy",
+    "variableName": "sortBy"
+  },
+  {
+    "kind": "Variable",
+    "name": "status",
+    "variableName": "status"
+  },
+  {
+    "kind": "Variable",
+    "name": "tagIds",
+    "variableName": "tagIds"
   }
 ],
 v2 = {
@@ -301,7 +379,14 @@ return {
         "alias": null,
         "args": (v1/*:: as any*/),
         "filters": [
-          "order"
+          "order",
+          "sortBy",
+          "status",
+          "tagIds",
+          "dateFrom",
+          "dateTo",
+          "minCount",
+          "maxCount"
         ],
         "handle": "connection",
         "key": "GalleryAlbumsFragment_albums",
@@ -311,16 +396,16 @@ return {
     ]
   },
   "params": {
-    "cacheID": "b1f00eca0e7c13214deba1870a4af823",
+    "cacheID": "7b059cb6d2db61aaaee868c3f225fe94",
     "id": null,
     "metadata": {},
     "name": "GalleryAlbumsRefetchQuery",
     "operationKind": "query",
-    "text": "query GalleryAlbumsRefetchQuery(\n  $after: String\n  $before: String\n  $first: Int = 12\n  $last: Int\n  $order: SortOrder\n) {\n  ...GalleryAlbumsFragment_16fISc\n}\n\nfragment AlbumFragment on Album {\n  id\n  url\n  status\n  pageDate\n  pageTitle\n  title\n  count\n  tags {\n    id\n    name\n  }\n  images(first: 1) {\n    nodes {\n      ...AlbumImageFragment\n    }\n  }\n}\n\nfragment AlbumImageFragment on Image {\n  id\n  status\n  seq\n  url\n}\n\nfragment GalleryAlbumsFragment_16fISc on QueryRoot {\n  albums(after: $after, before: $before, first: $first, last: $last, order: $order) {\n    pageInfo {\n      hasPreviousPage\n      hasNextPage\n      startCursor\n      endCursor\n    }\n    edges {\n      node {\n        id\n        ...AlbumFragment\n        __typename\n      }\n      cursor\n    }\n  }\n}\n"
+    "text": "query GalleryAlbumsRefetchQuery(\n  $after: String\n  $before: String\n  $dateFrom: DateTime\n  $dateTo: DateTime\n  $first: Int = 12\n  $last: Int\n  $maxCount: Int\n  $minCount: Int\n  $order: SortOrder\n  $sortBy: AlbumSortBy\n  $status: Int\n  $tagIds: [ID!]\n) {\n  ...GalleryAlbumsFragment_v0b9g\n}\n\nfragment AlbumFragment on Album {\n  id\n  url\n  status\n  pageDate\n  pageTitle\n  title\n  count\n  tags {\n    id\n    name\n  }\n  images(first: 1) {\n    nodes {\n      ...AlbumImageFragment\n    }\n  }\n}\n\nfragment AlbumImageFragment on Image {\n  id\n  status\n  seq\n  url\n}\n\nfragment GalleryAlbumsFragment_v0b9g on QueryRoot {\n  albums(after: $after, before: $before, first: $first, last: $last, order: $order, sortBy: $sortBy, status: $status, tagIds: $tagIds, dateFrom: $dateFrom, dateTo: $dateTo, minCount: $minCount, maxCount: $maxCount) {\n    pageInfo {\n      hasPreviousPage\n      hasNextPage\n      startCursor\n      endCursor\n    }\n    edges {\n      node {\n        id\n        ...AlbumFragment\n        __typename\n      }\n      cursor\n    }\n  }\n}\n"
   }
 };
 })();
 
-(node as any).hash = "7dd53d4c564447401d0f800c0d64961d";
+(node as any).hash = "f1e12065f29155f629f721fadb23ddd3";
 
 export default node;
