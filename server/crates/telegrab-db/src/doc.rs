@@ -24,10 +24,7 @@ pub async fn find_random(pool: &PgPool) -> Result<Doc, sqlx::Error> {
     query_as(sql).fetch_one(pool).await
 }
 
-pub async fn find_random_excluding(
-    pool: &PgPool,
-    exclude_ids: &[i32],
-) -> Result<Doc, sqlx::Error> {
+pub async fn find_random_excluding(pool: &PgPool, exclude_ids: &[i32]) -> Result<Doc, sqlx::Error> {
     let mut qb: QueryBuilder<sqlx_postgres::Postgres> = QueryBuilder::new(
         "SELECT doc.*, cbz.id as cbz_id FROM doc left join cbz on doc.id = cbz.doc_id",
     );
@@ -285,14 +282,19 @@ pub async fn search_by_keyword_tagged(
         "SELECT doc.*, cbz.id as cbz_id FROM doc left join cbz on doc.id = cbz.doc_id WHERE ",
     );
     qb.push("(");
-    qb.push("doc.page_title ILIKE ").push_bind(pattern.to_string());
-    qb.push(" OR doc.title ILIKE ").push_bind(pattern.to_string());
+    qb.push("doc.page_title ILIKE ")
+        .push_bind(pattern.to_string());
+    qb.push(" OR doc.title ILIKE ")
+        .push_bind(pattern.to_string());
     qb.push(") AND doc.id IN (SELECT album_id FROM album_tag WHERE tag_id = ANY(")
         .push_bind(tag_ids.to_vec())
         .push(") GROUP BY album_id HAVING COUNT(DISTINCT tag_id) = ")
         .push_bind(tag_ids.len() as i64)
         .push(")");
-    qb.push(" ORDER BY doc.id DESC LIMIT ").push_bind(limit).push(" OFFSET ").push_bind(offset);
+    qb.push(" ORDER BY doc.id DESC LIMIT ")
+        .push_bind(limit)
+        .push(" OFFSET ")
+        .push_bind(offset);
     qb.build_query_as().fetch_all(pool).await
 }
 
@@ -304,8 +306,10 @@ pub async fn count_by_keyword_tagged(
     let mut qb: QueryBuilder<sqlx_postgres::Postgres> =
         QueryBuilder::new("SELECT COUNT(*) FROM doc WHERE ");
     qb.push("(");
-    qb.push("doc.page_title ILIKE ").push_bind(pattern.to_string());
-    qb.push(" OR doc.title ILIKE ").push_bind(pattern.to_string());
+    qb.push("doc.page_title ILIKE ")
+        .push_bind(pattern.to_string());
+    qb.push(" OR doc.title ILIKE ")
+        .push_bind(pattern.to_string());
     qb.push(") AND doc.id IN (SELECT album_id FROM album_tag WHERE tag_id = ANY(")
         .push_bind(tag_ids.to_vec())
         .push(") GROUP BY album_id HAVING COUNT(DISTINCT tag_id) = ")
@@ -316,7 +320,10 @@ pub async fn count_by_keyword_tagged(
 
 /// Push the WHERE conditions derived from `filter` onto the query builder.
 /// All values are bound as parameters; only the constant SQL structure is built here.
-fn push_album_filter_conditions(qb: &mut QueryBuilder<sqlx_postgres::Postgres>, filter: &AlbumFilter) {
+fn push_album_filter_conditions(
+    qb: &mut QueryBuilder<sqlx_postgres::Postgres>,
+    filter: &AlbumFilter,
+) {
     qb.push("1=1");
     if let Some(status) = filter.status {
         qb.push(" AND doc.status = ").push_bind(status);
@@ -343,10 +350,7 @@ fn push_album_filter_conditions(qb: &mut QueryBuilder<sqlx_postgres::Postgres>, 
 }
 
 /// Count docs matching the filter
-pub async fn count_docs_filtered(
-    pool: &PgPool,
-    filter: &AlbumFilter,
-) -> Result<i64, sqlx::Error> {
+pub async fn count_docs_filtered(pool: &PgPool, filter: &AlbumFilter) -> Result<i64, sqlx::Error> {
     let mut qb: QueryBuilder<sqlx_postgres::Postgres> =
         QueryBuilder::new("SELECT COUNT(*) FROM doc WHERE ");
     push_album_filter_conditions(&mut qb, filter);

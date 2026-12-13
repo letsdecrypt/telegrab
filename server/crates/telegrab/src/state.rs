@@ -50,10 +50,7 @@ impl AppState {
             base_url: configuration.application.base_url.clone(),
             pic_dir: Arc::new(configuration.pic_dir.clone()),
             cbz_dir: Arc::new(configuration.cbz_dir.clone()),
-            admin_token: configuration
-                .auth
-                .effective_token()
-                .map(str::to_string),
+            admin_token: configuration.auth.effective_token().map(str::to_string),
         })
     }
 }

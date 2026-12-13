@@ -27,12 +27,7 @@ pub struct QueryRoot(
     IntegrityQuery,
 );
 #[derive(MergedObject, Default)]
-pub struct MutationRoot(
-    AlbumMutation,
-    TaskMutation,
-    TagMutation,
-    IntegrityMutation,
-);
+pub struct MutationRoot(AlbumMutation, TaskMutation, TagMutation, IntegrityMutation);
 #[derive(MergedSubscription, Default)]
 pub struct SubscriptionRoot(TaskSubscription);
 

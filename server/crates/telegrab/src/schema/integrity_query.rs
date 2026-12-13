@@ -128,7 +128,9 @@ impl IntegrityMutation {
 
         let (ty, raw_id) = from_global_id(input.album_id.as_str())?;
         if ty != RelayTy::Album {
-            return Err(async_graphql::Error::new("albumId must be an Album global id"));
+            return Err(async_graphql::Error::new(
+                "albumId must be an Album global id",
+            ));
         }
         let doc = service::doc::get_doc_by_id(pool, raw_id as i32)
             .await

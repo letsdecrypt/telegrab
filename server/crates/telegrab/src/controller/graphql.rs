@@ -50,10 +50,7 @@ pub fn routers(state: &AppState) -> Router<AppState> {
                         header::CONTENT_DISPOSITION,
                         "attachment; filename=\"schema.graphql\"",
                     ),
-                    (
-                        header::CONTENT_ENCODING,
-                        "charset=UTF-8",
-                    ),
+                    (header::CONTENT_ENCODING, "charset=UTF-8"),
                 ]
                 .map(|(k, v)| (k, axum::http::HeaderValue::from_static(v)));
                 (response_headers, sdl_content)

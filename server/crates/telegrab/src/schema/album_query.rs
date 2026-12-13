@@ -447,11 +447,10 @@ impl AlbumQuery {
                         None,
                     )
                 } else {
-                    let total =
-                        service::doc::count_docs_filtered(pool, &filter)
-                            .await
-                            .map_err(|e| async_graphql::Error::new(format!("{}", e)))?
-                            as usize;
+                    let total = service::doc::count_docs_filtered(pool, &filter)
+                        .await
+                        .map_err(|e| async_graphql::Error::new(format!("{}", e)))?
+                        as usize;
                     let limit = pagination.limit as i64;
                     let cursor = pagination.cursor.map(|c| c as i64);
                     let (offset, want, has_prev, has_next) = match pagination.direction {
@@ -505,15 +504,15 @@ impl AlbumQuery {
                         total_count: paged_docs.total as usize,
                     },
                 );
-                connection.edges.extend(albums.into_iter().enumerate().map(
-                    |(idx, n)| {
+                connection
+                    .edges
+                    .extend(albums.into_iter().enumerate().map(|(idx, n)| {
                         let cursor = match edge_offset {
                             Some(base) => offset_to_cursor(base as usize + idx),
                             None => offset_to_cursor(n.doc_id as usize),
                         };
                         Edge::with_additional_fields(cursor, n, EmptyFields)
-                    },
-                ));
+                    }));
                 Ok::<_, async_graphql::Error>(connection)
             },
         )
@@ -529,9 +528,7 @@ impl AlbumQuery {
         >,
         #[graphql(default = 1, desc = "Page number (1-based, default: 1)")] page: i32,
         #[graphql(default = 10, desc = "Items per page (default: 10, max: 100)")] page_size: i32,
-        #[graphql(
-            desc = "Restrict to albums tagged with ALL of these tag global ids"
-        )]
+        #[graphql(desc = "Restrict to albums tagged with ALL of these tag global ids")]
         tag_ids: Option<Vec<ID>>,
     ) -> async_graphql::Result<AlbumSearchResult> {
         let pool = ctx.data::<ArcPgPool>()?;
@@ -591,9 +588,11 @@ impl AlbumQuery {
                 let offset = (page - 1) * page_size;
                 let (docs, total) = if let Some(tags) = tag_ids {
                     (
-                        service::doc::search_docs_by_keyword_tagged(pool, &kw, &tags, page_size, offset)
-                            .await
-                            .map_err(|e| async_graphql::Error::new(format!("{}", e)))?,
+                        service::doc::search_docs_by_keyword_tagged(
+                            pool, &kw, &tags, page_size, offset,
+                        )
+                        .await
+                        .map_err(|e| async_graphql::Error::new(format!("{}", e)))?,
                         service::doc::count_docs_by_keyword_tagged(pool, &kw, &tags)
                             .await
                             .map_err(|e| async_graphql::Error::new(format!("{}", e)))?,

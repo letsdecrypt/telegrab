@@ -266,10 +266,7 @@ pub fn album_order_clause(sort_by: AlbumSortBy, sort_order: SortOrder) -> String
 }
 
 /// Count docs matching the filter
-pub async fn count_docs_filtered(
-    pool: &PgPool,
-    filter: &AlbumFilter,
-) -> Result<i64, sqlx::Error> {
+pub async fn count_docs_filtered(pool: &PgPool, filter: &AlbumFilter) -> Result<i64, sqlx::Error> {
     repository::doc::count_docs_filtered(pool, filter).await
 }
 
@@ -293,7 +290,10 @@ mod tests {
 
     #[test]
     fn album_order_clause_is_stable_and_tiebroken() {
-        assert_eq!(album_order_clause(AlbumSortBy::Id, SortOrder::Asc), "doc.id ASC");
+        assert_eq!(
+            album_order_clause(AlbumSortBy::Id, SortOrder::Asc),
+            "doc.id ASC"
+        );
         assert_eq!(
             album_order_clause(AlbumSortBy::Title, SortOrder::Desc),
             "doc.title DESC, doc.id DESC"

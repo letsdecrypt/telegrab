@@ -353,12 +353,7 @@ fn nav_entry(
     w.write_event(Event::End(BytesEnd::new("entry"))).ok();
 }
 
-fn write_rel_link(
-    w: &mut Writer<Cursor<&mut Vec<u8>>>,
-    rel: &str,
-    href: &str,
-    link_type: &str,
-) {
+fn write_rel_link(w: &mut Writer<Cursor<&mut Vec<u8>>>, rel: &str, href: &str, link_type: &str) {
     let mut link = BytesStart::new("link");
     link.push_attribute(("rel", rel));
     link.push_attribute(("href", href));

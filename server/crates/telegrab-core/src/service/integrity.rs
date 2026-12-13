@@ -44,12 +44,7 @@ pub async fn check_album_integrity(
 
     let mut results = Vec::with_capacity(pics.len());
     for pic in &pics {
-        let ext = pic
-            .url
-            .split('.')
-            .next_back()
-            .unwrap_or("jpg")
-            .to_string();
+        let ext = pic.url.split('.').next_back().unwrap_or("jpg").to_string();
         let filename = util::format_page_filename(pic.seq as usize, total, &ext);
         let filepath = save_dir.join(filename);
         let state = if !filepath.exists() {

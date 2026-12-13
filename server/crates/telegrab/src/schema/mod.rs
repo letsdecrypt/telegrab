@@ -1,8 +1,8 @@
 mod album_mutation;
 mod album_query;
 pub mod helper;
-mod integrity_query;
 mod image_query;
+mod integrity_query;
 mod node_query;
 mod root_schema;
 mod stats_query;
