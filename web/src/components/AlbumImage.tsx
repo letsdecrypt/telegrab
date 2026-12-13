@@ -5,7 +5,7 @@ import type { AlbumImageFragment$key } from "./__generated__/AlbumImageFragment.
 import { Skeleton } from "@/components/ui/skeleton";
 import { useEnqueueTask } from "@/hooks/useEnqueueTask";
 
-const AlbumImageFragment = graphql`
+export const AlbumImageFragment = graphql`
   fragment AlbumImageFragment on Image {
     id
     status
@@ -18,8 +18,12 @@ type Props = {
   emptyHeight?: number;
   image: AlbumImageFragment$key;
   docPath: string;
+  /** Load eagerly with high fetch priority (preloading / lightbox) */
+  priority?: boolean;
+  onClick?: React.MouseEventHandler<HTMLImageElement>;
 };
-function AlbumImage({ image, docPath, emptyHeight }: Props) {
+
+function AlbumImage({ image, docPath, emptyHeight, priority, onClick }: Props) {
   const data = useFragment(AlbumImageFragment, image);
   useEnqueueTask(data.id, "IMAGE_DOWNLOAD", data.status);
   const [loaded, setLoaded] = useState(false);
@@ -40,10 +44,12 @@ function AlbumImage({ image, docPath, emptyHeight }: Props) {
   return (
     <img
       key={localPic.seq}
-      className={`max-w-full max-h-full w-auto h-auto object-contain transition-opacity duration-300 ${loaded ? "opacity-100" : "opacity-0"}`}
-      loading="lazy"
+      className={`max-w-full max-h-full w-auto h-auto object-contain transition-opacity duration-300 ${loaded ? "opacity-100" : "opacity-0"} ${onClick ? "cursor-zoom-in" : ""}`}
+      loading={priority ? "eager" : "lazy"}
+      fetchPriority={priority ? "high" : undefined}
       src={`/resource/pic/${docPath}/${localPic.seq}.${localPic.ext}`}
       alt={localPic.seq.toString()}
+      onClick={onClick}
       onLoad={() => setLoaded(true)}
     />
   );

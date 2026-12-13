@@ -5,8 +5,10 @@ import {
   ArrowLeftToLine,
   ArrowLeftRight,
   ArrowUpDown,
+  BookOpen,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 type LayoutMode = "vertical" | "horizontal";
 type DirectionMode = "ltr" | "rtl";
@@ -14,20 +16,26 @@ type DirectionMode = "ltr" | "rtl";
 export type LayoutConfig = {
   layoutMode: LayoutMode;
   directionMode: DirectionMode;
+  /** Two pages per row (vertical reading only) */
+  doublePage?: boolean;
 };
 
 interface LayoutToggleProps {
   layoutMode: LayoutMode;
   directionMode: DirectionMode;
+  doublePage: boolean;
   onLayoutChange: (mode: LayoutMode) => void;
   onDirectionChange: (mode: DirectionMode) => void;
+  onDoublePageChange: (enabled: boolean) => void;
 }
 
 export function LayoutToggle({
   layoutMode,
   directionMode,
+  doublePage,
   onLayoutChange,
   onDirectionChange,
+  onDoublePageChange,
 }: LayoutToggleProps) {
   // Cycle through layouts: vertical -> horizontal
   const cycleLayout = () => {
@@ -68,6 +76,17 @@ export function LayoutToggle({
           {getDirectionIcon()}
         </Button>
       )}
+      <Button
+        variant={doublePage && layoutMode === "vertical" ? "secondary" : "ghost"}
+        onClick={() => onDoublePageChange(!doublePage)}
+        className={cn(
+          "h-8 w-8 rounded-md hover:bg-muted flex items-center justify-center",
+          layoutMode !== "vertical" && "hidden",
+        )}
+        title="Double page (vertical reading)"
+      >
+        <BookOpen className="h-4 w-4" />
+      </Button>
       <Button
         variant="ghost"
         onClick={cycleLayout}

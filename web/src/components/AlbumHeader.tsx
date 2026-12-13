@@ -3,6 +3,9 @@ import { useHeader } from "@/contexts/HeaderContext";
 import Timestamp from "./Timestamp";
 import { LayoutToggle } from "./LayoutToggle";
 import type { LayoutConfig } from "./LayoutToggle";
+import { Button } from "@/components/ui/button";
+import { Images } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 interface AlbumHeaderProps {
   count: number;
@@ -12,6 +15,9 @@ interface AlbumHeaderProps {
   layoutConfig?: LayoutConfig;
   onLayoutChange?: (mode: "horizontal" | "vertical") => void;
   onDirectionChange?: (mode: "ltr" | "rtl") => void;
+  onDoublePageChange?: (enabled: boolean) => void;
+  showThumbs?: boolean;
+  onToggleThumbs?: () => void;
 }
 
 export function AlbumHeader({
@@ -22,6 +28,9 @@ export function AlbumHeader({
   layoutConfig,
   onLayoutChange,
   onDirectionChange,
+  onDoublePageChange,
+  showThumbs,
+  onToggleThumbs,
 }: AlbumHeaderProps) {
   const { setHeaderContent } = useHeader();
   const titleInfo = `${title || pageTitle}`;
@@ -51,11 +60,22 @@ export function AlbumHeader({
         <div className="hidden lg:block">
           <Timestamp time={pageDate} />
         </div>
+        <Button
+          variant={showThumbs ? "secondary" : "ghost"}
+          size="sm"
+          className={cn("h-8 w-8 px-0")}
+          onClick={onToggleThumbs}
+          title="Toggle page thumbnails"
+        >
+          <Images className="h-4 w-4" />
+        </Button>
         <LayoutToggle
           layoutMode={layoutConfig?.layoutMode ?? "vertical"}
           directionMode={layoutConfig?.directionMode ?? "ltr"}
+          doublePage={layoutConfig?.doublePage ?? false}
           onLayoutChange={handleLayoutChange}
           onDirectionChange={handleDirectionChange}
+          onDoublePageChange={(v) => onDoublePageChange?.(v)}
         />
       </div>,
     );
@@ -64,9 +84,13 @@ export function AlbumHeader({
     pageDate,
     layoutConfig?.layoutMode,
     layoutConfig?.directionMode,
+    layoutConfig?.doublePage,
+    showThumbs,
     setHeaderContent,
     handleLayoutChange,
     handleDirectionChange,
+    onDoublePageChange,
+    onToggleThumbs,
   ]);
 
   return null;

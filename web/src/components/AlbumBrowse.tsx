@@ -4,9 +4,11 @@ import type { AlbumBrowseQuery as AlbumBrowseQueryType } from "./__generated__/A
 import type { AlbumBrowseFragment$data } from "./__generated__/AlbumBrowseFragment.graphql";
 import type { AlbumImagesRefetchQuery } from "./__generated__/AlbumImagesRefetchQuery.graphql";
 import type { AlbumBrowseFragment$key } from "./__generated__/AlbumBrowseFragment.graphql";
-import { generateDocPath } from "@/utils";
-import AlbumImage from "./AlbumImage";
-import { useEffect } from "react";
+import { generateDocPath, generatePicUrl } from "@/utils";
+import AlbumImage, { AlbumImageFragment } from "./AlbumImage";
+import type { AlbumImageFragment$key } from "./__generated__/AlbumImageFragment.graphql";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useFragment } from "react-relay";
 import { useWindowVirtualizer } from "@tanstack/react-virtual";
 import { useLocalStorageState } from "ahooks";
 import { useSsrSafeResponsive } from "@/hooks/useSsrSafeResponsive";
@@ -22,6 +24,8 @@ import { useBidirectionalLoad } from "@/hooks/useBidirectionalLoad";
 import { useScrollButtons } from "@/hooks/useScrollButtons";
 import { Skeleton } from "@/components/ui/skeleton";
 import AlbumEditSidebar, { AlbumEditSidebarTrigger } from "./AlbumEditSidebar";
+import Lightbox from "./Lightbox";
+import ThumbnailStrip from "./ThumbnailStrip";
 
 const AlbumBrowseQuery = graphql`
   query AlbumBrowseQuery($albumId: String!) {
@@ -71,6 +75,42 @@ type Props = {
   id: string;
 };
 
+type ImageEdge = { node: AlbumImageFragment$key | null };
+
+/** Resolve the local /resource URL of an image fragment via a child hook */
+function LightboxPage({
+  page,
+  edges,
+  docPath,
+  totalCount,
+  onPageChange,
+  onClose,
+}: {
+  page: number;
+  edges: ReadonlyArray<ImageEdge>;
+  docPath: string;
+  totalCount: number;
+  onPageChange: (page: number) => void;
+  onClose: () => void;
+}) {
+  const data = useFragment(AlbumImageFragment, edges[page]?.node ?? null);
+  const src = (() => {
+    if (!data) return "";
+    const localPic = generatePicUrl({ url: data.url, seq: data.seq }, 1);
+    return `/resource/pic/${docPath}/${localPic.seq}.${localPic.ext}`;
+  })();
+
+  return (
+    <Lightbox
+      src={src}
+      alt={`Page ${page + 1}`}
+      onClose={onClose}
+      onNext={page < totalCount - 1 ? () => onPageChange(page + 1) : undefined}
+      onPrev={page > 0 ? () => onPageChange(page - 1) : undefined}
+    />
+  );
+}
+
 function AlbumBrowseVirtualized({
   data,
   hasNext,
@@ -103,9 +143,16 @@ function AlbumBrowseVirtualized({
   const imageEdges = data.images.edges;
   const totalCount = data?.count ?? 0;
   const isHorizontal = layoutConfig.layoutMode === "horizontal";
+  const doublePage =
+    layoutConfig.layoutMode === "vertical" && layoutConfig.doublePage === true;
+
+  const [lightboxPage, setLightboxPage] = useState<number | null>(null);
+  const [showThumbs, setShowThumbs] = useState(false);
+
+  const rowCount = doublePage ? Math.ceil(totalCount / 2) : totalCount;
 
   const virtualizer = useWindowVirtualizer({
-    count: totalCount,
+    count: rowCount,
     estimateSize: () => availableHeight,
     gap: 4,
     horizontal: isHorizontal,
@@ -117,6 +164,14 @@ function AlbumBrowseVirtualized({
   });
 
   const virtualItems = virtualizer.getVirtualItems();
+  const currentRow = virtualizer.range?.startIndex ?? 0;
+  const currentPage = doublePage ? currentRow * 2 : currentRow;
+
+  const docPath = generateDocPath({ url: data.url })!;
+
+  // Preload the next two pages eagerly
+  const preloadFrom = currentPage + 1;
+  const preloadTo = currentPage + 2;
 
   const {
     savedProgress,
@@ -141,7 +196,8 @@ function AlbumBrowseVirtualized({
       return;
     }
 
-    if (imageEdges.length <= savedProgress.index && hasNext && !isLoadingNext) {
+    const needed = doublePage ? savedProgress.index * 2 + 1 : savedProgress.index;
+    if (imageEdges.length <= needed && hasNext && !isLoadingNext) {
       isRestoringRef.current = true;
       loadNext(20);
     }
@@ -154,6 +210,7 @@ function AlbumBrowseVirtualized({
     isLoadingNext,
     loadNext,
     isRestoringRef,
+    doublePage,
   ]);
 
   useEffect(() => {
@@ -162,7 +219,8 @@ function AlbumBrowseVirtualized({
       savedProgress &&
       savedProgress.index > 0 &&
       !hasRestoredScroll &&
-      imageEdges.length > savedProgress.index
+      imageEdges.length >
+        (doublePage ? savedProgress.index * 2 : savedProgress.index)
     ) {
       isRestoringRef.current = false;
       virtualizer.scrollToIndex(savedProgress.index, { align: "start" });
@@ -176,6 +234,7 @@ function AlbumBrowseVirtualized({
     virtualizer,
     isRestoringRef,
     setHasRestoredScroll,
+    doublePage,
   ]);
 
   useEffect(() => {
@@ -200,16 +259,66 @@ function AlbumBrowseVirtualized({
 
   const { showUp, showDown } = useScrollButtons(availableHeight, totalCount);
 
+  const aimTimersRef = useRef<number[]>([]);
+  const scrollToPage = useCallback(
+    (page: number) => {
+      const clamped = Math.min(Math.max(page, 0), Math.max(totalCount - 1, 0));
+      const row = doublePage ? Math.floor(clamped / 2) : clamped;
+      aimTimersRef.current.forEach((t) => clearTimeout(t));
+      virtualizer.scrollToIndex(row, { align: "start" });
+      // Row sizes are measured on demand; re-aim after measurement settles so
+      // long jumps (End, thumbnail strip) converge on the intended row.
+      aimTimersRef.current = [
+        window.setTimeout(() => virtualizer.scrollToIndex(row, { align: "start" }), 150),
+        window.setTimeout(() => virtualizer.scrollToIndex(row, { align: "start" }), 400),
+        window.setTimeout(() => virtualizer.scrollToIndex(row, { align: "start" }), 800),
+        window.setTimeout(() => virtualizer.scrollToIndex(row, { align: "start" }), 1400),
+      ];
+    },
+    [doublePage, totalCount, virtualizer],
+  );
+
+  // Keyboard navigation: arrows jump a page (a spread in double-page mode),
+  // Home/End jump to the extremes. Skipped while the lightbox is open (it has
+  // its own handlers) or when typing into a form control.
+  useEffect(() => {
+    if (lightboxPage !== null) return;
+    const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if (e.key === "ArrowRight") {
+        e.preventDefault();
+        scrollToPage(currentPage + 1);
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        scrollToPage(currentPage - 1);
+      } else if (e.key === "Home") {
+        e.preventDefault();
+        scrollToPage(0);
+      } else if (e.key === "End") {
+        e.preventDefault();
+        scrollToPage(totalCount - 1);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [currentPage, totalCount, scrollToPage, lightboxPage]);
+
   function scrollToTop() {
     virtualizer.scrollToIndex(0, { behavior: "smooth" });
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   function scrollToBottom() {
-    virtualizer.scrollToIndex(totalCount - 1, { behavior: "smooth" });
+    virtualizer.scrollToIndex(rowCount - 1, { behavior: "smooth" });
   }
-
-  const docPath = generateDocPath({ url: data.url })!;
 
   return (
     <>
@@ -225,6 +334,11 @@ function AlbumBrowseVirtualized({
         onDirectionChange={(mode) =>
           setLayoutConfig((nv) => ({ ...nv!, directionMode: mode }))
         }
+        onDoublePageChange={(enabled) =>
+          setLayoutConfig((nv) => ({ ...nv!, doublePage: enabled }))
+        }
+        showThumbs={showThumbs}
+        onToggleThumbs={() => setShowThumbs((prev) => !prev)}
       />
       <main
         className={cn(parentClz, "relative", "overflow-visible")}
@@ -265,30 +379,66 @@ function AlbumBrowseVirtualized({
             }}
           >
             {virtualItems.map((virtualRow) => {
-              const edge = imageEdges[virtualRow.index];
+              const rowPages = doublePage
+                ? [virtualRow.index * 2, virtualRow.index * 2 + 1].filter(
+                    (p) => p < totalCount,
+                  )
+                : [virtualRow.index];
+              const rowEdges = rowPages.map((p) => imageEdges[p]);
+              const rowLoaded = rowEdges.every(
+                (edge, i) =>
+                  edge?.node ||
+                  rowPages[i] >= imageEdges.length ||
+                  rowPages[i] >= totalCount,
+              );
               const isLoading =
-                virtualRow.index >= imageEdges.length && isLoadingNext;
+                !rowLoaded && isLoadingNext && !hasPrevious;
+              const pageLabel = doublePage
+                ? rowPages.length === 2
+                  ? `${rowPages[0] + 1}-${rowPages[1] + 1}/${totalCount}`
+                  : `${rowPages[0] + 1}/${totalCount}`
+                : `${virtualRow.index + 1}/${totalCount}`;
 
               return (
                 <div
                   key={virtualRow.key}
                   data-index={virtualRow.index}
                   ref={virtualizer.measureElement}
-                  className="flex items-center justify-center py-2 md:py-4"
+                  className={cn(
+                    "relative flex items-center justify-center py-2 md:py-4",
+                    doublePage && "gap-2 md:gap-4",
+                  )}
                 >
-                  {edge?.node ? (
-                    <div className="relative w-full">
-                      <div className="w-full flex items-center justify-center">
-                        <AlbumImage
-                          emptyHeight={availableHeight}
-                          image={edge.node}
-                          docPath={docPath}
-                        />
-                      </div>
-                      <span className="absolute bottom-2 right-2 text-xs text-muted-foreground/60 tabular-nums pointer-events-none select-none">
-                        {virtualRow.index + 1}/{totalCount}
-                      </span>
-                    </div>
+                  {rowLoaded ? (
+                    rowPages.map((page, i) => {
+                      const edge = rowEdges[i];
+                      const node = edge?.node;
+                      if (!node) return null;
+                      return (
+                        <div
+                          key={page}
+                          className={cn(
+                            "relative w-full",
+                            doublePage && "w-1/2",
+                          )}
+                        >
+                          <div className="w-full flex items-center justify-center">
+                            <AlbumImage
+                              emptyHeight={availableHeight}
+                              image={node}
+                              docPath={docPath}
+                              priority={page >= preloadFrom && page <= preloadTo}
+                              onClick={() => setLightboxPage(page)}
+                            />
+                          </div>
+                          {!doublePage && (
+                            <span className="absolute bottom-2 right-2 text-xs text-muted-foreground/60 tabular-nums pointer-events-none select-none">
+                              {pageLabel}
+                            </span>
+                          )}
+                        </div>
+                      );
+                    })
                   ) : isLoading ? (
                     <div className="w-full flex items-center justify-center p-2 md:p-4">
                       <Skeleton
@@ -298,14 +448,17 @@ function AlbumBrowseVirtualized({
                     </div>
                   ) : (
                     <div style={{ height: availableHeight }}>
-                      {virtualRow.index >= imageEdges.length
-                        ? hasNext
+                      {virtualRow.index >= rowCount - 1 && !hasNext
+                        ? "End of album"
+                        : hasNext
                           ? "Loading more..."
-                          : "End of album"
-                        : hasPrevious
-                          ? "Loading previous..."
                           : "Start of album"}
                     </div>
+                  )}
+                  {doublePage && rowLoaded && (
+                    <span className="absolute bottom-2 right-2 text-xs text-muted-foreground/60 tabular-nums pointer-events-none select-none">
+                      {pageLabel}
+                    </span>
                   )}
                 </div>
               );
@@ -318,7 +471,8 @@ function AlbumBrowseVirtualized({
         size="icon"
         onClick={scrollToTop}
         className={cn(
-          "fixed right-6 z-50 rounded-full shadow-lg transition-all duration-300 bottom-[8.5rem]",
+          "fixed right-6 z-50 rounded-full shadow-lg transition-all duration-300",
+          showThumbs ? "bottom-[10.5rem]" : "bottom-[8.5rem]",
           showUp
             ? "opacity-100 translate-x-0"
             : "opacity-0 translate-x-4 pointer-events-none",
@@ -331,7 +485,8 @@ function AlbumBrowseVirtualized({
         size="icon"
         onClick={scrollToBottom}
         className={cn(
-          "fixed right-6 z-50 rounded-full shadow-lg transition-all duration-300 bottom-10",
+          "fixed right-6 z-50 rounded-full shadow-lg transition-all duration-300",
+          showThumbs ? "bottom-24" : "bottom-10",
           showDown
             ? "opacity-100 translate-x-0"
             : "opacity-0 translate-x-4 pointer-events-none",
@@ -340,6 +495,27 @@ function AlbumBrowseVirtualized({
       >
         <ArrowDownToLine className="h-4 w-4" />
       </Button>
+
+      {showThumbs && (
+        <ThumbnailStrip
+          edges={imageEdges}
+          docPath={docPath}
+          currentIndex={currentPage}
+          onSelect={scrollToPage}
+        />
+      )}
+
+      {lightboxPage !== null && (
+        <LightboxPage
+          key={lightboxPage}
+          page={lightboxPage}
+          edges={imageEdges}
+          docPath={docPath}
+          totalCount={totalCount}
+          onPageChange={setLightboxPage}
+          onClose={() => setLightboxPage(null)}
+        />
+      )}
 
       <AlbumEditSidebar
         album={{
