@@ -1,0 +1,68 @@
+/**
+ * ESM wrapper for relay-runtime during SSR.
+ * Uses Node's createRequire to load the CJS module natively,
+ * then re-exports both default and all named exports.
+ */
+import { createRequire } from "node:module";
+
+const require = createRequire(import.meta.url);
+const mod = require("relay-runtime");
+
+export default mod;
+export const {
+  Environment,
+  Network,
+  Observable,
+  RecordSource,
+  Store,
+  FetchFunction,
+  SubscribeFunction,
+  IEnvironment,
+  ConcreteRequest,
+  ConcreteNode,
+  ReaderFragment,
+  ReaderInlineDataFragment,
+  ReaderRefetchMetadata,
+  ReaderPaginationMetadata,
+  ReaderRelayResolverReaderFragment,
+  RefetchableConcreteRequest,
+  Mutation,
+  RequestParameters,
+  Variables,
+  CacheConfig,
+  UploadableMap,
+  Query,
+  Fragment,
+  GraphQLTaggedNode,
+  MutationConfig,
+  DeclarativeMutationConfig,
+  RangeAdd,
+  ConnectionHandler,
+  ConnectionInterface,
+  MutationHandlers,
+  RelayDefaultHandlerProvider,
+  applyOptimisticMutation,
+  commitLocalUpdate,
+  commitMutation,
+  fetchQuery,
+  graphql,
+  readInlineData,
+  createFragmentSpecResolver,
+  createOperationDescriptor,
+  getDataFromObject,
+  getFragmentIdentifier,
+  getPaginationVariables,
+  getPreloadedQuery,
+  getRefetchMetadata,
+  getPaginationMetadata,
+  getPendingOperationsForFragment,
+  getValueAtPath,
+  isRelayModernEnvironment,
+  isScalarAndEqual,
+  preloadQuery,
+  PromiseRPC,
+  readFragment,
+  RefetchFn,
+  RelayFeatureFlags,
+  __internal,
+} = mod;

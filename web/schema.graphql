@@ -1,0 +1,419 @@
+type ActiveTask {
+	taskId: String!
+	taskType: TaskType!
+	description: String!
+	workerId: Int!
+	startedAt: DateTime!
+	durationSecs: Float!
+	progress: Float
+}
+
+input AddTagToAlbumInput {
+	albumId: String!
+	tagId: String!
+	clientMutationId: String
+}
+
+type AddTagToAlbumPayload {
+	tag: Tag!
+	clientMutationId: String
+}
+
+type Album implements Node {
+	docId: Int!
+	id: String!
+	title: String
+	pageTitle: String
+	pageDate: DateTime
+	status: Int!
+	count: Int!
+	url: String!
+	tags: [Tag!]!
+	images(after: String, before: String, first: Int, last: Int): ImagesConnection!
+}
+
+type AlbumSearchResult {
+	albums: [Album!]!
+	total: Int!
+	page: Int!
+	pageSize: Int!
+	totalPages: Int!
+}
+
+type AlbumsConnection {
+	"""
+	Information to aid in pagination.
+	"""
+	pageInfo: PageInfo!
+	"""
+	A list of edges.
+	"""
+	edges: [AlbumsEdge!]!
+	"""
+	A list of nodes.
+	"""
+	nodes: [Album!]!
+	totalCount: Int!
+}
+
+"""
+An edge in a connection.
+"""
+type AlbumsEdge {
+	"""
+	The item at the end of the edge
+	"""
+	node: Album!
+	"""
+	A cursor for use in pagination
+	"""
+	cursor: String!
+}
+
+input CleanUpInput {
+	keepRecent: Int!
+	clientMutationId: String
+}
+
+type CleanUpPayload {
+	removedCount: Int!
+	remainingCompleted: Int!
+	clientMutationId: String
+}
+
+input CreateAlbumInput {
+	url: String!
+	clientMutationId: String
+}
+
+type CreateAlbumPayload {
+	album: Album!
+	clientMutationId: String
+}
+
+input CreateTagInput {
+	name: String!
+	description: String
+	clientMutationId: String
+}
+
+type CreateTagPayload {
+	tag: Tag!
+	clientMutationId: String
+}
+
+"""
+A datetime with timezone offset.
+
+The input is a string in RFC3339 format, e.g. "2022-01-12T04:00:19.12345Z"
+or "2022-01-12T04:00:19+03:00". The output is also a string in RFC3339
+format, but it is always normalized to the UTC (Z) offset, e.g.
+"2022-01-12T04:00:19.12345Z".
+"""
+scalar DateTime
+
+input DeleteAlbumInput {
+	id: String!
+	clientMutationId: String
+}
+
+type DeleteAlbumPayload {
+	deletedId: String!
+	clientMutationId: String
+}
+
+input DeleteTagInput {
+	id: String!
+	clientMutationId: String
+}
+
+type DeleteTagPayload {
+	deletedId: String!
+	clientMutationId: String
+}
+
+input EnqueueTaskInput {
+	id: String!
+	clientMutationId: String
+}
+
+type EnqueueTaskPayload {
+	task: Task!
+	clientMutationId: String
+}
+
+type Image implements Node {
+	picId: Int!
+	id: String!
+	docId: String!
+	url: String!
+	seq: Int!
+	status: Int!
+	createdAt: DateTime!
+	updatedAt: DateTime!
+}
+
+type ImagesConnection {
+	"""
+	Information to aid in pagination.
+	"""
+	pageInfo: PageInfo!
+	"""
+	A list of edges.
+	"""
+	edges: [ImagesEdge!]!
+	"""
+	A list of nodes.
+	"""
+	nodes: [Image!]!
+	totalCount: Int!
+}
+
+"""
+An edge in a connection.
+"""
+type ImagesEdge {
+	"""
+	The item at the end of the edge
+	"""
+	node: Image!
+	"""
+	A cursor for use in pagination
+	"""
+	cursor: String!
+}
+
+type MutationRoot {
+	addAlbum(input: CreateAlbumInput!): CreateAlbumPayload!
+	updateAlbum(input: UpdateAlbumInput!): UpdateAlbumPayload!
+	deleteAlbum(input: DeleteAlbumInput!): DeleteAlbumPayload!
+	enqueueTask(input: EnqueueTaskInput!): EnqueueTaskPayload!
+	cleanupCompleted(input: CleanUpInput!): CleanUpPayload!
+	createTag(input: CreateTagInput!): CreateTagPayload!
+	updateTag(input: UpdateTagInput!): UpdateTagPayload!
+	deleteTag(input: DeleteTagInput!): DeleteTagPayload!
+	addTagToAlbum(input: AddTagToAlbumInput!): AddTagToAlbumPayload!
+	removeTagFromAlbum(input: RemoveTagFromAlbumInput!): RemoveTagFromAlbumPayload!
+}
+
+interface Node {
+	"""
+	The id of the object
+	"""
+	id: String!
+}
+
+"""
+Information about pagination in a connection
+"""
+type PageInfo {
+	"""
+	When paginating backwards, are there more items?
+	"""
+	hasPreviousPage: Boolean!
+	"""
+	When paginating forwards, are there more items?
+	"""
+	hasNextPage: Boolean!
+	"""
+	When paginating backwards, the cursor to continue.
+	"""
+	startCursor: String
+	"""
+	When paginating forwards, the cursor to continue.
+	"""
+	endCursor: String
+}
+
+type QueryRoot {
+	randomAlbum: Album!
+	album(id: ID!): Album!
+	albums(after: String, before: String, first: Int, last: Int, order: SortOrder, title: String): AlbumsConnection!
+	albumSearch(keyword: String, page: Int! = 1, pageSize: Int! = 10): AlbumSearchResult!
+	image(id: String!): Image!
+	tasks: [Task!]!
+	activeTasks: [ActiveTask!]!
+	node(id: String!): Node
+	nodes(ids: [String!]!): [Node]!
+	tag(id: ID!): Tag!
+	tags: [Tag!]!
+	tagSearch(keyword: String, albumId: ID, first: Int): [Tag!]!
+	albumsByTag(id: ID!, after: String, before: String, first: Int, last: Int): AlbumsConnection!
+}
+
+type QueueCleared implements TaskEvent {
+	type: TaskEventType!
+}
+
+input RemoveTagFromAlbumInput {
+	albumId: String!
+	tagId: String!
+	clientMutationId: String
+}
+
+type RemoveTagFromAlbumPayload {
+	removedTagId: String!
+	clientMutationId: String
+}
+
+enum SortOrder {
+	ASC
+	DESC
+}
+
+type SubscriptionRoot {
+	events: TaskEvent!
+}
+
+type Tag implements Node {
+	tagId: Int!
+	id: String!
+	name: String!
+	description: String
+	albumCount: Int!
+	albums: AlbumsConnection!
+}
+
+type Task {
+	id: String!
+	taskType: TaskType!
+	innerId: String
+	status: TaskStatus!
+	createdAt: DateTime!
+	startedAt: DateTime
+	completedAt: DateTime
+	result: String
+	error: String
+}
+
+type TaskAdded implements TaskEvent {
+	type: TaskEventType!
+	task: Task!
+}
+
+interface TaskEvent {
+	"""
+	The type of a task event
+	"""
+	type: TaskEventType!
+}
+
+enum TaskEventType {
+	TASK_ADDED
+	TASK_UPDATED
+	TASK_REMOVED
+	TASK_PROGRESS
+	QUEUE_CLEARED
+}
+
+type TaskProgress implements TaskEvent {
+	type: TaskEventType!
+	taskId: String!
+	progress: Float!
+}
+
+type TaskRemoved implements TaskEvent {
+	type: TaskEventType!
+	taskId: String!
+}
+
+enum TaskStatus {
+	PENDING
+	PROCESSING
+	COMPLETED
+	FAILED
+}
+
+enum TaskType {
+	ALBUM_PARSE
+	ALBUM_DOWNLOAD
+	IMAGE_DOWNLOAD
+	CBZ_ARCHIVE
+	SCAN_DIR
+	REMOVE_CBZ
+	FS_CBZ_ADDED
+	FS_CBZ_REMOVED
+	HTML_PARSE_ALL
+}
+
+type TaskUpdated implements TaskEvent {
+	type: TaskEventType!
+	task: Task!
+}
+
+input UpdateAlbumInput {
+	id: String!
+	clientMutationId: String
+	pageTitle: String
+	pageDate: DateTime
+	title: String
+	series: String
+	number: String
+	count: String
+	volume: String
+	summary: String
+	notes: String
+	year: Int
+	month: Int
+	day: Int
+	writer: String
+	penciller: String
+	inker: String
+	colorist: String
+	letterer: String
+	coverArtist: String
+	editor: String
+	publisher: String
+	imprint: String
+	genre: String
+	tags: String
+	web: String
+	pageCount: String
+	language: String
+	format: String
+	blackAndWhite: Boolean
+	characters: String
+	teams: String
+	locations: String
+	scanInformation: String
+	storyArc: String
+	seriesGroup: String
+	ageRating: String
+	communityRating: String
+	criticalRating: String
+}
+
+type UpdateAlbumPayload {
+	album: Album!
+	clientMutationId: String
+}
+
+input UpdateTagInput {
+	id: String!
+	name: String
+	description: String
+	clientMutationId: String
+}
+
+type UpdateTagPayload {
+	tag: Tag!
+	clientMutationId: String
+}
+
+"""
+Directs the executor to include this field or fragment only when the `if` argument is true.
+"""
+directive @include(if: Boolean!) on FIELD | FRAGMENT_SPREAD | INLINE_FRAGMENT
+"""
+Directs the executor to skip this field or fragment when the `if` argument is true.
+"""
+directive @skip(if: Boolean!) on FIELD | FRAGMENT_SPREAD | INLINE_FRAGMENT
+"""
+Provides a scalar specification URL for specifying the behavior of custom scalar types.
+"""
+directive @specifiedBy(url: String!) on SCALAR
+schema {
+	query: QueryRoot
+	mutation: MutationRoot
+	subscription: SubscriptionRoot
+}
