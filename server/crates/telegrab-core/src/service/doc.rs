@@ -78,6 +78,13 @@ pub async fn get_random_doc(pool: &PgPool) -> Result<Doc, sqlx::Error> {
     repository::doc::find_random(pool).await
 }
 
+pub async fn get_random_doc_excluding(
+    pool: &PgPool,
+    exclude_ids: &[i32],
+) -> Result<Doc, sqlx::Error> {
+    repository::doc::find_random_excluding(pool, exclude_ids).await
+}
+
 pub async fn get_docs_by_ids(pool: &PgPool, ids: &[i32]) -> Result<Vec<Doc>, sqlx::Error> {
     repository::doc::find_by_ids(pool, ids).await
 }

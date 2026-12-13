@@ -1052,9 +1052,14 @@ type PageInfo {
 
 type QueryRoot {
 	"""
-	Get a random album
+	Get a random album, optionally excluding specific album ids
 	"""
-	randomAlbum: Album!
+	randomAlbum(
+		"""
+		Global ids to exclude from the pick
+		"""
+		excludeIds: [String!]
+	): Album!
 	"""
 	Get a single album by its global ID
 	"""

@@ -24,6 +24,22 @@ pub async fn find_random(pool: &PgPool) -> Result<Doc, sqlx::Error> {
     query_as(sql).fetch_one(pool).await
 }
 
+pub async fn find_random_excluding(
+    pool: &PgPool,
+    exclude_ids: &[i32],
+) -> Result<Doc, sqlx::Error> {
+    let mut qb: QueryBuilder<sqlx_postgres::Postgres> = QueryBuilder::new(
+        "SELECT doc.*, cbz.id as cbz_id FROM doc left join cbz on doc.id = cbz.doc_id",
+    );
+    if !exclude_ids.is_empty() {
+        qb.push(" WHERE doc.id <> ALL(")
+            .push_bind(exclude_ids.to_vec())
+            .push(")");
+    }
+    qb.push(" ORDER BY RANDOM() LIMIT 1");
+    qb.build_query_as().fetch_one(pool).await
+}
+
 pub async fn find_by_ids(pool: &PgPool, ids: &[i32]) -> Result<Vec<Doc>, sqlx::Error> {
     let sql = "SELECT doc.*, cbz.id as cbz_id FROM doc left join cbz on doc.id = cbz.doc_id WHERE doc.id = ANY($1)";
     query_as(sql).bind(ids).fetch_all(pool).await

@@ -1,15 +1,18 @@
 import { graphql } from "relay-runtime";
 import { useLazyLoadQuery, usePaginationFragment } from "react-relay";
 import type { AlbumBrowseQuery as AlbumBrowseQueryType } from "./__generated__/AlbumBrowseQuery.graphql";
+import type { AlbumBrowseRandomAlbumQuery as AlbumBrowseRandomAlbumQueryType } from "./__generated__/AlbumBrowseRandomAlbumQuery.graphql";
 import type { AlbumBrowseFragment$data } from "./__generated__/AlbumBrowseFragment.graphql";
 import type { AlbumImagesRefetchQuery } from "./__generated__/AlbumImagesRefetchQuery.graphql";
 import type { AlbumBrowseFragment$key } from "./__generated__/AlbumBrowseFragment.graphql";
 import { generateDocPath, generatePicUrl } from "@/utils";
+import { RelayEnvironment } from "@/relay/RelayEnvironment";
 import AlbumImage from "./AlbumImage";
 import { AlbumImageFragment } from "@/graphql/fragments";
 import type { AlbumImageFragment$key } from "./__generated__/AlbumImageFragment.graphql";
 import { useCallback, useEffect, useRef, useState, Suspense, type ReactNode } from "react";
-import { useFragment } from "react-relay";
+import { useNavigate } from "@tanstack/react-router";
+import { fetchQuery, useFragment } from "react-relay";
 import {
   useVirtualizer,
   useWindowVirtualizer,
@@ -38,6 +41,14 @@ const AlbumBrowseQuery = graphql`
   query AlbumBrowseQuery($albumId: String!) {
     node(id: $albumId) {
       ...AlbumBrowseFragment @dangerously_unaliased_fixme
+    }
+  }
+`;
+
+const AlbumBrowseRandomAlbumQuery = graphql`
+  query AlbumBrowseRandomAlbumQuery($excludeIds: [String!]) {
+    randomAlbum(excludeIds: $excludeIds) {
+      id
     }
   }
 `;
@@ -445,6 +456,42 @@ function AlbumBrowseVirtualized({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [currentPage, totalCount, scrollToPage, lightboxPage, isRtl]);
+
+  // "Another one" (r): jump straight to a different random album, skipping
+  // typed input and the lightbox. Reuses the header query with the current
+  // album excluded so the dice never lands back on the same book.
+  const navigate = useNavigate();
+  useEffect(() => {
+    if (lightboxPage !== null) return;
+    const onKey = async (e: KeyboardEvent) => {
+      if (e.key !== "r" || e.metaKey || e.ctrlKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      e.preventDefault();
+      try {
+        const result = await fetchQuery<AlbumBrowseRandomAlbumQueryType>(
+          RelayEnvironment,
+          AlbumBrowseRandomAlbumQuery,
+          { excludeIds: [albumId] },
+        ).toPromise();
+        const nextId = result?.randomAlbum?.id;
+        if (nextId && nextId !== albumId) {
+          await navigate({ to: "/album/$id", params: { id: nextId } });
+        }
+      } catch (error) {
+        console.error("Failed to fetch another random album:", error);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [albumId, lightboxPage, navigate]);
 
   function scrollToTop() {
     virtualizer.scrollToIndex(0, { behavior: "smooth" });

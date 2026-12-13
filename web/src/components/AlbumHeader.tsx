@@ -1,12 +1,25 @@
 import { useEffect, useCallback } from "react";
+import { useNavigate } from "@tanstack/react-router";
+import { fetchQuery } from "react-relay";
+import type { AlbumHeaderRandomAlbumQuery as AlbumHeaderRandomAlbumQueryType } from "./__generated__/AlbumHeaderRandomAlbumQuery.graphql";
+import { RelayEnvironment } from "@/relay/RelayEnvironment";
+import { graphql } from "relay-runtime";
 import { useHeader } from "@/contexts/HeaderContext";
 import Timestamp from "./Timestamp";
 import { LayoutToggle } from "./LayoutToggle";
 import type { LayoutConfig } from "./LayoutToggle";
 import { Button } from "@/components/ui/button";
-import { Images } from "lucide-react";
+import { Dices, Images } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { FavoriteHeart } from "./FavoriteHeart";
+
+const AlbumHeaderRandomAlbumQuery = graphql`
+  query AlbumHeaderRandomAlbumQuery($excludeIds: [String!]) {
+    randomAlbum(excludeIds: $excludeIds) {
+      id
+    }
+  }
+`;
 
 interface AlbumHeaderProps {
   count: number;
@@ -36,7 +49,25 @@ export function AlbumHeader({
   onToggleThumbs,
 }: AlbumHeaderProps) {
   const { setHeaderContent } = useHeader();
+  const navigate = useNavigate();
   const titleInfo = `${title || pageTitle}`;
+
+  const fetchAnotherRandomAlbum = useCallback(async () => {
+    if (!albumId) return;
+    try {
+      const result = await fetchQuery<AlbumHeaderRandomAlbumQueryType>(
+        RelayEnvironment,
+        AlbumHeaderRandomAlbumQuery,
+        { excludeIds: [albumId] },
+      ).toPromise();
+      const nextId = result?.randomAlbum?.id;
+      if (nextId && nextId !== albumId) {
+        await navigate({ to: "/album/$id", params: { id: nextId } });
+      }
+    } catch (error) {
+      console.error("Failed to fetch another random album:", error);
+    }
+  }, [albumId, navigate]);
 
   const handleLayoutChange = useCallback(
     (mode: "horizontal" | "vertical") => {
@@ -70,6 +101,15 @@ export function AlbumHeader({
           />
         )}
         <Button
+          variant="ghost"
+          size="sm"
+          className={cn("h-8 w-8 px-0")}
+          onClick={fetchAnotherRandomAlbum}
+          title="Another one (r)"
+        >
+          <Dices className="h-4 w-4" />
+        </Button>
+        <Button
           variant={showThumbs ? "secondary" : "ghost"}
           size="sm"
           className={cn("h-8 w-8 px-0")}
@@ -100,6 +140,7 @@ export function AlbumHeader({
     layoutConfig?.doublePage,
     showThumbs,
     setHeaderContent,
+    fetchAnotherRandomAlbum,
     handleLayoutChange,
     handleDirectionChange,
     onDoublePageChange,

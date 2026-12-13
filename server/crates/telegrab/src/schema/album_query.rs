@@ -317,10 +317,21 @@ pub struct AlbumQuery;
 
 #[Object]
 impl AlbumQuery {
-    /// Get a random album
-    async fn random_album(&self, ctx: &Context<'_>) -> async_graphql::Result<Album> {
+    /// Get a random album, optionally excluding specific album ids
+    async fn random_album(
+        &self,
+        ctx: &Context<'_>,
+        #[graphql(desc = "Global ids to exclude from the pick")] exclude_ids: Option<Vec<String>>,
+    ) -> async_graphql::Result<Album> {
         let pool = ctx.data::<ArcPgPool>()?;
-        let doc = service::doc::get_random_doc(pool).await?;
+        let mut excluded = Vec::new();
+        for raw in exclude_ids.unwrap_or_default() {
+            // Lenient: skip malformed ids instead of failing the whole query
+            if let Ok((_, id)) = from_global_id(&raw) {
+                excluded.push(id as i32);
+            }
+        }
+        let doc = service::doc::get_random_doc_excluding(pool, &excluded).await?;
         let album = doc.into();
         Ok(album)
     }
