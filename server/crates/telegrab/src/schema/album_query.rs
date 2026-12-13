@@ -11,7 +11,10 @@ use async_graphql::dataloader::{DataLoader, Loader, LruCache};
 use async_graphql::{ComplexObject, Context, ID, Object, OutputType, SimpleObject, connection};
 use std::collections::HashMap;
 use std::sync::Arc;
+use telegrab_model::Direction;
 use telegrab_model::SortOrder;
+use telegrab_model::dto::doc::AlbumSortBy;
+use telegrab_model::dto::pagination::CursorBasedPaginationResponse;
 use telegrab_model::entity::doc::Doc;
 use time::OffsetDateTime;
 
@@ -235,7 +238,12 @@ impl AlbumQuery {
         Ok(album)
     }
 
-    /// List all albums with cursor-based pagination
+    /// List all albums with cursor-based pagination.
+    ///
+    /// Without any filter/sort argument the legacy id-seek cursor path is used;
+    /// once a filter or `sortBy` is provided the listing switches to
+    /// offset-based pagination over the filtered, ordered result set (cursor
+    /// values are row offsets of that result set).
     #[allow(clippy::too_many_arguments)]
     async fn albums(
         &self,
@@ -250,6 +258,21 @@ impl AlbumQuery {
         last: Option<i32>,
         #[graphql(desc = "Sort order (ascending or descending)")] order: Option<SortOrder>,
         #[graphql(desc = "Filter by title (partial match)")] title: Option<String>,
+        #[graphql(desc = "Filter by exact status (0=imported, 1=processing, 2=complete)")]
+        status: Option<i16>,
+        #[graphql(
+            desc = "Filter to albums tagged with ALL of these tag ids (global ids)"
+        )]
+        tag_ids: Option<Vec<ID>>,
+        #[graphql(desc = "Inclusive lower bound on publication date")] date_from: Option<
+            OffsetDateTime,
+        >,
+        #[graphql(desc = "Inclusive upper bound on publication date")] date_to: Option<
+            OffsetDateTime,
+        >,
+        #[graphql(desc = "Inclusive lower bound on image count")] min_count: Option<i32>,
+        #[graphql(desc = "Inclusive upper bound on image count")] max_count: Option<i32>,
+        #[graphql(desc = "Sort field (defaults to id)")] sort_by: Option<AlbumSortBy>,
     ) -> async_graphql::Result<
         Connection<
             String,
@@ -261,6 +284,33 @@ impl AlbumQuery {
         >,
     > {
         let pool = ctx.data::<ArcPgPool>()?;
+
+        let filter = telegrab_model::dto::doc::AlbumFilter {
+            status,
+            tag_ids: match tag_ids {
+                Some(ids) => {
+                    let mut decoded = Vec::with_capacity(ids.len());
+                    for id in ids {
+                        let (ty, raw) = from_global_id(id.0.as_str())?;
+                        if ty != RelayTy::Tag {
+                            return Err(async_graphql::Error::new(
+                                "tagIds entries must be Tag global ids",
+                            ));
+                        }
+                        decoded.push(raw as i32);
+                    }
+                    Some(decoded)
+                }
+                None => None,
+            },
+            date_from,
+            date_to,
+            min_count,
+            max_count,
+        };
+        let sort_by = sort_by.unwrap_or(AlbumSortBy::Id);
+        let legacy_path = filter.is_empty() && sort_by == AlbumSortBy::Id;
+
         connection::query(
             after,
             before,
@@ -269,14 +319,69 @@ impl AlbumQuery {
             |after, before, first, last| async move {
                 let pagination = process_pagination(after, before, first, last)
                     .map_err(|e| async_graphql::Error::new(e.message.to_string()))?;
-                let paged_docs = service::doc::get_cursor_based_pagination_docs(
-                    pool,
-                    pagination,
-                    order.unwrap_or(SortOrder::Asc),
-                    title,
-                )
-                .await
-                .map_err(|e| async_graphql::Error::new(format!("{}", e)))?;
+
+                let (paged_docs, edge_offset) = if legacy_path {
+                    (
+                        service::doc::get_cursor_based_pagination_docs(
+                            pool,
+                            pagination,
+                            order.unwrap_or(SortOrder::Asc),
+                            title,
+                        )
+                        .await
+                        .map_err(|e| async_graphql::Error::new(format!("{}", e)))?,
+                        None,
+                    )
+                } else {
+                    let total =
+                        service::doc::count_docs_filtered(pool, &filter)
+                            .await
+                            .map_err(|e| async_graphql::Error::new(format!("{}", e)))?
+                            as usize;
+                    let limit = pagination.limit as i64;
+                    let cursor = pagination.cursor.map(|c| c as i64);
+                    let (offset, want, has_prev, has_next) = match pagination.direction {
+                        Direction::Forward => {
+                            let start = cursor.map(|c| c + 1).unwrap_or(0);
+                            (start, limit + 1, start > 0, false)
+                        }
+                        Direction::Backward => {
+                            let end = cursor.unwrap_or(total as i64);
+                            let start = (end - limit).max(0);
+                            (
+                                start,
+                                end - start,
+                                start > 0,
+                                cursor.is_some() && (end as usize) < total,
+                            )
+                        }
+                    };
+                    let mut docs = service::doc::list_docs_filtered(
+                        pool,
+                        &filter,
+                        sort_by,
+                        order.unwrap_or(SortOrder::Asc),
+                        want,
+                        offset,
+                    )
+                    .await
+                    .map_err(|e| async_graphql::Error::new(format!("{}", e)))?;
+                    let mut has_next = has_next;
+                    if pagination.direction == Direction::Forward {
+                        has_next = docs.len() > pagination.limit;
+                        docs.truncate(pagination.limit);
+                    }
+                    (
+                        CursorBasedPaginationResponse {
+                            data: docs,
+                            total: total as u64,
+                            has_next,
+                            has_prev,
+                        },
+                        Some(offset),
+                    )
+                };
+
                 let albums: Vec<Album> =
                     paged_docs.data.into_iter().map(|doc| doc.into()).collect();
                 let mut connection = Connection::with_additional_fields(
@@ -286,13 +391,15 @@ impl AlbumQuery {
                         total_count: paged_docs.total as usize,
                     },
                 );
-                connection.edges.extend(albums.into_iter().map(|n| {
-                    Edge::with_additional_fields(
-                        offset_to_cursor(n.doc_id as usize),
-                        n,
-                        EmptyFields,
-                    )
-                }));
+                connection.edges.extend(albums.into_iter().enumerate().map(
+                    |(idx, n)| {
+                        let cursor = match edge_offset {
+                            Some(base) => offset_to_cursor(base as usize + idx),
+                            None => offset_to_cursor(n.doc_id as usize),
+                        };
+                        Edge::with_additional_fields(cursor, n, EmptyFields)
+                    },
+                ));
                 Ok::<_, async_graphql::Error>(connection)
             },
         )

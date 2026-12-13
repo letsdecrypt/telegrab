@@ -1,7 +1,7 @@
 use crate::service::helper::build_cursor_pagination;
 use sqlx_postgres::PgPool;
 use telegrab_db as repository;
-use telegrab_model::dto::doc::{CreateDocReq, UpdateDocReq};
+use telegrab_model::dto::doc::{AlbumFilter, AlbumSortBy, CreateDocReq, UpdateDocReq};
 use telegrab_model::dto::pagination::{CursorBasedPaginationResponse, PaginationResponse};
 use telegrab_model::dto::pagination::{PaginationQuery, RefineSortOrder};
 use telegrab_model::entity::doc::{Doc, TelegraphPost};
@@ -214,4 +214,83 @@ pub async fn search_docs_by_keyword(
 pub async fn count_docs_by_keyword(pool: &PgPool, keyword: &str) -> Result<i64, sqlx::Error> {
     let pattern = format!("%{}%", keyword);
     repository::doc::count_by_keyword(pool, &pattern).await
+}
+
+/// Build the ORDER BY clause for filtered album listings. The output is a
+/// constant SQL fragment (never user input); the sort key is appended with the
+/// stable `doc.id` tiebreaker so offset pagination stays deterministic.
+pub fn album_order_clause(sort_by: AlbumSortBy, sort_order: SortOrder) -> String {
+    let dir = match sort_order {
+        SortOrder::Asc => "ASC",
+        SortOrder::Desc => "DESC",
+    };
+    match sort_by {
+        AlbumSortBy::Id => format!("doc.id {}", dir),
+        AlbumSortBy::Title => format!("doc.title {}, doc.id {}", dir, dir),
+        AlbumSortBy::PageDate => format!("doc.page_date {}, doc.id {}", dir, dir),
+        AlbumSortBy::PageCount => format!("doc.page_count {}, doc.id {}", dir, dir),
+    }
+}
+
+/// Count docs matching the filter
+pub async fn count_docs_filtered(
+    pool: &PgPool,
+    filter: &AlbumFilter,
+) -> Result<i64, sqlx::Error> {
+    repository::doc::count_docs_filtered(pool, filter).await
+}
+
+/// List docs matching the filter with LIMIT/OFFSET pagination
+pub async fn list_docs_filtered(
+    pool: &PgPool,
+    filter: &AlbumFilter,
+    sort_by: AlbumSortBy,
+    sort_order: SortOrder,
+    limit: i64,
+    offset: i64,
+) -> Result<Vec<Doc>, sqlx::Error> {
+    let order_by = album_order_clause(sort_by, sort_order);
+    repository::doc::find_docs_filtered(pool, filter, &order_by, limit, offset).await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use time::macros::datetime;
+
+    #[test]
+    fn album_order_clause_is_stable_and_tiebroken() {
+        assert_eq!(album_order_clause(AlbumSortBy::Id, SortOrder::Asc), "doc.id ASC");
+        assert_eq!(
+            album_order_clause(AlbumSortBy::Title, SortOrder::Desc),
+            "doc.title DESC, doc.id DESC"
+        );
+        assert_eq!(
+            album_order_clause(AlbumSortBy::PageDate, SortOrder::Asc),
+            "doc.page_date ASC, doc.id ASC"
+        );
+        assert_eq!(
+            album_order_clause(AlbumSortBy::PageCount, SortOrder::Desc),
+            "doc.page_count DESC, doc.id DESC"
+        );
+    }
+
+    #[test]
+    fn album_filter_is_empty_detects_all_none() {
+        let mut filter = AlbumFilter::default();
+        assert!(filter.is_empty());
+        filter.min_count = Some(3);
+        assert!(!filter.is_empty());
+    }
+
+    #[test]
+    fn album_filter_defaults_compile() {
+        // datetime macro sanity check for the date range filter path
+        let from = datetime!(2026-01-01 0:00 UTC);
+        let filter = AlbumFilter {
+            date_from: Some(from),
+            ..Default::default()
+        };
+        assert!(!filter.is_empty());
+    }
 }

@@ -1,5 +1,49 @@
+use async_graphql::Enum;
 use serde::Deserialize;
 use time::OffsetDateTime;
+
+/// Sort field for album listings
+#[derive(Debug, Copy, Clone, Eq, PartialEq, Enum)]
+pub enum AlbumSortBy {
+    /// Internal database id (import order)
+    Id,
+    /// Album title
+    Title,
+    /// Publication date (page_date)
+    PageDate,
+    /// Number of images
+    PageCount,
+}
+
+/// Combined filters for album listings.
+/// All fields are optional and combined with logical AND; empty filter matches everything.
+#[derive(Debug, Clone, Default)]
+pub struct AlbumFilter {
+    /// Exact doc.status match
+    pub status: Option<i16>,
+    /// Albums tagged with ALL of these tag ids
+    pub tag_ids: Option<Vec<i32>>,
+    /// Inclusive lower bound on page_date
+    pub date_from: Option<OffsetDateTime>,
+    /// Inclusive upper bound on page_date
+    pub date_to: Option<OffsetDateTime>,
+    /// Inclusive lower bound on image count
+    pub min_count: Option<i32>,
+    /// Inclusive upper bound on image count
+    pub max_count: Option<i32>,
+}
+
+impl AlbumFilter {
+    /// True when no filter condition is set
+    pub fn is_empty(&self) -> bool {
+        self.status.is_none()
+            && self.tag_ids.is_none()
+            && self.date_from.is_none()
+            && self.date_to.is_none()
+            && self.min_count.is_none()
+            && self.max_count.is_none()
+    }
+}
 
 // 创建用户的请求体（API 入参）
 #[derive(Debug, Clone, Deserialize)]

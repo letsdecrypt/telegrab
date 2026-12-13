@@ -1,6 +1,6 @@
-use sqlx::{AssertSqlSafe, query, query_as, query_scalar};
+use sqlx::{AssertSqlSafe, QueryBuilder, query, query_as, query_scalar};
 use sqlx_postgres::PgPool;
-use telegrab_model::dto::doc::UpdateDocReq;
+use telegrab_model::dto::doc::{AlbumFilter, UpdateDocReq};
 use telegrab_model::entity::doc::{Doc, ShimDoc};
 use time::OffsetDateTime;
 
@@ -254,4 +254,67 @@ pub async fn count_by_keyword(pool: &PgPool, pattern: &str) -> Result<i64, sqlx:
         WHERE doc.page_title ILIKE $1 OR doc.title ILIKE $1
     "#;
     query_scalar(sql).bind(pattern).fetch_one(pool).await
+}
+
+/// Push the WHERE conditions derived from `filter` onto the query builder.
+/// All values are bound as parameters; only the constant SQL structure is built here.
+fn push_album_filter_conditions(qb: &mut QueryBuilder<sqlx_postgres::Postgres>, filter: &AlbumFilter) {
+    qb.push("1=1");
+    if let Some(status) = filter.status {
+        qb.push(" AND doc.status = ").push_bind(status);
+    }
+    if let Some(min) = filter.min_count {
+        qb.push(" AND doc.page_count >= ").push_bind(min as i16);
+    }
+    if let Some(max) = filter.max_count {
+        qb.push(" AND doc.page_count <= ").push_bind(max as i16);
+    }
+    if let Some(date) = filter.date_from {
+        qb.push(" AND doc.page_date >= ").push_bind(date);
+    }
+    if let Some(date) = filter.date_to {
+        qb.push(" AND doc.page_date <= ").push_bind(date);
+    }
+    if let Some(tag_ids) = filter.tag_ids.as_deref().filter(|ids| !ids.is_empty()) {
+        qb.push(" AND doc.id IN (SELECT album_id FROM album_tag WHERE tag_id = ANY(")
+            .push_bind(tag_ids.to_vec())
+            .push(") GROUP BY album_id HAVING COUNT(DISTINCT tag_id) = ")
+            .push_bind(tag_ids.len() as i64)
+            .push(")");
+    }
+}
+
+/// Count docs matching the filter
+pub async fn count_docs_filtered(
+    pool: &PgPool,
+    filter: &AlbumFilter,
+) -> Result<i64, sqlx::Error> {
+    let mut qb: QueryBuilder<sqlx_postgres::Postgres> =
+        QueryBuilder::new("SELECT COUNT(*) FROM doc WHERE ");
+    push_album_filter_conditions(&mut qb, filter);
+    qb.build_query_scalar().fetch_one(pool).await
+}
+
+/// List docs matching the filter with LIMIT/OFFSET pagination.
+///
+/// `order_by` must be a trusted, code-controlled ORDER BY clause
+/// (see `service::doc::album_order_clause`); values are always bound.
+pub async fn find_docs_filtered(
+    pool: &PgPool,
+    filter: &AlbumFilter,
+    order_by: &str,
+    limit: i64,
+    offset: i64,
+) -> Result<Vec<Doc>, sqlx::Error> {
+    let mut qb: QueryBuilder<sqlx_postgres::Postgres> = QueryBuilder::new(
+        "SELECT doc.*, cbz.id as cbz_id FROM doc left join cbz on doc.id = cbz.doc_id WHERE ",
+    );
+    push_album_filter_conditions(&mut qb, filter);
+    qb.push(" ORDER BY ")
+        .push(order_by)
+        .push(" LIMIT ")
+        .push_bind(limit)
+        .push(" OFFSET ")
+        .push_bind(offset);
+    qb.build_query_as().fetch_all(pool).await
 }

@@ -175,6 +175,28 @@ type AlbumSearchResult {
 	totalPages: Int!
 }
 
+"""
+Sort field for album listings
+"""
+enum AlbumSortBy {
+	"""
+	Internal database id (import order)
+	"""
+	ID
+	"""
+	Album title
+	"""
+	TITLE
+	"""
+	Publication date (page_date)
+	"""
+	PAGE_DATE
+	"""
+	Number of images
+	"""
+	PAGE_COUNT
+}
+
 type AlbumsConnection {
 	"""
 	Information to aid in pagination.
@@ -830,7 +852,12 @@ type QueryRoot {
 		id: ID!
 	): Album!
 	"""
-	List all albums with cursor-based pagination
+	List all albums with cursor-based pagination.
+	
+	Without any filter/sort argument the legacy id-seek cursor path is used;
+	once a filter or `sortBy` is provided the listing switches to
+	offset-based pagination over the filtered, ordered result set (cursor
+	values are row offsets of that result set).
 	"""
 	albums(
 		"""
@@ -856,7 +883,35 @@ type QueryRoot {
 		"""
 		Filter by title (partial match)
 		"""
-		title: String
+		title: String,
+		"""
+		Filter by exact status (0=imported, 1=processing, 2=complete)
+		"""
+		status: Int,
+		"""
+		Filter to albums tagged with ALL of these tag ids (global ids)
+		"""
+		tagIds: [ID!],
+		"""
+		Inclusive lower bound on publication date
+		"""
+		dateFrom: DateTime,
+		"""
+		Inclusive upper bound on publication date
+		"""
+		dateTo: DateTime,
+		"""
+		Inclusive lower bound on image count
+		"""
+		minCount: Int,
+		"""
+		Inclusive upper bound on image count
+		"""
+		maxCount: Int,
+		"""
+		Sort field (defaults to id)
+		"""
+		sortBy: AlbumSortBy
 	): AlbumsConnection!
 	"""
 	Search albums by keyword with offset-based pagination
