@@ -33,9 +33,7 @@ impl HttpClientManager {
                 .build()
                 .unwrap_or_else(|_| Client::new())
         } else {
-            client_builder
-                .build()
-                .unwrap_or_else(|_| Client::new())
+            client_builder.build().unwrap_or_else(|_| Client::new())
         };
         Self {
             client: Arc::new(client),

@@ -21,7 +21,12 @@ pub async fn fetch_all(pool: &PgPool, page: u32) -> Result<PaginatedDocs, sqlx::
     let sort_clause = " ORDER BY doc.updated_at DESC";
     let pagination_clause = format!(" LIMIT {} OFFSET {}", PAGE_SIZE, offset);
     let docs = crate::doc::find_page(pool, sort_clause, &pagination_clause).await?;
-    Ok(PaginatedDocs { docs, total, page: p, total_pages })
+    Ok(PaginatedDocs {
+        docs,
+        total,
+        page: p,
+        total_pages,
+    })
 }
 
 pub async fn fetch_recent(pool: &PgPool, page: u32) -> Result<PaginatedDocs, sqlx::Error> {
@@ -32,10 +37,19 @@ pub async fn fetch_recent(pool: &PgPool, page: u32) -> Result<PaginatedDocs, sql
     let sort_clause = " ORDER BY doc.created_at DESC";
     let pagination_clause = format!(" LIMIT {} OFFSET {}", PAGE_SIZE, offset);
     let docs = crate::doc::find_page(pool, sort_clause, &pagination_clause).await?;
-    Ok(PaginatedDocs { docs, total, page: p, total_pages })
+    Ok(PaginatedDocs {
+        docs,
+        total,
+        page: p,
+        total_pages,
+    })
 }
 
-pub async fn fetch_by_tag(pool: &PgPool, tag_id: i32, page: u32) -> Result<PaginatedDocs, sqlx::Error> {
+pub async fn fetch_by_tag(
+    pool: &PgPool,
+    tag_id: i32,
+    page: u32,
+) -> Result<PaginatedDocs, sqlx::Error> {
     let album_ids = crate::tag::find_album_ids_for_tag(pool, tag_id).await?;
     let total = album_ids.len() as i64;
     let total_pages = pages(total);
@@ -51,16 +65,32 @@ pub async fn fetch_by_tag(pool: &PgPool, tag_id: i32, page: u32) -> Result<Pagin
     } else {
         crate::doc::find_by_ids(pool, &page_ids).await?
     };
-    Ok(PaginatedDocs { docs, total, page: p, total_pages })
+    Ok(PaginatedDocs {
+        docs,
+        total,
+        page: p,
+        total_pages,
+    })
 }
 
-pub async fn search_docs(pool: &PgPool, query: &str, page: u32) -> Result<PaginatedDocs, sqlx::Error> {
+pub async fn search_docs(
+    pool: &PgPool,
+    query: &str,
+    page: u32,
+) -> Result<PaginatedDocs, sqlx::Error> {
     let total = crate::doc::count_by_keyword(pool, &format!("%{}%", query)).await?;
     let total_pages = pages(total);
     let p = clamp_page(page, total_pages);
     let offset = (p - 1) as i32 * PAGE_SIZE as i32;
-    let docs = crate::doc::search_by_keyword(pool, &format!("%{}%", query), PAGE_SIZE as i32, offset).await?;
-    Ok(PaginatedDocs { docs, total, page: p, total_pages })
+    let docs =
+        crate::doc::search_by_keyword(pool, &format!("%{}%", query), PAGE_SIZE as i32, offset)
+            .await?;
+    Ok(PaginatedDocs {
+        docs,
+        total,
+        page: p,
+        total_pages,
+    })
 }
 
 pub async fn fetch_all_tags(pool: &PgPool) -> Result<Vec<Tag>, sqlx::Error> {

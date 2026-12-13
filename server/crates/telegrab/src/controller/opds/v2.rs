@@ -1,16 +1,16 @@
 //! OPDS 2.0 — JSON-LD feeds for modern e-reader compatibility.
 
-use telegrab_core::opds::{self, ResolvedEntry};
-use telegrab_db::opds::PaginatedDocs;
-use telegrab_model::dto::opds::*;
-use crate::state::AppState;
 use crate::Result;
+use crate::state::AppState;
+use axum::Router;
 use axum::extract::{Path, Query, State};
 use axum::http::header;
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
-use axum::Router;
 use serde::Deserialize;
+use telegrab_core::opds::{self, ResolvedEntry};
+use telegrab_db::opds::PaginatedDocs;
+use telegrab_model::dto::opds::*;
 use time::OffsetDateTime;
 
 pub fn routers() -> Router<AppState> {
@@ -36,7 +36,9 @@ struct SearchQuery {
     page: u32,
 }
 
-fn default_page() -> u32 { 1 }
+fn default_page() -> u32 {
+    1
+}
 
 // ── Handlers ─────────────────────────────────────────────
 
@@ -51,9 +53,12 @@ async fn root_nav(State(state): State<AppState>) -> Result<Response> {
                 description: Some("Browse all available publications".into()),
                 number_of_items: None,
             },
-            links: vec![
-                OpdsLink { rel: "self".into(), href: format!("{}/opds/v2/publications.json", base), link_type: "application/opds+json".into(), title: None },
-            ],
+            links: vec![OpdsLink {
+                rel: "self".into(),
+                href: format!("{}/opds/v2/publications.json", base),
+                link_type: "application/opds+json".into(),
+                title: None,
+            }],
         },
         OpdsGroup {
             metadata: GroupMeta {
@@ -61,9 +66,12 @@ async fn root_nav(State(state): State<AppState>) -> Result<Response> {
                 description: Some("Most recently added publications".into()),
                 number_of_items: None,
             },
-            links: vec![
-                OpdsLink { rel: "self".into(), href: format!("{}/opds/v2/publications.json?sort=recent", base), link_type: "application/opds+json".into(), title: None },
-            ],
+            links: vec![OpdsLink {
+                rel: "self".into(),
+                href: format!("{}/opds/v2/publications.json?sort=recent", base),
+                link_type: "application/opds+json".into(),
+                title: None,
+            }],
         },
     ];
 
@@ -74,14 +82,12 @@ async fn root_nav(State(state): State<AppState>) -> Result<Response> {
                 description: tag.description,
                 number_of_items: None,
             },
-            links: vec![
-                OpdsLink {
-                    rel: "self".into(),
-                    href: format!("{}/opds/v2/group/tag/{}.json", base, tag.id),
-                    link_type: "application/opds+json".into(),
-                    title: Some(tag.name),
-                },
-            ],
+            links: vec![OpdsLink {
+                rel: "self".into(),
+                href: format!("{}/opds/v2/group/tag/{}.json", base, tag.id),
+                link_type: "application/opds+json".into(),
+                title: Some(tag.name),
+            }],
         });
     }
 
@@ -94,8 +100,18 @@ async fn root_nav(State(state): State<AppState>) -> Result<Response> {
             modified: now_iso(),
         },
         links: vec![
-            OpdsLink { rel: "self".into(), href: format!("{}/opds/v2/root.json", base), link_type: "application/opds+json".into(), title: None },
-            OpdsLink { rel: "search".into(), href: format!("{}/opds/v2/search.json?q={{searchTerms}}", base), link_type: "application/opds+json".into(), title: None },
+            OpdsLink {
+                rel: "self".into(),
+                href: format!("{}/opds/v2/root.json", base),
+                link_type: "application/opds+json".into(),
+                title: None,
+            },
+            OpdsLink {
+                rel: "search".into(),
+                href: format!("{}/opds/v2/search.json?q={{searchTerms}}", base),
+                link_type: "application/opds+json".into(),
+                title: None,
+            },
         ],
         publications: None,
         groups: Some(groups),
@@ -105,51 +121,101 @@ async fn root_nav(State(state): State<AppState>) -> Result<Response> {
     opds_json_response(&feed)
 }
 
-async fn publications(State(state): State<AppState>, Query(q): Query<PageQuery>) -> Result<Response> {
+async fn publications(
+    State(state): State<AppState>,
+    Query(q): Query<PageQuery>,
+) -> Result<Response> {
     let paginated = if q.sort.as_deref() == Some("recent") {
         telegrab_db::opds::fetch_recent(&state.db_pool, q.page).await?
     } else {
         telegrab_db::opds::fetch_all(&state.db_pool, q.page).await?
     };
-    let self_url = format!("{}/opds/v2/publications.json?page={}", state.base_url, paginated.page);
+    let self_url = format!(
+        "{}/opds/v2/publications.json?page={}",
+        state.base_url, paginated.page
+    );
     build_acquisition_feed(&state, paginated, "All Publications", &self_url).await
 }
 
-async fn group_by_tag(State(state): State<AppState>, Path(id): Path<i32>, Query(q): Query<PageQuery>) -> Result<Response> {
+async fn group_by_tag(
+    State(state): State<AppState>,
+    Path(id): Path<i32>,
+    Query(q): Query<PageQuery>,
+) -> Result<Response> {
     let tag = telegrab_db::tag::find_by_id(&state.db_pool, id).await?;
     let paginated = telegrab_db::opds::fetch_by_tag(&state.db_pool, id, q.page).await?;
     let title = format!("Tag: {}", tag.name);
-    let self_url = format!("{}/opds/v2/group/tag/{}.json?page={}", state.base_url, id, paginated.page);
+    let self_url = format!(
+        "{}/opds/v2/group/tag/{}.json?page={}",
+        state.base_url, id, paginated.page
+    );
     build_acquisition_feed(&state, paginated, &title, &self_url).await
 }
 
 async fn search(State(state): State<AppState>, Query(q): Query<SearchQuery>) -> Result<Response> {
     let paginated = telegrab_db::opds::search_docs(&state.db_pool, &q.q, q.page).await?;
     let title = format!("Search: {}", q.q);
-    let self_url = format!("{}/opds/v2/search.json?q={}&page={}", state.base_url, q.q, paginated.page);
+    let self_url = format!(
+        "{}/opds/v2/search.json?q={}&page={}",
+        state.base_url, q.q, paginated.page
+    );
     build_acquisition_feed(&state, paginated, &title, &self_url).await
 }
 
-async fn build_acquisition_feed(state: &AppState, paginated: PaginatedDocs, title: &str, self_url: &str) -> Result<Response> {
-    let entries = opds::resolve_entries(&state.db_pool, paginated.docs, &state.pic_dir, &state.base_url).await?;
+async fn build_acquisition_feed(
+    state: &AppState,
+    paginated: PaginatedDocs,
+    title: &str,
+    self_url: &str,
+) -> Result<Response> {
+    let entries = opds::resolve_entries(
+        &state.db_pool,
+        paginated.docs,
+        &state.pic_dir,
+        &state.base_url,
+    )
+    .await?;
 
     let publications: Vec<OpdsPublication> = entries.iter().map(build_publication).collect();
 
-    let mut links = vec![
-        OpdsLink { rel: "self".into(), href: self_url.into(), link_type: "application/opds+json".into(), title: None },
-    ];
+    let mut links = vec![OpdsLink {
+        rel: "self".into(),
+        href: self_url.into(),
+        link_type: "application/opds+json".into(),
+        title: None,
+    }];
 
     // Pagination links
     let base = self_url.split('?').next().unwrap_or(self_url);
     if paginated.total_pages > 1 {
-        links.push(OpdsLink { rel: "first".into(), href: format!("{}?page=1", base), link_type: "application/opds+json".into(), title: None });
+        links.push(OpdsLink {
+            rel: "first".into(),
+            href: format!("{}?page=1", base),
+            link_type: "application/opds+json".into(),
+            title: None,
+        });
         if paginated.page > 1 {
-            links.push(OpdsLink { rel: "previous".into(), href: format!("{}?page={}", base, paginated.page - 1), link_type: "application/opds+json".into(), title: None });
+            links.push(OpdsLink {
+                rel: "previous".into(),
+                href: format!("{}?page={}", base, paginated.page - 1),
+                link_type: "application/opds+json".into(),
+                title: None,
+            });
         }
         if paginated.page < paginated.total_pages {
-            links.push(OpdsLink { rel: "next".into(), href: format!("{}?page={}", base, paginated.page + 1), link_type: "application/opds+json".into(), title: None });
+            links.push(OpdsLink {
+                rel: "next".into(),
+                href: format!("{}?page={}", base, paginated.page + 1),
+                link_type: "application/opds+json".into(),
+                title: None,
+            });
         }
-        links.push(OpdsLink { rel: "last".into(), href: format!("{}?page={}", base, paginated.total_pages), link_type: "application/opds+json".into(), title: None });
+        links.push(OpdsLink {
+            rel: "last".into(),
+            href: format!("{}?page={}", base, paginated.total_pages),
+            link_type: "application/opds+json".into(),
+            title: None,
+        });
     }
 
     let feed = OpdsFeed {
@@ -173,22 +239,40 @@ async fn build_acquisition_feed(state: &AppState, paginated: PaginatedDocs, titl
 
 fn build_publication(entry: &ResolvedEntry) -> OpdsPublication {
     let doc = &entry.doc;
-    let title = doc.title.as_deref().unwrap_or(doc.page_title.as_deref().unwrap_or("Untitled"));
+    let title = doc
+        .title
+        .as_deref()
+        .unwrap_or(doc.page_title.as_deref().unwrap_or("Untitled"));
 
     let mut authors = Vec::new();
     if let Some(ref writer) = doc.writer {
-        authors.push(AuthorObj { name: writer.clone() });
+        authors.push(AuthorObj {
+            name: writer.clone(),
+        });
     }
 
-    let publisher = doc.publisher.as_ref().map(|p| PublisherObj { name: p.clone() });
+    let publisher = doc
+        .publisher
+        .as_ref()
+        .map(|p| PublisherObj { name: p.clone() });
 
-    let mut subjects: Vec<SubjectObj> = entry.tags.iter()
-        .map(|t| SubjectObj { name: t.name.clone(), sort_as: None, links: None })
+    let mut subjects: Vec<SubjectObj> = entry
+        .tags
+        .iter()
+        .map(|t| SubjectObj {
+            name: t.name.clone(),
+            sort_as: None,
+            links: None,
+        })
         .collect();
 
     if subjects.is_empty() {
         if let Some(ref genre) = doc.genre {
-            subjects.push(SubjectObj { name: genre.clone(), sort_as: None, links: None });
+            subjects.push(SubjectObj {
+                name: genre.clone(),
+                sort_as: None,
+                links: None,
+            });
         }
     }
 
@@ -235,17 +319,29 @@ fn build_publication(entry: &ResolvedEntry) -> OpdsPublication {
             pub_type: Some("http://schema.org/ComicStory".into()),
             title: title.into(),
             identifier: format!("urn:telegrab:doc:{}", doc.id),
-            author: if authors.is_empty() { None } else { Some(authors) },
+            author: if authors.is_empty() {
+                None
+            } else {
+                Some(authors)
+            },
             publisher,
             language: doc.language.clone(),
             description: doc.summary.clone(),
             published: doc.page_date.map(iso_or_now),
             modified: Some(iso_or_now(doc.updated_at)),
             number_of_pages: doc.page_count.map(|n| n as u32),
-            subject: if subjects.is_empty() { None } else { Some(subjects) },
+            subject: if subjects.is_empty() {
+                None
+            } else {
+                Some(subjects)
+            },
         },
         links,
-        images: if images.is_empty() { None } else { Some(images) },
+        images: if images.is_empty() {
+            None
+        } else {
+            Some(images)
+        },
     }
 }
 

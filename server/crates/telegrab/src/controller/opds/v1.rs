@@ -1,18 +1,18 @@
 //! OPDS 1.2 — Atom/XML feeds for e-reader compatibility (KOReader, etc.)
 
-use telegrab_core::opds::{self, ResolvedEntry};
-use telegrab_db::opds::PaginatedDocs;
-use crate::state::AppState;
 use crate::Result;
+use crate::state::AppState;
+use axum::Router;
 use axum::extract::{Path, Query, State};
 use axum::http::{StatusCode, header};
-use axum::response::{IntoResponse, Response, Redirect};
+use axum::response::{IntoResponse, Redirect, Response};
 use axum::routing::get;
-use axum::Router;
 use quick_xml::Writer;
 use quick_xml::events::{BytesDecl, BytesEnd, BytesStart, BytesText, Event};
 use serde::Deserialize;
 use std::io::Cursor;
+use telegrab_core::opds::{self, ResolvedEntry};
+use telegrab_db::opds::PaginatedDocs;
 use time::OffsetDateTime;
 
 pub fn routers() -> Router<AppState> {
@@ -33,7 +33,9 @@ struct PageQuery {
     page: u32,
 }
 
-fn default_page() -> u32 { 1 }
+fn default_page() -> u32 {
+    1
+}
 
 // ── Handlers ─────────────────────────────────────────────
 
@@ -53,9 +55,19 @@ async fn root_nav(State(state): State<AppState>) -> Result<Response> {
         write_self_link(&mut w, &format!("{}/opds/v1/root.xml", base), "navigation");
 
         let all_url = format!("{}/opds/v1/acquisition/all.xml", base);
-        nav_entry(&mut w, "All Comics", "Browse all available comics", &all_url);
+        nav_entry(
+            &mut w,
+            "All Comics",
+            "Browse all available comics",
+            &all_url,
+        );
         let recent_url = format!("{}/opds/v1/acquisition/recent.xml", base);
-        nav_entry(&mut w, "Recently Added", "Most recently added comics", &recent_url);
+        nav_entry(
+            &mut w,
+            "Recently Added",
+            "Most recently added comics",
+            &recent_url,
+        );
 
         let tags = telegrab_db::opds::fetch_all_tags(&state.db_pool).await?;
         for tag in tags {
@@ -75,19 +87,43 @@ async fn root_nav(State(state): State<AppState>) -> Result<Response> {
     Ok(xml_response(buf))
 }
 
-async fn acquisition_all(State(state): State<AppState>, Query(q): Query<PageQuery>) -> Result<Response> {
+async fn acquisition_all(
+    State(state): State<AppState>,
+    Query(q): Query<PageQuery>,
+) -> Result<Response> {
     let paginated = telegrab_db::opds::fetch_all(&state.db_pool, q.page).await?;
     let self_url = format!("{}/opds/v1/acquisition/all.xml", state.base_url);
-    acquisition_feed(&state, paginated, "All Comics", "urn:telegrab:acq:all", &self_url).await
+    acquisition_feed(
+        &state,
+        paginated,
+        "All Comics",
+        "urn:telegrab:acq:all",
+        &self_url,
+    )
+    .await
 }
 
-async fn acquisition_recent(State(state): State<AppState>, Query(q): Query<PageQuery>) -> Result<Response> {
+async fn acquisition_recent(
+    State(state): State<AppState>,
+    Query(q): Query<PageQuery>,
+) -> Result<Response> {
     let paginated = telegrab_db::opds::fetch_recent(&state.db_pool, q.page).await?;
     let self_url = format!("{}/opds/v1/acquisition/recent.xml", state.base_url);
-    acquisition_feed(&state, paginated, "Recently Added", "urn:telegrab:acq:recent", &self_url).await
+    acquisition_feed(
+        &state,
+        paginated,
+        "Recently Added",
+        "urn:telegrab:acq:recent",
+        &self_url,
+    )
+    .await
 }
 
-async fn acquisition_by_tag(State(state): State<AppState>, Path(id): Path<i32>, Query(q): Query<PageQuery>) -> Result<Response> {
+async fn acquisition_by_tag(
+    State(state): State<AppState>,
+    Path(id): Path<i32>,
+    Query(q): Query<PageQuery>,
+) -> Result<Response> {
     let tag = telegrab_db::tag::find_by_id(&state.db_pool, id).await?;
     let paginated = telegrab_db::opds::fetch_by_tag(&state.db_pool, id, q.page).await?;
     let title = format!("Tag: {}", tag.name);
@@ -115,7 +151,9 @@ async fn cover_image(State(state): State<AppState>, Path(doc_id): Path<i32>) -> 
         Ok(d) => d,
         Err(_) => return (StatusCode::NOT_FOUND, "Doc not found").into_response(),
     };
-    match opds::resolve_cover_url_for_doc(&state.db_pool, &doc, &state.pic_dir, &state.base_url).await {
+    match opds::resolve_cover_url_for_doc(&state.db_pool, &doc, &state.pic_dir, &state.base_url)
+        .await
+    {
         Some(url) => Redirect::to(&url).into_response(),
         None => (StatusCode::NOT_FOUND, "Cover not found").into_response(),
     }
@@ -136,7 +174,10 @@ async fn opensearch_descriptor(State(state): State<AppState>) -> Result<Response
   <InputEncoding>UTF-8</InputEncoding>
 </OpenSearchDescription>"#
     );
-    let headers = [(header::CONTENT_TYPE, "application/opensearchdescription+xml; charset=utf-8")];
+    let headers = [(
+        header::CONTENT_TYPE,
+        "application/opensearchdescription+xml; charset=utf-8",
+    )];
     Ok((headers, xml).into_response())
 }
 
@@ -175,7 +216,13 @@ async fn stream_page(
 
 // ── Feed builder ─────────────────────────────────────────
 
-async fn acquisition_feed(state: &AppState, paginated: PaginatedDocs, title: &str, id: &str, self_url: &str) -> Result<Response> {
+async fn acquisition_feed(
+    state: &AppState,
+    paginated: PaginatedDocs,
+    title: &str,
+    id: &str,
+    self_url: &str,
+) -> Result<Response> {
     let mut buf = Vec::new();
     {
         let mut w = Writer::new_with_indent(Cursor::new(&mut buf), b' ', 2);
@@ -191,7 +238,13 @@ async fn acquisition_feed(state: &AppState, paginated: PaginatedDocs, title: &st
 
         write_pagination_links(&mut w, self_url, paginated.page, paginated.total_pages);
 
-        let entries = opds::resolve_entries(&state.db_pool, paginated.docs, &state.pic_dir, &state.base_url).await?;
+        let entries = opds::resolve_entries(
+            &state.db_pool,
+            paginated.docs,
+            &state.pic_dir,
+            &state.base_url,
+        )
+        .await?;
         for entry in entries {
             write_acquisition_entry(&mut w, &entry);
         }
@@ -207,7 +260,8 @@ async fn acquisition_feed(state: &AppState, paginated: PaginatedDocs, title: &st
 // std::io::Result for the few places we want to propagate.
 
 fn write_xml_decl(w: &mut Writer<Cursor<&mut Vec<u8>>>) {
-    w.write_event(Event::Decl(BytesDecl::new("1.0", Some("UTF-8"), None))).ok();
+    w.write_event(Event::Decl(BytesDecl::new("1.0", Some("UTF-8"), None)))
+        .ok();
 }
 
 fn feed_start(_kind: &str) -> BytesStart<'static> {
@@ -237,7 +291,10 @@ fn write_self_link(w: &mut Writer<Cursor<&mut Vec<u8>>>, href: &str, kind: &str)
 fn nav_entry(w: &mut Writer<Cursor<&mut Vec<u8>>>, title: &str, content: &str, href: &str) {
     w.write_event(Event::Start(BytesStart::new("entry"))).ok();
     simple_el(w, "title", title);
-    let eid = format!("urn:telegrab:nav:{}", title.to_lowercase().replace(' ', "-"));
+    let eid = format!(
+        "urn:telegrab:nav:{}",
+        title.to_lowercase().replace(' ', "-")
+    );
     simple_el(w, "id", &eid);
     simple_el(w, "updated", &now_iso());
     w.write_event(Event::Start(BytesStart::new("content"))).ok();
@@ -246,13 +303,23 @@ fn nav_entry(w: &mut Writer<Cursor<&mut Vec<u8>>>, title: &str, content: &str, h
     let mut link = BytesStart::new("link");
     link.push_attribute(("rel", "subsection"));
     link.push_attribute(("href", href));
-    link.push_attribute(("type", "application/atom+xml;profile=opds-catalog;kind=acquisition"));
+    link.push_attribute((
+        "type",
+        "application/atom+xml;profile=opds-catalog;kind=acquisition",
+    ));
     w.write_event(Event::Empty(link)).ok();
     w.write_event(Event::End(BytesEnd::new("entry"))).ok();
 }
 
-fn write_pagination_links(w: &mut Writer<Cursor<&mut Vec<u8>>>, href_base: &str, page: u32, total_pages: u32) {
-    if total_pages <= 1 { return; }
+fn write_pagination_links(
+    w: &mut Writer<Cursor<&mut Vec<u8>>>,
+    href_base: &str,
+    page: u32,
+    total_pages: u32,
+) {
+    if total_pages <= 1 {
+        return;
+    }
     let base = href_base.split('?').next().unwrap_or(href_base);
     let t = "application/atom+xml;profile=opds-catalog;kind=acquisition";
     let first = format!("{}?page=1", base);
@@ -281,7 +348,10 @@ fn write_acquisition_entry(w: &mut Writer<Cursor<&mut Vec<u8>>>, entry: &Resolve
     let doc = &entry.doc;
     w.write_event(Event::Start(BytesStart::new("entry"))).ok();
 
-    let title = doc.title.as_deref().unwrap_or(doc.page_title.as_deref().unwrap_or("Untitled"));
+    let title = doc
+        .title
+        .as_deref()
+        .unwrap_or(doc.page_title.as_deref().unwrap_or("Untitled"));
     simple_el(w, "title", title);
     let eid = format!("urn:telegrab:doc:{}", doc.id);
     simple_el(w, "id", &eid);
@@ -302,7 +372,8 @@ fn write_acquisition_entry(w: &mut Writer<Cursor<&mut Vec<u8>>>, entry: &Resolve
     }
 
     if let Some(ref lang) = doc.language {
-        w.write_event(Event::Start(BytesStart::new("language"))).ok();
+        w.write_event(Event::Start(BytesStart::new("language")))
+            .ok();
         w.write_event(Event::Text(BytesText::new(lang))).ok();
         w.write_event(Event::End(BytesEnd::new("language"))).ok();
     }
@@ -366,9 +437,7 @@ fn iso_or_now(dt: OffsetDateTime) -> String {
 }
 
 fn xml_response(buf: Vec<u8>) -> Response {
-    let headers = [
-        (header::CONTENT_TYPE, "application/atom+xml; charset=utf-8"),
-    ];
+    let headers = [(header::CONTENT_TYPE, "application/atom+xml; charset=utf-8")];
     let body = String::from_utf8(buf).unwrap_or_default();
     (headers, body).into_response()
 }

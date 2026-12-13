@@ -25,45 +25,35 @@ pub fn create_schema(pool: ArcPgPool, states: ArcStates) -> GallerySchema {
     // Create DataLoaders with LRU cache (max 1000 items per loader)
     // This provides cross-request caching with automatic eviction
     let album_loader = DataLoader::with_cache(
-        AlbumLoader {
-            pool: pool.clone(),
-        },
+        AlbumLoader { pool: pool.clone() },
         TokioSpawner::current(),
         TokioTimer::default(),
         LruCache::new(1000),
     );
 
     let image_loader = DataLoader::with_cache(
-        ImageLoader {
-            pool: pool.clone(),
-        },
+        ImageLoader { pool: pool.clone() },
         TokioSpawner::current(),
         TokioTimer::default(),
         LruCache::new(1000),
     );
 
     let tag_for_album_loader = DataLoader::with_cache(
-        TagsForAlbumLoader {
-            pool: pool.clone(),
-        },
+        TagsForAlbumLoader { pool: pool.clone() },
         TokioSpawner::current(),
         TokioTimer::default(),
         LruCache::new(1000),
     );
 
     let tag_loader = DataLoader::with_cache(
-        TagLoader {
-            pool: pool.clone(),
-        },
+        TagLoader { pool: pool.clone() },
         TokioSpawner::current(),
         TokioTimer::default(),
         LruCache::new(1000),
     );
 
     let albums_for_tag_loader = DataLoader::with_cache(
-        AlbumsForTagLoader {
-            pool: pool.clone(),
-        },
+        AlbumsForTagLoader { pool: pool.clone() },
         TokioSpawner::current(),
         TokioTimer::default(),
         LruCache::new(1000),

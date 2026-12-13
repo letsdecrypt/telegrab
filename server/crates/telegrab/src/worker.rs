@@ -565,7 +565,10 @@ pub async fn setup_fs_monitor(state: AppState, configuration: Arc<Settings>) {
                         if path.extension() == Some("cbz".as_ref()) {
                             let filename = path.file_name().unwrap().to_string_lossy().to_string();
                             if let Err(e) = fs_tx.try_send(FsEvent::CbzAdded(filename)) {
-                                tracing::warn!("FS event channel full, dropping cbz added event: {:?}", e);
+                                tracing::warn!(
+                                    "FS event channel full, dropping cbz added event: {:?}",
+                                    e
+                                );
                             }
                         }
                     }
@@ -575,7 +578,10 @@ pub async fn setup_fs_monitor(state: AppState, configuration: Arc<Settings>) {
                         if path.extension() == Some("cbz".as_ref()) {
                             let filename = path.file_name().unwrap().to_string_lossy().to_string();
                             if let Err(e) = fs_tx.try_send(FsEvent::CbzRemoved(filename)) {
-                                tracing::warn!("FS event channel full, dropping cbz removed event: {:?}", e);
+                                tracing::warn!(
+                                    "FS event channel full, dropping cbz removed event: {:?}",
+                                    e
+                                );
                             }
                         }
                     }
