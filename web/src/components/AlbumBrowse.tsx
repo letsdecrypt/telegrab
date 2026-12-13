@@ -11,9 +11,7 @@ import type { AlbumImageFragment$key } from "./__generated__/AlbumImageFragment.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useFragment } from "react-relay";
 import { useWindowVirtualizer } from "@tanstack/react-virtual";
-import { useLocalStorageState } from "ahooks";
-import { useSsrSafeResponsive } from "@/hooks/useSsrSafeResponsive";
-import { useClientOnly } from "@/hooks/useClientOnly";
+import { useLocalStorageState, useResponsive } from "ahooks";
 import { parentClz, wrapperClz, HEADER_HEIGHT } from "@/constants";
 import type { LayoutConfig } from "@/components/LayoutToggle";
 import { Button } from "@/components/ui/button";
@@ -545,12 +543,10 @@ function AlbumBrowseVirtualized({
 }
 
 function AlbumBrowse(props: Props) {
-  const isClient = useClientOnly();
-  const responsive = useSsrSafeResponsive();
+  const responsive = useResponsive();
 
   const isSmallScreen = !responsive.lg;
-  const availableHeight =
-    (typeof window !== "undefined" ? window.innerHeight : 800) - HEADER_HEIGHT;
+  const availableHeight = window.innerHeight - HEADER_HEIGHT;
 
   const [layoutConfig, setLayoutConfig] = useLocalStorageState<LayoutConfig>(
     "layoutConfig",
@@ -585,42 +581,6 @@ function AlbumBrowse(props: Props) {
       <div className="flex items-center justify-center h-64 text-muted-foreground">
         <p>No album data available</p>
       </div>
-    );
-  }
-
-  // SSR: render simple list without virtualizer (requires window)
-  if (!isClient) {
-    const docPath = generateDocPath({ url: data.url })!;
-    return (
-      <main
-        className={cn(parentClz, "relative", "overflow-visible")}
-        style={{ minHeight: `calc(100vh - ${HEADER_HEIGHT}px)` }}
-      >
-        {isSmallScreen && (
-          <AlbumHeaderContent
-            title={data.title}
-            pageTitle={data.pageTitle}
-            pageDate={data.pageDate}
-            count={data.count}
-          />
-        )}
-        <div className={wrapperClz}>
-          {data.images.edges.map((edge) =>
-            edge?.node ? (
-              <div
-                key={edge.node.id}
-                className="flex items-center justify-center py-2 md:py-4"
-              >
-                <AlbumImage
-                  emptyHeight={availableHeight}
-                  image={edge.node}
-                  docPath={docPath}
-                />
-              </div>
-            ) : null,
-          )}
-        </div>
-      </main>
     );
   }
 

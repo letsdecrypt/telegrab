@@ -1,8 +1,7 @@
 import { graphql, useLazyLoadQuery } from "react-relay";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useRef } from "react";
-import { useSsrSafeResponsive } from "@/hooks/useSsrSafeResponsive";
-import { useClientOnly } from "@/hooks/useClientOnly";
+import { useResponsive } from "ahooks";
 import { HEADER_HEIGHT, parentClz } from "@/constants";
 import { getColumns, GALLERY_ROW_HEIGHT } from "@/utils";
 import useWindowHeight from "@/hooks/useWindowHeight";
@@ -142,9 +141,8 @@ function TagAlbumsVirtualized({
 }
 
 function TagAlbums({ tagId }: Props) {
-  const isClient = useClientOnly();
   const windowHeight = useWindowHeight();
-  const responsive = useSsrSafeResponsive();
+  const responsive = useResponsive();
   const availableHeight = windowHeight - HEADER_HEIGHT;
 
   const queryData = useLazyLoadQuery<TagAlbumsQuery>(TagAlbumsQuery, { tagId });
@@ -162,34 +160,6 @@ function TagAlbums({ tagId }: Props) {
 
   const albumEdges = data.albums?.edges ?? [];
   const columns = getColumns(responsive);
-
-  // SSR: render simple grid without virtualizer
-  if (!isClient) {
-    return (
-      <div className={parentClz} style={{ height: `${availableHeight}px` }}>
-        <div className="p-4 border-b">
-          <h1 className="text-2xl font-bold">{data.name}</h1>
-          {data.description && (
-            <p className="text-muted-foreground mt-1">{data.description}</p>
-          )}
-          <p className="text-sm text-muted-foreground mt-2">
-            {albumEdges.length} album{albumEdges.length !== 1 ? "s" : ""} with
-            this tag
-          </p>
-        </div>
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 md:gap-4 p-2">
-          {albumEdges.map((edge) =>
-            edge?.node ? (
-              <Album
-                key={edge.node.id}
-                album={edge.node as unknown as AlbumFragment$key}
-              />
-            ) : null,
-          )}
-        </div>
-      </div>
-    );
-  }
 
   return (
     <TagAlbumsVirtualized

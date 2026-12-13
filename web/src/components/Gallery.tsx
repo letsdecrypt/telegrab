@@ -11,8 +11,7 @@ import AlbumImage from "./AlbumImage";
 import Timestamp from "./Timestamp";
 import { useWindowVirtualizer } from "@tanstack/react-virtual";
 import { useCallback, useEffect, useState } from "react";
-import { useSsrSafeResponsive } from "@/hooks/useSsrSafeResponsive";
-import { useClientOnly } from "@/hooks/useClientOnly";
+import { useResponsive } from "ahooks";
 import { HEADER_HEIGHT, parentClz } from "../constants";
 import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
@@ -373,8 +372,7 @@ const DENSITY_META: Record<
 };
 
 function Gallery() {
-  const isClient = useClientOnly();
-  const responsive = useSsrSafeResponsive();
+  const responsive = useResponsive();
   const { setHeaderContent } = useHeader();
   const [sort, setSort] = useState<GallerySort>("newest");
   const [filters, setFilters] = useState<GalleryFilters>(EMPTY_GALLERY_FILTERS);
@@ -480,27 +478,6 @@ function Gallery() {
     GalleryAlbumsFragment$key
   >(GalleryAlbumsFragment, queryData);
   const albumEdges = data.albums.edges;
-
-  // SSR: render simple grid without virtualizer (requires window)
-  if (!isClient) {
-    return (
-      <>
-        <main
-          className={cn(parentClz, "overflow-visible")}
-          style={{ minHeight: `calc(100vh - ${HEADER_HEIGHT}px)` }}
-        >
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2 md:gap-4 p-2">
-            {albumEdges.map((edge) =>
-              edge?.node ? (
-                <Album key={edge.node.id} album={edge.node} />
-              ) : null,
-            )}
-          </div>
-        </main>
-        <AddAlbumButton />
-      </>
-    );
-  }
 
   return (
     <>
