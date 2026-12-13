@@ -1,82 +1,60 @@
 # telegrab
 
-抓取 [telegra.ph](https://telegra.ph) 页面中的图片，下载并归档为 CBZ（Comic Book Zip）格式。
+抓取 [telegra.ph](https://telegra.ph) 页面图片并归档为 CBZ 的自托管图集管理系统。monorepo 单仓管理：
 
-参考项目：[Telegraph-Image-Downloader](https://github.com/Artezon/Telegraph-Image-Downloader)
+- **server/** —— Rust 后端：页面解析、图片下载、CBZ 归档（含 ComicInfo.xml，兼容 Komga）、标签与任务队列、GraphQL + REST + OPDS API
+- **web/** —— React 前端（纯 CSR SPA）：图集画廊、虚拟化阅读器、搜索、标签管理、任务中心（WebSocket 实时）
 
-## 功能
-
-- HTML 页面解析，提取标题、日期、图片链接
-- 批量下载图片
-- 归档为 CBZ 格式，内含 `ComicInfo.xml`，兼容 Komga
-- 标签系统：自动从标题提取作者、社团、原作等标签
-- 文件系统监控：自动发现新增/删除的 CBZ 文件
-- 异步任务队列，支持多 Worker 并行处理
-- GraphQL API（async-graphql）+ REST API（axum）
-
-## 项目结构
+## 目录结构
 
 ```
-crates/
-  telegrab-model/     数据模型（entity + dto）
-  telegrab-db/        数据库访问层（repository + migrations）
-  telegrab-core/      核心业务逻辑（service + graceful shutdown）
-  telegrab/           入口 + HTTP/GraphQL 层
-  telegrabber/        独立 CLI 工具，抓取单页面（无需数据库）
+telegrab/
+├── server/        # 后端 Rust workspace（crates/、configuration/ 等）
+├── web/           # 前端 React SPA（Vite + Relay）
+├── docs/
+│   ├── plans/     # 功能规划 & 迁移计划
+│   ├── ref/       # 参考资料（ComicInfo 样例、参考脚本）
+│   └── web/       # 前端历史文档（SSR 时期，已归档）
+├── scripts/       # 数据库/环境初始化脚本
+├── contrib/       # 部署配置（Caddyfile、systemd unit/socket）
+└── data/          # 运行时数据（不入库）
 ```
 
-## API 端点
+## 快速开始
 
-| 路径 | 说明 |
-|------|------|
-| `GET  /api/health` | 健康检查 |
-| `/api/doc` | 文档 CRUD |
-| `/api/pic` | 图片管理 |
-| `/api/cbz` | CBZ 管理 |
-| `/api/task` | 任务队列 |
-| `/resource/*` | 静态资源（CBZ 下载） |
-| `/graphql` | GraphQL 端点 |
-
-## 配置
-
-配置文件位于 `configuration/` 目录。通过 `APP_ENVIRONMENT` 环境变量切换：
+前置：Rust stable（见 `server/rust-toolchain.toml`）、Node ≥ 20 与 pnpm 12、PostgreSQL。
 
 ```bash
-APP_ENVIRONMENT=local     # 加载 configuration/local.yaml
-APP_ENVIRONMENT=production # 加载 configuration/production.yaml
+# 1. 初始化数据库（创建用户/库并执行迁移）
+./scripts/init_db.sh
+
+# 2. 启动后端（默认监听 127.0.0.1:9000 / :9001 与 UDS）
+cd server && cargo run --bin telegrab
+
+# 3. 启动前端开发服务器（5173；/graphql、/resource 代理到本地 9000）
+cd web && pnpm install && pnpm relay && pnpm dev
 ```
 
-关键配置项：
+配置位于 `server/configuration/`（`base.yaml` + `APP_ENVIRONMENT` 选择的 `local.yaml`/`production.yaml`），可用 `APP_` 前缀、`__` 分隔的环境变量覆盖（如 `APP_DATABASE__HOST`）。
 
-- `database.auto_migrate` — 启动时自动运行数据库迁移
-- `worker.count` — 后台 Worker 数量（0 = CPU 核心数）
-- `pic_dir` / `cbz_dir` — 图片 / CBZ 存储目录
-
-## 运行
+## 构建与部署
 
 ```bash
-# 开发模式（自动重载）
-systemfd --no-pid -s http::9000 -- cargo watch -x "run --bin telegrab"
-
-# 生产构建
-cargo build --release
+cd server && cargo build --release   # 后端二进制
+cd web && pnpm build                 # 前端静态产物（web/dist）
 ```
 
-## telegrabber — 独立命令行工具
+部署形态：Caddy 托管 `web/dist`（SPA fallback）+ 反向代理 API 到后端 socket；systemd unit/socket 与 Caddyfile 见 `contrib/`，说明见 [contrib/README.md](./contrib/README.md)。
 
-不需要数据库，一键抓取单个 telegra.ph 页面，下载图片并打包为 CBZ。
+## 文档
 
-```bash
-# 基本用法
-telegrabber <url>
+- 功能规划：[docs/plans/feature-plan.md](./docs/plans/feature-plan.md)
+- 迁移计划（monorepo 合仓记录）：[docs/plans/migration-plan.md](./docs/plans/migration-plan.md)
+- 后端说明：[server/README.md](./server/README.md)（含 `telegrabber` CLI）
+- 前端开发约定：[web/agent.md](./web/agent.md)
 
-# 指定目录
-telegrabber https://telegra.ph/some-page-01-01 --pic-dir ./pics --cbz-dir ./cbz
-```
+## License
 
-**与 telegrab 的区别：** telegrab 是带数据库、GraphQL API、任务队列的后台服务；telegrabber 是一次性命令行工具，适合快速抓取单个页面。
+见 [LICENSE](./LICENSE)。
 
-## 前置依赖
-
-- Rust 1.94+
-- PostgreSQL 数据库
+> AI生成

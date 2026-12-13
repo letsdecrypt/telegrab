@@ -1,8 +1,14 @@
 telegrab.example.com {
 	root * /var/www/telegrab
+	try_files {path} /index.html
 	file_server
-	reverse_proxy /api/* unix//var/run/telegrab.socket
-	reverse_proxy /resource/* unix//var/run/telegrab.socket
+
+	# API / GraphQL / 静态资源 / OPDS 均由后端提供（socket 激活）
+	reverse_proxy /api/* unix//run/telegrab.socket
+	reverse_proxy /graphql* unix//run/telegrab.socket
+	reverse_proxy /resource/* unix//run/telegrab.socket
+	reverse_proxy /opds/* unix//run/telegrab.socket
+
 	tls {
 		key_type p384
 	}

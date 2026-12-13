@@ -4,6 +4,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Build/run
 
+All commands run from `server/` (the Rust workspace root of the monorepo).
+
 ```bash
 cargo check                      # type-check only
 cargo build --release            # production build
@@ -44,3 +46,5 @@ Key settings: `worker.count` (0 = CPU count), `database.auto_migrate`, `pic_dir`
 ## Allocator
 
 `telegrab` uses `mimalloc` with the `secure` feature (encrypted free lists, guard pages). `telegrabber` uses the system allocator.
+
+> AI生成
