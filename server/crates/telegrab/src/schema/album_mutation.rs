@@ -23,8 +23,10 @@ impl From<CreateAlbumInput> for CreateDocReq {
 /// Payload returned after creating an album
 #[derive(SimpleObject, Debug, Clone)]
 pub struct CreateAlbumPayload {
-    /// The newly created album
+    /// The newly created album (or the existing one when the URL was already imported)
     pub album: Album,
+    /// True when the URL already existed and the existing album was returned
+    pub duplicated: bool,
     /// Client mutation ID echoed back for Relay support
     pub client_mutation_id: Option<String>,
 }
@@ -198,9 +200,10 @@ impl AlbumMutation {
         let pool = ctx.data::<ArcPgPool>()?;
         let client_mutation_id = input.client_mutation_id.clone();
         let new_doc: CreateDocReq = input.into();
-        let doc = service::doc::create_doc(pool, new_doc).await?;
+        let (doc, duplicated) = service::doc::create_doc(pool, new_doc).await?;
         Ok(CreateAlbumPayload {
             album: doc.into(),
+            duplicated,
             client_mutation_id,
         })
     }

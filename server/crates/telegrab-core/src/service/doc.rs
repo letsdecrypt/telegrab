@@ -49,8 +49,25 @@ impl DocSortColumn {
     }
 }
 
-pub async fn create_doc(pool: &PgPool, req: CreateDocReq) -> Result<Doc, sqlx::Error> {
-    repository::doc::create(pool, &req.url).await
+/// Create a doc from a URL, idempotently: if the URL already exists the
+/// existing doc is returned with `duplicated = true`. Re-adding an album
+/// never produces a second record.
+pub async fn create_doc(pool: &PgPool, req: CreateDocReq) -> Result<(Doc, bool), sqlx::Error> {
+    if let Some(doc) = repository::doc::find_by_url(pool, &req.url).await? {
+        tracing::info!(doc.id, "album url already imported, returning existing doc");
+        return Ok((doc, true));
+    }
+    match repository::doc::create(pool, &req.url).await {
+        Ok(doc) => Ok((doc, false)),
+        // concurrent insert race: unique(url) violated — fall back to fetch
+        Err(sqlx::Error::Database(db_err)) if db_err.is_unique_violation() => {
+            let doc = repository::doc::find_by_url(pool, &req.url)
+                .await?
+                .ok_or(sqlx::Error::RowNotFound)?;
+            Ok((doc, true))
+        }
+        Err(e) => Err(e),
+    }
 }
 
 pub async fn get_doc_by_id(pool: &PgPool, id: i32) -> Result<Doc, sqlx::Error> {

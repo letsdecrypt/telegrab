@@ -9,6 +9,11 @@ pub async fn create(pool: &PgPool, url: &str) -> Result<Doc, sqlx::Error> {
     query_as(sql).bind(url).fetch_one(pool).await
 }
 
+pub async fn find_by_url(pool: &PgPool, url: &str) -> Result<Option<Doc>, sqlx::Error> {
+    let sql = "SELECT doc.*, cbz.id as cbz_id FROM doc left join cbz on doc.id = cbz.doc_id WHERE url = $1";
+    query_as(sql).bind(url).fetch_optional(pool).await
+}
+
 pub async fn find_by_id(pool: &PgPool, id: i32) -> Result<Doc, sqlx::Error> {
     let sql = "SELECT doc.*, cbz.id as cbz_id FROM doc left join cbz on doc.id = cbz.doc_id WHERE doc.id = $1";
     query_as(sql).bind(id).fetch_one(pool).await
