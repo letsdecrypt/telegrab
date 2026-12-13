@@ -131,15 +131,17 @@ graph TD
 | 遗留清理 | ✅ 已完成：移除 systemd `garnet.service` 依赖与 `scripts/init_redis.sh` | 无 Redis 依赖服务全功能（2026-12-13） |
 | 测试基线 | ✅ 已完成 28 个测试：parser（5，fetch 抽出纯函数+fixture）、tag_suggestion（5）、archiver（3，tempdir+zip 读回）、queue（6+，含生命周期/清理）、global ID roundtrip（3）；GraphQL 冒烟由本机实测覆盖 | `cargo test --all-features` 全绿，CI 已挂 |
 
-**P1 —— M2 管理核心（配合前端管理功能）**
+**P1 —— M2 管理核心（配合前端管理功能）**（✅ 后端与前端管理功能已完成 2026-12-13；元数据编辑器全字段表单与资源体检页遗留）
 
 | 功能 | 内容 |
 |---|---|
-| 任务管理 API | `retryTask(id)`、`cancelTask(id)`；Task 增加 `retryCount` / `maxRetries` / `failedReason` 字段 |
-| 批量 mutation | `addAlbums(urls)`、`deleteAlbums(ids)`、`batchTagAlbums(albumIds, tagIds, add/remove)` |
-| 抓取健壮性 | 请求级指数退避；telegra.ph 域名限速；图片下载校验（Content-Type / 最小大小） |
-| 统计 API | `stats { albumCount, imageCount, tagCount, cbzCount, storageBytes, failedTaskCount }` |
-| 重复检测 | `findDuplicateAlbums`：按 URL 精确 + 标题归一化近似分组，返回 `DuplicateGroup` |
+| 任务管理 API | ✅ 已完成：`retryTask`/`cancelTask` mutation；Task 增加 `retryCount`/`maxRetries`（`failedReason` 与既有 `error` 字段语义重复，未重复实现）；新增终态 `CANCELLED`。cancel 仅对 Pending（含重启残留行），running 拒绝 |
+| 批量 mutation | ✅ 已完成：`addAlbums(urls, enqueue)`（域校验+幂等）、`deleteAlbums(ids)`、`enqueueAlbums(ids)`、`batchTagAlbums(albumIds, tagIds, add)` |
+| 抓取健壮性 | ✅ 已完成：全局 200ms 限速（CAS slot）；网络错误/5xx 指数退避（500ms/1s/2s×3），4xx 快速失败；下载 Content-Type 必须 image/* |
+| 统计 API | ✅ 已完成：`stats { albumCount imageCount tagCount cbzCount failedTaskCount picBytes cbzBytes storageBytes }`（存储大小走阻塞线程磁盘遍历） |
+| 重复检测 | ✅ 已完成：`duplicateAlbums`（导出名与计划略异）：标题归一化（小写字母数字）分组，≥3 字符 key，URL 重复由 unique 约束天然不存在 |
+
+**M2 前端管理功能（2026-12-13 完成）**：/tasks 独立页（重试/取消/清理 + 运行中卡片）、/import 批量导入（URL 解析 + 分域反馈 + 自动入队选项）、/duplicates 重复处理（保留建议 + 勾选删除）、画廊选择模式（批量入队/打标/删标/删除浮动操作栏）、全局导航。遗留：元数据编辑器 ComicInfo 全字段表单、资源体检页。
 
 **P2 —— M3+**
 
