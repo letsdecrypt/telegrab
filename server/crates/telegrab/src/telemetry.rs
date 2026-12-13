@@ -53,6 +53,47 @@ impl std::fmt::Display for LogLevel {
 // Function to initialize the logger based on the provided configuration
 const MODULE_WHITELIST: &[&str] = &["tower_http", "sqlx::query", "telegrab"];
 
+/// Install a global panic hook that logs the panic message, location and a
+/// filtered backtrace to **stderr** (always visible in journald), plus a
+/// structured `tracing` record when the subscriber is up.
+///
+/// The release profile uses `panic = "abort"`, so an *unlogged* panic is
+/// exactly the "process disappeared without a reason" mystery on production.
+/// This hook is the single source of truth for panic-related exits.
+///
+/// Must be installed as early as possible in `main` — before configuration
+/// loading — so even pre-telemetry panics leave a trace.
+pub fn install_panic_hook() {
+    std::panic::set_hook(Box::new(|info| {
+        let location = info
+            .location()
+            .map(|l| format!("{}:{}:{}", l.file(), l.line(), l.column()))
+            .unwrap_or_else(|| "<unknown>".to_string());
+        let thread = std::thread::current();
+        let thread_name = thread.name().unwrap_or("<unnamed>").to_string();
+        let payload = info
+            .payload()
+            .downcast_ref::<&str>()
+            .map(|s| (*s).to_string())
+            .or_else(|| info.payload().downcast_ref::<String>().cloned())
+            .unwrap_or_else(|| "non-string panic payload".to_string());
+
+        eprintln!("\nPANIC in thread '{thread_name}' at {location}:\n  {payload}");
+        let backtrace = std::backtrace::Backtrace::force_capture();
+        crate::backtrace::print_backtrace_to_stderr(&backtrace);
+        eprintln!("process is exiting because of the panic above (release builds abort)");
+
+        // Structured record for log aggregation (no-op before tracing init).
+        tracing::error!(
+            target: "panic",
+            message = %payload,
+            panic_location = %location,
+            panic_thread = %thread_name,
+            "panic captured; process will exit"
+        );
+    }));
+}
+
 pub fn init(logger_settings: &LoggerSettings) {
     let mut layers: Vec<Box<dyn Layer<Registry> + Sync + Send>> = Vec::new();
     let stdout_layer = init_layer(std::io::stdout, &logger_settings.format, true);

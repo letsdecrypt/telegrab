@@ -62,3 +62,14 @@ pub fn print_backtrace(bt: &std::backtrace::Backtrace) -> Result<()> {
     )
     .map_err(Error::msg)
 }
+
+/// Print a filtered backtrace to stderr (used by the panic hook so that the
+/// reason always lands in journald even when stdout is redirected).
+pub fn print_backtrace_to_stderr(bt: &std::backtrace::Backtrace) {
+    let _ = backtrace_printer::print_backtrace(
+        &mut std::io::stderr(),
+        bt,
+        get_name_blocklist(),
+        get_file_blocklist(),
+    );
+}
