@@ -33,6 +33,28 @@ type ActiveTask {
 }
 
 """
+Payload returned after bulk-importing albums
+"""
+type AddAlbumsPayload {
+	"""
+	Newly created albums
+	"""
+	added: [Album!]!
+	"""
+	Pre-existing albums whose URL was already imported
+	"""
+	duplicated: [Album!]!
+	"""
+	Per-URL error messages, if any
+	"""
+	errors: [String!]!
+	"""
+	Client mutation ID echoed back for Relay support
+	"""
+	clientMutationId: String
+}
+
+"""
 Input for adding a tag to an album
 """
 input AddTagToAlbumInput {
@@ -201,6 +223,56 @@ type BatchAddTagsPayload {
 }
 
 """
+Payload returned after batch-tagging albums
+"""
+type BatchTagAlbumsPayload {
+	"""
+	Number of albums that were processed
+	"""
+	affectedAlbums: Int!
+	"""
+	Number of tags that were processed
+	"""
+	affectedTags: Int!
+	"""
+	Number of associations actually created or removed
+	"""
+	changedAssociations: Int!
+	"""
+	Client mutation ID echoed back for Relay support
+	"""
+	clientMutationId: String
+}
+
+"""
+Input for cancelling a queued task
+"""
+input CancelTaskInput {
+	"""
+	Global ID (raw UUID) of the task to cancel
+	"""
+	taskId: String!
+	"""
+	Client mutation ID for Relay support
+	"""
+	clientMutationId: String
+}
+
+"""
+Payload returned after cancelling a task
+"""
+type CancelTaskPayload {
+	"""
+	The cancelled task
+	"""
+	task: Task!
+	"""
+	Client mutation ID echoed back for Relay support
+	"""
+	clientMutationId: String
+}
+
+"""
 Input for cleaning up completed tasks
 """
 input CleanUpInput {
@@ -335,6 +407,24 @@ type DeleteAlbumPayload {
 }
 
 """
+Payload returned after bulk-deleting albums
+"""
+type DeleteAlbumsPayload {
+	"""
+	Global IDs that were deleted
+	"""
+	deletedIds: [String!]!
+	"""
+	Global IDs that did not match an album
+	"""
+	missingIds: [String!]!
+	"""
+	Client mutation ID echoed back for Relay support
+	"""
+	clientMutationId: String
+}
+
+"""
 Input for deleting a tag
 """
 input DeleteTagInput {
@@ -356,6 +446,38 @@ type DeleteTagPayload {
 	Global ID of the deleted tag
 	"""
 	deletedId: String!
+	"""
+	Client mutation ID echoed back for Relay support
+	"""
+	clientMutationId: String
+}
+
+"""
+Duplicate album group: albums sharing the same normalized title
+"""
+type DuplicateGroup {
+	"""
+	Normalized title the albums share
+	"""
+	key: String!
+	"""
+	Albums in this group
+	"""
+	albums: [Album!]!
+}
+
+"""
+Payload returned after bulk-enqueueing albums
+"""
+type EnqueueAlbumsPayload {
+	"""
+	Global IDs that were enqueued
+	"""
+	enqueuedIds: [String!]!
+	"""
+	Global IDs skipped (not found, or already queued/active)
+	"""
+	skippedIds: [String!]!
 	"""
 	Client mutation ID echoed back for Relay support
 	"""
@@ -490,6 +612,51 @@ type MutationRoot {
 		input: DeleteAlbumInput!
 	): DeleteAlbumPayload!
 	"""
+	Import several albums from URLs in one call. Duplicate URLs return
+	the existing album (marked duplicated) instead of failing.
+	"""
+	addAlbums(
+		"""
+		List of telegra.ph URLs to import
+		"""
+		urls: [String!]!,
+		"""
+		Also enqueue a parse task for each newly imported album
+		"""
+		enqueue: Boolean,
+		"""
+		Client mutation ID for Relay support
+		"""
+		clientMutationId: String
+	): AddAlbumsPayload!
+	"""
+	Delete several albums by their global IDs in one call
+	"""
+	deleteAlbums(
+		"""
+		Global IDs of the albums to delete
+		"""
+		ids: [String!]!,
+		"""
+		Client mutation ID for Relay support
+		"""
+		clientMutationId: String
+	): DeleteAlbumsPayload!
+	"""
+	Re-queue albums for processing (parse → download → archive depending
+	on each album's current status) in one call
+	"""
+	enqueueAlbums(
+		"""
+		Global IDs of the albums to enqueue
+		"""
+		ids: [String!]!,
+		"""
+		Client mutation ID for Relay support
+		"""
+		clientMutationId: String
+	): EnqueueAlbumsPayload!
+	"""
 	Enqueue a new task for processing an album or image
 	"""
 	enqueueTask(
@@ -507,6 +674,24 @@ type MutationRoot {
 		"""
 		input: CleanUpInput!
 	): CleanUpPayload!
+	"""
+	Re-queue a failed or cancelled task for another run
+	"""
+	retryTask(
+		"""
+		Input for retrying a task
+		"""
+		input: RetryTaskInput!
+	): RetryTaskPayload!
+	"""
+	Cancel a still-queued (pending) task; running tasks cannot be cancelled
+	"""
+	cancelTask(
+		"""
+		Input for cancelling a task
+		"""
+		input: CancelTaskInput!
+	): CancelTaskPayload!
 	"""
 	Create a new tag
 	"""
@@ -574,6 +759,28 @@ type MutationRoot {
 		"""
 		clientMutationId: String
 	): BatchAddTagsPayload!
+	"""
+	Associate or disassociate a set of tags with a set of albums in one
+	call. Existing associations are skipped (add) / tolerated (remove).
+	"""
+	batchTagAlbums(
+		"""
+		Global IDs of the albums
+		"""
+		albumIds: [ID!]!,
+		"""
+		Global IDs of the tags
+		"""
+		tagIds: [ID!]!,
+		"""
+		true to add the tags, false to remove them
+		"""
+		add: Boolean!,
+		"""
+		Client mutation ID for Relay support
+		"""
+		clientMutationId: String
+	): BatchTagAlbumsPayload!
 }
 
 """
@@ -768,6 +975,16 @@ type QueryRoot {
 		"""
 		albumId: ID!
 	): [TagSuggestion!]!
+	"""
+	Aggregate library statistics
+	"""
+	stats: Stats!
+	"""
+	Albums whose (page) titles normalize to the same string. Only groups
+	with 2+ albums are returned. URL duplicates cannot exist (unique
+	constraint) — this catches re-uploads under different URLs.
+	"""
+	duplicateAlbums: [DuplicateGroup!]!
 }
 
 """
@@ -812,9 +1029,75 @@ type RemoveTagFromAlbumPayload {
 	clientMutationId: String
 }
 
+"""
+Input for retrying a failed or cancelled task
+"""
+input RetryTaskInput {
+	"""
+	Global ID (raw UUID) of the task to retry
+	"""
+	taskId: String!
+	"""
+	Client mutation ID for Relay support
+	"""
+	clientMutationId: String
+}
+
+"""
+Payload returned after retrying a task
+"""
+type RetryTaskPayload {
+	"""
+	The re-queued (Pending) task
+	"""
+	task: Task!
+	"""
+	Client mutation ID echoed back for Relay support
+	"""
+	clientMutationId: String
+}
+
 enum SortOrder {
 	ASC
 	DESC
+}
+
+"""
+Aggregate library statistics
+"""
+type Stats {
+	"""
+	Total albums (docs)
+	"""
+	albumCount: Int!
+	"""
+	Total images (pics)
+	"""
+	imageCount: Int!
+	"""
+	Total tags
+	"""
+	tagCount: Int!
+	"""
+	Total CBZ archives registered
+	"""
+	cbzCount: Int!
+	"""
+	Persisted tasks currently in the Failed state
+	"""
+	failedTaskCount: Int!
+	"""
+	Bytes occupied by the picture directory
+	"""
+	picBytes: Int!
+	"""
+	Bytes occupied by the CBZ directory
+	"""
+	cbzBytes: Int!
+	"""
+	pic_bytes + cbz_bytes
+	"""
+	storageBytes: Int!
 }
 
 type SubscriptionRoot {
@@ -929,6 +1212,14 @@ type Task {
 	Error message on failure
 	"""
 	error: String
+	"""
+	How many times this task has been re-queued after a failure/cancel
+	"""
+	retryCount: Int!
+	"""
+	Retry budget for the (future) auto-retry policy
+	"""
+	maxRetries: Int!
 }
 
 """
@@ -1018,6 +1309,7 @@ enum TaskStatus {
 	PROCESSING
 	COMPLETED
 	FAILED
+	CANCELLED
 }
 
 """
