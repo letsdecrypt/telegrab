@@ -2,7 +2,12 @@ import { create } from "zustand";
 import { immer } from "zustand/middleware/immer";
 import { devtools } from "zustand/middleware";
 
-export type TaskStatus = "PENDING" | "PROCESSING" | "COMPLETED" | "FAILED";
+export type TaskStatus =
+  | "PENDING"
+  | "PROCESSING"
+  | "COMPLETED"
+  | "FAILED"
+  | "CANCELLED";
 
 export type TaskType =
   | "ALBUM_PARSE"
@@ -24,6 +29,7 @@ export interface Task {
   completedAt?: string | null;
   result?: string | null;
   error?: string | null;
+  retryCount?: number | null;
 }
 
 export interface ActiveTask {
@@ -42,6 +48,7 @@ interface TaskStats {
   processing: number;
   completed: number;
   failed: number;
+  cancelled: number;
 }
 
 interface TaskState {
@@ -84,6 +91,7 @@ function calculateStats(tasks: Map<string, Task>): TaskStats {
     processing: 0,
     completed: 0,
     failed: 0,
+    cancelled: 0,
   };
   for (const task of tasks.values()) {
     switch (task.status) {
@@ -99,6 +107,9 @@ function calculateStats(tasks: Map<string, Task>): TaskStats {
       case "FAILED":
         stats.failed++;
         break;
+      case "CANCELLED":
+        stats.cancelled++;
+        break;
     }
   }
   return stats;
@@ -110,7 +121,14 @@ export const useTaskStore = create<TaskState & TaskActions>()(
       tasks: new Map(),
       activeTasks: new Map(),
       isOpen: false,
-      stats: { total: 0, pending: 0, processing: 0, completed: 0, failed: 0 },
+      stats: {
+    total: 0,
+    pending: 0,
+    processing: 0,
+    completed: 0,
+    failed: 0,
+    cancelled: 0,
+  },
 
       recalculateStats: () =>
         set(

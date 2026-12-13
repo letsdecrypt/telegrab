@@ -20,9 +20,12 @@ import {
   Loader2,
   Activity,
   Trash2,
+  RotateCcw,
+  Ban,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import useTaskSubscription from "../hooks/useTaskSubscription";
+import { useTaskActions } from "../hooks/useTaskActions";
 import useTaskStore, {
   type Task,
   type TaskStatus,
@@ -43,6 +46,7 @@ const TasksQuery = graphql`
       completedAt
       result
       error
+      retryCount
     }
     activeTasks {
       taskId
@@ -93,16 +97,28 @@ const statusConfig: Record<
     icon: <XCircle className="h-3 w-3" />,
     variant: "destructive",
   },
+  CANCELLED: {
+    label: "Cancelled",
+    icon: <Ban className="h-3 w-3" />,
+    variant: "outline",
+  },
 };
 
 function TaskItem({
   task,
   activeTask,
+  onRetry,
+  onCancel,
 }: {
   task: Task;
   activeTask?: ActiveTask;
+  onRetry?: (taskId: string) => void;
+  onCancel?: (taskId: string) => void;
 }) {
   const status = statusConfig[task.status];
+  const canRetry =
+    !!onRetry && (task.status === "FAILED" || task.status === "CANCELLED");
+  const canCancel = !!onCancel && task.status === "PENDING";
 
   return (
     <div className="rounded-lg border p-3 space-y-2">
@@ -113,12 +129,37 @@ function TaskItem({
           </p>
           <p className="text-xs text-muted-foreground">
             ID: {task.id.slice(0, 8)}...
+            {task.retryCount ? ` · retry #${task.retryCount}` : ""}
           </p>
         </div>
-        <Badge variant={status.variant} className="shrink-0 gap-1">
-          {status.icon}
-          {status.label}
-        </Badge>
+        <div className="flex items-center gap-1 shrink-0">
+          {canRetry && (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-6 w-6"
+              title="Retry task"
+              onClick={() => onRetry!(task.id)}
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+            </Button>
+          )}
+          {canCancel && (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-6 w-6"
+              title="Cancel task"
+              onClick={() => onCancel!(task.id)}
+            >
+              <Ban className="h-3.5 w-3.5" />
+            </Button>
+          )}
+          <Badge variant={status.variant} className="gap-1">
+            {status.icon}
+            {status.label}
+          </Badge>
+        </div>
       </div>
 
       {task.status === "PROCESSING" && activeTask && (
@@ -178,6 +219,7 @@ function TaskItem({
 
 function TaskCenter() {
   useTaskSubscription();
+  const { retryTask, cancelTask } = useTaskActions();
   const {
     tasks,
     activeTasks,
@@ -332,6 +374,8 @@ function TaskCenter() {
                     key={task.id}
                     task={task}
                     activeTask={activeTasksMap.get(task.id)}
+                    onRetry={retryTask}
+                    onCancel={cancelTask}
                   />
                 ))
               )}

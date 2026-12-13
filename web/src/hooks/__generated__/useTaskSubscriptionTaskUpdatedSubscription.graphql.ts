@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<bff1769dbab25a98238f92d03d1415c3>>
+ * @generated SignedSource<<b23a860c59ac139737cc44ea7b59bce4>>
  * @lightSyntaxTransform
  */
 
@@ -9,7 +9,7 @@
 
 import { ConcreteRequest } from 'relay-runtime';
 export type TaskEventType = "QUEUE_CLEARED" | "TASK_ADDED" | "TASK_PROGRESS" | "TASK_REMOVED" | "TASK_UPDATED" | "%future added value";
-export type TaskStatus = "COMPLETED" | "FAILED" | "PENDING" | "PROCESSING" | "%future added value";
+export type TaskStatus = "CANCELLED" | "COMPLETED" | "FAILED" | "PENDING" | "PROCESSING" | "%future added value";
 export type TaskType = "ALBUM_DOWNLOAD" | "ALBUM_PARSE" | "CBZ_ARCHIVE" | "FS_CBZ_ADDED" | "FS_CBZ_REMOVED" | "HTML_PARSE_ALL" | "IMAGE_DOWNLOAD" | "REMOVE_CBZ" | "SCAN_DIR" | "%future added value";
 export type useTaskSubscriptionTaskUpdatedSubscription$variables = Record<PropertyKey, never>;
 export type useTaskSubscriptionTaskUpdatedSubscription$data = {

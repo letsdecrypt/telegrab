@@ -37,8 +37,11 @@ const AlbumFragment = graphql`
 
 type Props = {
   album: AlbumFragment$key;
+  selectionMode?: boolean;
+  isSelected?: boolean;
+  onToggleSelect?: (id: string) => void;
 };
-function Album({ album }: Props) {
+function Album({ album, selectionMode, isSelected, onToggleSelect }: Props) {
   const data = useFragment(AlbumFragment, album);
   useEnqueueTask(data.id, "ALBUM_PARSE", data.status);
 
@@ -57,24 +60,58 @@ function Album({ album }: Props) {
     );
   }
 
+  const card = (
+    <Card
+      className={
+        "overflow-hidden h-full transition-shadow " +
+        (selectionMode
+          ? isSelected
+            ? "ring-2 ring-primary shadow-lg"
+            : "hover:shadow-md"
+          : "hover:shadow-lg")
+      }
+    >
+      <div className="aspect-3/4 flex justify-center relative overflow-hidden bg-muted">
+        <AlbumImage image={image} docPath={docPath} />
+        {selectionMode && (
+          <input
+            type="checkbox"
+            checked={isSelected}
+            onChange={() => onToggleSelect?.(data.id)}
+            onClick={(e) => e.stopPropagation()}
+            className="absolute top-2 left-2 h-5 w-5 accent-primary cursor-pointer"
+            aria-label={`select album ${data.title ?? data.id}`}
+          />
+        )}
+      </div>
+      <CardHeader className="p-3">
+        <CardTitle className="text-sm font-medium line-clamp-2">
+          {data.title || data.pageTitle}
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="p-3 pt-0 text-xs text-muted-foreground">
+        <span>{data.count} p</span>
+      </CardContent>
+      <CardFooter className="p-3 pt-0">
+        <Timestamp time={data.pageDate} />
+      </CardFooter>
+    </Card>
+  );
+
+  if (selectionMode) {
+    return (
+      <div
+        className="block h-full cursor-pointer"
+        onClick={() => onToggleSelect?.(data.id)}
+      >
+        {card}
+      </div>
+    );
+  }
+
   return (
     <Link to="/album/$id" params={{ id: data.id }} className="block h-full">
-      <Card className="overflow-hidden h-full hover:shadow-lg transition-shadow">
-        <div className="aspect-3/4 flex justify-center relative overflow-hidden bg-muted">
-          <AlbumImage image={image} docPath={docPath} />
-        </div>
-        <CardHeader className="p-3">
-          <CardTitle className="text-sm font-medium line-clamp-2">
-            {data.title || data.pageTitle}
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="p-3 pt-0 text-xs text-muted-foreground">
-          <span>{data.count} p</span>
-        </CardContent>
-        <CardFooter className="p-3 pt-0">
-          <Timestamp time={data.pageDate} />
-        </CardFooter>
-      </Card>
+      {card}
     </Link>
   );
 }

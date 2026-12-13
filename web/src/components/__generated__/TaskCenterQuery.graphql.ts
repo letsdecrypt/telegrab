@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<1bc0be08a278d22f697cc245b0f2d24f>>
+ * @generated SignedSource<<7b6ceb5d2050ba00f23c1e15cf61c55d>>
  * @lightSyntaxTransform
  */
 
@@ -8,7 +8,7 @@
 // @ts-nocheck
 
 import { ConcreteRequest } from 'relay-runtime';
-export type TaskStatus = "COMPLETED" | "FAILED" | "PENDING" | "PROCESSING" | "%future added value";
+export type TaskStatus = "CANCELLED" | "COMPLETED" | "FAILED" | "PENDING" | "PROCESSING" | "%future added value";
 export type TaskType = "ALBUM_DOWNLOAD" | "ALBUM_PARSE" | "CBZ_ARCHIVE" | "FS_CBZ_ADDED" | "FS_CBZ_REMOVED" | "HTML_PARSE_ALL" | "IMAGE_DOWNLOAD" | "REMOVE_CBZ" | "SCAN_DIR" | "%future added value";
 export type TaskCenterQuery$variables = Record<PropertyKey, never>;
 export type TaskCenterQuery$data = {
@@ -28,6 +28,7 @@ export type TaskCenterQuery$data = {
     readonly id: string;
     readonly innerId: string | null | undefined;
     readonly result: string | null | undefined;
+    readonly retryCount: number;
     readonly status: TaskStatus;
     readonly taskType: TaskType;
   }>;
@@ -102,6 +103,13 @@ v1 = [
         "args": null,
         "kind": "ScalarField",
         "name": "error",
+        "storageKey": null
+      },
+      {
+        "alias": null,
+        "args": null,
+        "kind": "ScalarField",
+        "name": "retryCount",
         "storageKey": null
       }
     ],
@@ -180,16 +188,16 @@ return {
     "selections": (v1/*:: as any*/)
   },
   "params": {
-    "cacheID": "d8be0ddca9c5f519c1cded7cc3ea45d7",
+    "cacheID": "b2a6e7ee62ae327fc209c58284520eef",
     "id": null,
     "metadata": {},
     "name": "TaskCenterQuery",
     "operationKind": "query",
-    "text": "query TaskCenterQuery {\n  tasks {\n    id\n    taskType\n    innerId\n    status\n    createdAt\n    completedAt\n    result\n    error\n  }\n  activeTasks {\n    taskId\n    taskType\n    description\n    workerId\n    startedAt\n    durationSecs\n    progress\n  }\n}\n"
+    "text": "query TaskCenterQuery {\n  tasks {\n    id\n    taskType\n    innerId\n    status\n    createdAt\n    completedAt\n    result\n    error\n    retryCount\n  }\n  activeTasks {\n    taskId\n    taskType\n    description\n    workerId\n    startedAt\n    durationSecs\n    progress\n  }\n}\n"
   }
 };
 })();
 
-(node as any).hash = "40e985046cdb30e5dd75310b9a6a870d";
+(node as any).hash = "ed1668f1c272630a316c574944221dd7";
 
 export default node;

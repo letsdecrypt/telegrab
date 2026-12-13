@@ -6,17 +6,18 @@ import type { GalleryAlbumsFragment$key } from "./__generated__/GalleryAlbumsFra
 import type { AlbumFragment$key } from "./__generated__/AlbumFragment.graphql";
 import Album from "./Album";
 import { useWindowVirtualizer } from "@tanstack/react-virtual";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useSsrSafeResponsive } from "@/hooks/useSsrSafeResponsive";
 import { useClientOnly } from "@/hooks/useClientOnly";
 import { HEADER_HEIGHT, parentClz } from "../constants";
 import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
-import { ArrowUp, ArrowDown } from "lucide-react";
+import { ArrowUp, ArrowDown, SquareCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
 import AddAlbumButton from "./AddAlbumButton";
 import { useHeader } from "../contexts/HeaderContext";
 import { getColumns, GALLERY_ROW_HEIGHT, GALLERY_PAGE_SIZE } from "@/utils";
+import { GalleryBulkActions } from "./GalleryBulkActions";
 
 const GalleryQuery = graphql`
   query GalleryQuery($order: SortOrder) {
@@ -63,6 +64,9 @@ function GalleryVirtualizedContent({
   loadNext,
   isLoadingNext,
   responsive,
+  selectionMode,
+  selectedIds,
+  onToggleSelect,
 }: {
   albumEdges: ReadonlyArray<{
     node: (AlbumFragment$key & { id: string }) | null;
@@ -71,6 +75,9 @@ function GalleryVirtualizedContent({
   loadNext: (count: number) => void;
   isLoadingNext: boolean;
   responsive: Record<string, boolean>;
+  selectionMode: boolean;
+  selectedIds: Set<string>;
+  onToggleSelect: (id: string) => void;
 }) {
   const columns = getColumns(responsive);
   const rowHeight = GALLERY_ROW_HEIGHT;
@@ -151,7 +158,14 @@ function GalleryVirtualizedContent({
                       height: `${virtualRow.size}px`,
                     }}
                   >
-                    {edge?.node ? <Album album={edge.node} /> : null}
+                    {edge?.node ? (
+                      <Album
+                        album={edge.node}
+                        selectionMode={selectionMode}
+                        isSelected={selectedIds.has(edge.node.id)}
+                        onToggleSelect={onToggleSelect}
+                      />
+                    ) : null}
                   </div>
                 );
               })}
@@ -168,12 +182,36 @@ function Gallery() {
   const responsive = useSsrSafeResponsive();
   const { setHeaderContent } = useHeader();
   const [desc, setDesc] = useState(true);
+  const [selectionMode, setSelectionMode] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+
+  const toggleSelect = useCallback((id: string) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }, []);
+
+  const exitSelection = useCallback(() => {
+    setSelectionMode(false);
+    setSelectedIds(new Set());
+  }, []);
 
   useEffect(() => {
     setHeaderContent(
       <div className="flex items-center gap-2">
         <Button variant="ghost" size="sm" asChild>
           <Link to="/search">Search</Link>
+        </Button>
+        <Button
+          variant={selectionMode ? "secondary" : "ghost"}
+          size="sm"
+          onClick={() => (selectionMode ? exitSelection() : setSelectionMode(true))}
+          title="Toggle selection mode"
+        >
+          <SquareCheck className="h-4 w-4" />
         </Button>
         <Button
           variant="ghost"
@@ -244,7 +282,13 @@ function Gallery() {
           loadNext={loadNext}
           isLoadingNext={isLoadingNext}
           responsive={responsive}
+          selectionMode={selectionMode}
+          selectedIds={selectedIds}
+          onToggleSelect={toggleSelect}
         />
+      )}
+      {selectionMode && (
+        <GalleryBulkActions selectedIds={selectedIds} onDone={exitSelection} />
       )}
       <AddAlbumButton />
     </>

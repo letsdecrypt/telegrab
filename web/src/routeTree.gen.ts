@@ -10,14 +10,27 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as DuplicatesRouteImport } from './routes/duplicates'
+import { Route as ImportRouteImport } from './routes/import'
 import { Route as SearchRouteImport } from './routes/search'
 import { Route as TagsRouteImport } from './routes/tags'
+import { Route as TasksRouteImport } from './routes/tasks'
 import { Route as AlbumIdRouteImport } from './routes/album/$id'
 import { Route as TagIdRouteImport } from './routes/tag/$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DuplicatesRoute = DuplicatesRouteImport.update({
+  id: '/duplicates',
+  path: '/duplicates',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ImportRoute = ImportRouteImport.update({
+  id: '/import',
+  path: '/import',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SearchRoute = SearchRouteImport.update({
@@ -28,6 +41,11 @@ const SearchRoute = SearchRouteImport.update({
 const TagsRoute = TagsRouteImport.update({
   id: '/tags',
   path: '/tags',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TasksRoute = TasksRouteImport.update({
+  id: '/tasks',
+  path: '/tasks',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AlbumIdRoute = AlbumIdRouteImport.update({
@@ -43,38 +61,75 @@ const TagIdRoute = TagIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/duplicates': typeof DuplicatesRoute
+  '/import': typeof ImportRoute
   '/search': typeof SearchRoute
   '/tags': typeof TagsRoute
+  '/tasks': typeof TasksRoute
   '/album/$id': typeof AlbumIdRoute
   '/tag/$id': typeof TagIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/duplicates': typeof DuplicatesRoute
+  '/import': typeof ImportRoute
   '/search': typeof SearchRoute
   '/tags': typeof TagsRoute
+  '/tasks': typeof TasksRoute
   '/album/$id': typeof AlbumIdRoute
   '/tag/$id': typeof TagIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/duplicates': typeof DuplicatesRoute
+  '/import': typeof ImportRoute
   '/search': typeof SearchRoute
   '/tags': typeof TagsRoute
+  '/tasks': typeof TasksRoute
   '/album/$id': typeof AlbumIdRoute
   '/tag/$id': typeof TagIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/search' | '/tags' | '/album/$id' | '/tag/$id'
+  fullPaths:
+    | '/'
+    | '/duplicates'
+    | '/import'
+    | '/search'
+    | '/tags'
+    | '/tasks'
+    | '/album/$id'
+    | '/tag/$id'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/search' | '/tags' | '/album/$id' | '/tag/$id'
-  id: '__root__' | '/' | '/search' | '/tags' | '/album/$id' | '/tag/$id'
+  to:
+    | '/'
+    | '/duplicates'
+    | '/import'
+    | '/search'
+    | '/tags'
+    | '/tasks'
+    | '/album/$id'
+    | '/tag/$id'
+  id:
+    | '__root__'
+    | '/'
+    | '/duplicates'
+    | '/import'
+    | '/search'
+    | '/tags'
+    | '/tasks'
+    | '/album/$id'
+    | '/tag/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  DuplicatesRoute: typeof DuplicatesRoute
+  ImportRoute: typeof ImportRoute
   SearchRoute: typeof SearchRoute
   TagsRoute: typeof TagsRoute
+  TasksRoute: typeof TasksRoute
   AlbumIdRoute: typeof AlbumIdRoute
   TagIdRoute: typeof TagIdRoute
 }
@@ -86,6 +141,20 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/duplicates': {
+      id: '/duplicates'
+      path: '/duplicates'
+      fullPath: '/duplicates'
+      preLoaderRoute: typeof DuplicatesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/import': {
+      id: '/import'
+      path: '/import'
+      fullPath: '/import'
+      preLoaderRoute: typeof ImportRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/search': {
@@ -100,6 +169,13 @@ declare module '@tanstack/react-router' {
       path: '/tags'
       fullPath: '/tags'
       preLoaderRoute: typeof TagsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tasks': {
+      id: '/tasks'
+      path: '/tasks'
+      fullPath: '/tasks'
+      preLoaderRoute: typeof TasksRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/album/$id': {
@@ -121,8 +197,11 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  DuplicatesRoute: DuplicatesRoute,
+  ImportRoute: ImportRoute,
   SearchRoute: SearchRoute,
   TagsRoute: TagsRoute,
+  TasksRoute: TasksRoute,
   AlbumIdRoute: AlbumIdRoute,
   TagIdRoute: TagIdRoute,
 }

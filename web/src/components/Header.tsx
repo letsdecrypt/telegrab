@@ -47,6 +47,29 @@ function Header() {
             Tele Grab
           </h1>
         </Link>
+        <nav className="flex items-center gap-1">
+          <Link
+            to="/import"
+            className="text-sm text-muted-foreground hover:text-foreground px-2 py-1 rounded-md"
+            activeProps={{ className: "text-foreground font-medium" }}
+          >
+            Import
+          </Link>
+          <Link
+            to="/tasks"
+            className="text-sm text-muted-foreground hover:text-foreground px-2 py-1 rounded-md"
+            activeProps={{ className: "text-foreground font-medium" }}
+          >
+            Tasks
+          </Link>
+          <Link
+            to="/duplicates"
+            className="text-sm text-muted-foreground hover:text-foreground px-2 py-1 rounded-md"
+            activeProps={{ className: "text-foreground font-medium" }}
+          >
+            Duplicates
+          </Link>
+        </nav>
         <Button
           variant="ghost"
           size="sm"
