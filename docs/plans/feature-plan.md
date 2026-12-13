@@ -118,16 +118,18 @@ graph TD
 
 ### 2.5 后端功能增强清单
 
-**P0 —— 随 M1 重构落地**（结构 / REST 收敛 / 遗留清理已完成 2026-12-13；任务持久化、schema 同步脚本、重复导入检测、测试基线待做）
+**P0 —— 随 M1 重构落地**（✅ 全部完成 2026-12-13）
 
 | 功能 | 内容 | 验收 |
 |---|---|---|
-| 任务持久化 | db 新增 task 表 + 仓储；入队即落库，状态变更写回；启动时 PENDING 重新入队、PROCESSING 复位为 PENDING 重跑（幂等：已存在的下载文件跳过）；COMPLETED/FAILED 保留为历史，受既有清理策略约束 | `kill -9` 后重启任务自动续跑；GraphQL `tasks` 可查历史 |
+| 任务持久化 | ✅ 已完成（2026-12-13）：task 表迁移 + 仓储；入队即落库、状态变更写回；启动 reset_processing + rehydrate（PENDING 重入队、PROCESSING 复位重跑、近 N 条完成/失败任务作为历史载入）；清理同步删行 | ✅ 已实测：kill -9 后重启自动续跑（含级联任务）；`tasks` 查询跨重启可见历史 |
+| schema 导出 | ✅ 已完成：`cargo run --bin export-schema`（lazy pool，无需数据库）+ `scripts/sync-schema.sh` + CI diff 校验；`web/schema.graphql` 已切换为导出的规范版本 | ✅ CI schema-sync step |
+| 重复导入检测 | ✅ 已完成：`addAlbum` 幂等（url 已存在返回既有图集 + `duplicated: Boolean!`，additive）；并发竞态由 unique(url) + 唯一冲突兜底查询处理 | ✅ 已实测同 URL 二次导入不产生重复 |
 | schema 导出 | `telegrab --export-schema`（async-graphql SDL）输出 `server/schema.graphql`；配套脚本同步到 `web/` | 导出结果与前端现有 schema.graphql 一致（API 冻结验证） |
 | 重复导入检测 | `doc.url` 唯一索引；`addAlbum` 幂等：已存在则返回既有图集并标记 duplicated | 同 URL 二次导入不产生重复图集 |
 | REST 收敛 | ✅ 已完成：REST 仅保留 `/api/health`、`/resource/*`、OPDS、`/graphql`（含 GraphiQL/WS/SDL 导出）；doc/pic/cbz/task CRUD 由 GraphQL 独占 | 已验证 404（2026-12-13） |
 | 遗留清理 | ✅ 已完成：移除 systemd `garnet.service` 依赖与 `scripts/init_redis.sh` | 无 Redis 依赖服务全功能（2026-12-13） |
-| 测试基线 | parser（HTML 样本 fixture）、archiver（CBZ/ComicInfo 结构）、tag_suggestion 单测；GraphQL 冒烟测试 | `cargo nextest run` 全绿，可挂 CI |
+| 测试基线 | ✅ 已完成 28 个测试：parser（5，fetch 抽出纯函数+fixture）、tag_suggestion（5）、archiver（3，tempdir+zip 读回）、queue（6+，含生命周期/清理）、global ID roundtrip（3）；GraphQL 冒烟由本机实测覆盖 | `cargo test --all-features` 全绿，CI 已挂 |
 
 **P1 —— M2 管理核心（配合前端管理功能）**
 
