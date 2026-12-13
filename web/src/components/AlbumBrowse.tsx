@@ -239,6 +239,26 @@ function AlbumBrowseVirtualized({
   const currentRow = virtualizer.range?.startIndex ?? 0;
   const currentPage = doublePage ? currentRow * 2 : currentRow;
 
+  // In horizontal reading, map the mouse wheel (vertical deltas) to
+  // horizontal scrolling so the wheel moves along the reading direction.
+  // Touch devices don't emit wheel events, so native touch scrolling is
+  // unaffected. Native listener: React's synthetic wheel event is passive
+  // and cannot preventDefault.
+  useEffect(() => {
+    if (!isHorizontal) return;
+    const el = hScrollRef.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      if (e.deltaY === 0) return;
+      e.preventDefault();
+      // Forward (next page) is increasing scrollLeft in LTR and decreasing
+      // in RTL; wheel-down scrolls forward in both.
+      el.scrollLeft += (isRtl ? -1 : 1) * e.deltaY;
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, [isHorizontal, isRtl, virtualizer]);
+
   const docPath = generateDocPath({ url: data.url })!;
 
   // Preload the next two pages eagerly
@@ -441,7 +461,12 @@ function AlbumBrowseVirtualized({
                   doublePage && "w-1/2",
                 )}
               >
-                <div className="flex items-center justify-center">
+                <div
+                  className={cn(
+                    "flex items-center justify-center",
+                    horizontal && "h-full",
+                  )}
+                >
                   <AlbumImage
                     emptyHeight={availableHeight}
                     image={node}
@@ -450,11 +475,6 @@ function AlbumBrowseVirtualized({
                     onClick={() => setLightboxPage(page)}
                   />
                 </div>
-                {(!doublePage || horizontal) && (
-                  <span className="absolute bottom-2 right-2 text-xs text-muted-foreground/60 tabular-nums pointer-events-none select-none">
-                    {pageLabel}
-                  </span>
-                )}
               </div>
             );
           })
@@ -539,10 +559,15 @@ function AlbumBrowseVirtualized({
         onToggleThumbs={() => setShowThumbs((prev) => !prev)}
       />
       <main
-        className={cn(parentClz, "relative", "overflow-visible")}
-        style={{
-          minHeight: `calc(100vh - ${HEADER_HEIGHT}px)`,
-        }}
+        className={cn(
+          isHorizontal ? "mt-12 flex flex-col overflow-hidden bg-background text-foreground" : cn(parentClz, "relative", "overflow-visible"),
+          "relative",
+        )}
+        style={
+          isHorizontal
+            ? { height: `calc(100vh - ${HEADER_HEIGHT}px)` }
+            : { minHeight: `calc(100vh - ${HEADER_HEIGHT}px)` }
+        }
       >
         {isSmallScreen && (
           <AlbumHeaderContent
@@ -559,12 +584,8 @@ function AlbumBrowseVirtualized({
           <div
             ref={hScrollRef}
             dir={isRtl ? "rtl" : "ltr"}
-            className={cn(
-              "relative overflow-x-auto overflow-y-hidden",
-              showThumbs
-                ? "h-[calc(100vh-48px-4.75rem)]"
-                : "h-[calc(100vh-48px)]",
-            )}
+            className="relative flex-1 min-h-0 overflow-x-auto overflow-y-hidden"
+            style={showThumbs ? { marginBottom: "4.75rem" } : undefined}
           >
             <div
               className="relative h-full"
