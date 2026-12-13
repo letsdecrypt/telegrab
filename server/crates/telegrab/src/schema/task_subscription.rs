@@ -1,9 +1,9 @@
-use crate::model::entity::task::QueueEvent;
 use crate::schema::helper::ArcStates;
 use crate::schema::task_query::GTask;
 use async_graphql::{Context, Enum, Interface, Result, SimpleObject, Subscription};
 use futures_util::stream::{Stream, StreamExt};
 use std::convert::Infallible;
+use telegrab_model::entity::task::QueueEvent;
 use tokio_stream::wrappers::BroadcastStream;
 
 /// Type of task queue event

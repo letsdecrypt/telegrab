@@ -10,9 +10,9 @@
 
 use anyhow::Context;
 use std::path::PathBuf;
-use telegrab_core::archiver;
-use telegrab_core::http_client::HttpClientManager;
-use telegrab_core::util;
+use telegrab_core::archive;
+use telegrab_core::fetch::HttpClientManager;
+use telegrab_core::runtime::util;
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
@@ -109,7 +109,7 @@ async fn main() -> anyhow::Result<()> {
         updated_at: time::OffsetDateTime::now_utc(),
     };
 
-    let result = archiver::archive_to_cbz(&doc, &save_dir, &cbz_dir, total as i16)
+    let result = archive::archive_to_cbz(&doc, &save_dir, &cbz_dir, total as i16)
         .await
         .context("Failed to create CBZ archive")?;
 

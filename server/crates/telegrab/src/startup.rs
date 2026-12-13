@@ -1,7 +1,7 @@
 use crate::{
     Result,
     configuration::Settings,
-    controller::{assets, cbz, doc, gallery, health_check, opds, pic, task},
+    controller::{assets, graphql, health_check, opds},
     errors::Error::ListenerError,
     listener,
     middleware::{TeleGrabRequestId, request_id_middleware},
@@ -12,15 +12,14 @@ use axum::{Router, http, routing::get};
 use std::sync::Arc;
 use tower_http::trace::TraceLayer;
 
+/// HTTP surface: static resources, GraphQL (+ GraphiQL), health check and
+/// OPDS. Business CRUD is GraphQL-only (the legacy REST CRUD endpoints were
+/// removed in M1 — see docs/plans/feature-plan.md).
 pub fn app(state: AppState) -> Router {
     Router::new()
         .nest("/resource", assets::routers(&state))
-        .nest("/graphql", gallery::routers(&state))
+        .nest("/graphql", graphql::routers(&state))
         .route("/api/health", get(health_check::health))
-        .nest("/api/doc", doc::routers())
-        .nest("/api/pic", pic::routers())
-        .nest("/api/cbz", cbz::routers())
-        .nest("/api/task", task::routers())
         .nest("/opds", opds::routers())
         .with_state(state)
 }

@@ -3,7 +3,7 @@ use secrecy::{ExposeSecret, SecretString};
 use serde::Deserialize;
 use serde_aux::field_attributes::deserialize_number_from_string;
 use sqlx_postgres::{PgConnectOptions, PgSslMode};
-pub use telegrab_core::config::HttpClientSettings;
+pub use telegrab_core::runtime::config::HttpClientSettings;
 
 pub fn get_configuration() -> Result<Settings, config::ConfigError> {
     let base_path = std::env::current_dir().expect("Failed to determine the current directory");

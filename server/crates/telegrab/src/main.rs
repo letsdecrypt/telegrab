@@ -7,11 +7,10 @@ static GLOBAL: MiMalloc = MiMalloc;
 
 use telegrab::state::AppState;
 use telegrab::{
-    Result,
-    configuration::get_configuration,
-    startup::run_app_until_stopped,
-    telemetry,
-    worker::{setup_fs_monitor, start_auto_cleanup_task, start_background_workers},
+    Result, configuration::get_configuration, startup::run_app_until_stopped, telemetry,
+};
+use telegrab_task::{
+    TaskContext, setup_fs_monitor, start_auto_cleanup_task, start_background_workers,
 };
 use tokio::task::JoinError;
 
@@ -45,19 +44,31 @@ async fn main() -> ExitCode {
         }
     };
 
+    // Task runtime (workers, cleanup loop, fs monitor) lives in telegrab-task,
+    // decoupled from the HTTP server state.
+    let task_ctx = TaskContext::new(
+        app_state.queue_state.clone(),
+        app_state.shutdown.clone(),
+        app_state.http_client.clone(),
+        app_state.db_pool.clone(),
+        app_state.pic_dir.clone(),
+        app_state.cbz_dir.clone(),
+    );
+    tokio::spawn(start_background_workers(
+        task_ctx.clone(),
+        configuration.worker.count,
+    ));
+    tokio::spawn(start_auto_cleanup_task(
+        task_ctx.clone(),
+        configuration.worker.auto_cleanup_interval_secs,
+        configuration.worker.max_completed_tasks,
+    ));
+    tokio::spawn(setup_fs_monitor(task_ctx));
+
     let application_task = tokio::spawn(run_app_until_stopped(
         app_state.clone(),
         configuration.clone(),
     ));
-    tokio::spawn(start_background_workers(
-        app_state.clone(),
-        configuration.clone(),
-    ));
-    tokio::spawn(start_auto_cleanup_task(
-        app_state.clone(),
-        configuration.clone(),
-    ));
-    tokio::spawn(setup_fs_monitor(app_state.clone(), configuration.clone()));
 
     tracing::info!("telegrab server is up");
     let outcome = application_task.await;

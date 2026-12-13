@@ -1,22 +1,20 @@
 use crate::Result;
-use crate::configuration::Settings;
-use crate::graceful::{GracefulShutdown, TaskGuard};
-use crate::http_client::HttpClientManager;
-use crate::model::entity::doc::{ComicInfo, Doc};
-use crate::model::entity::pic::Pic;
-use crate::model::entity::task::{QueueEvent, Task, TaskStatus, TaskType};
-use crate::service;
-use crate::state::{AppState, QueueState};
-use notify::event::{CreateKind, RemoveKind};
-use notify::{Event, EventKind, RecursiveMode, Watcher};
+use crate::TaskContext;
+use crate::queue::QueueState;
+use crate::watcher::scan_dir_recursive;
 use sqlx_postgres::PgPool;
 use std::collections::HashSet;
 use std::io::{BufReader, Write};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
-use telegrab_core::util;
-use tokio::sync::mpsc;
+use telegrab_core::fetch::HttpClientManager;
+use telegrab_core::runtime::graceful::{GracefulShutdown, TaskGuard};
+use telegrab_core::runtime::util;
+use telegrab_core::service;
+use telegrab_model::entity::doc::{ComicInfo, Doc};
+use telegrab_model::entity::pic::Pic;
+use telegrab_model::entity::task::{QueueEvent, Task, TaskStatus, TaskType};
 use zip::write::SimpleFileOptions;
 
 /// RAII guard that removes the active-task entry on drop,
@@ -45,14 +43,14 @@ pub struct TaskWorker {
 }
 
 impl TaskWorker {
-    pub fn new(app_state: &AppState, worker_id: usize) -> Self {
+    pub fn new(ctx: &TaskContext, worker_id: usize) -> Self {
         Self {
-            queue_state: app_state.queue_state.clone(),
-            shutdown: app_state.shutdown.clone(),
-            http_client: app_state.http_client.clone(),
-            db_pool: app_state.db_pool.clone(),
-            pic_dir: app_state.pic_dir.clone(),
-            cbz_dir: app_state.cbz_dir.clone(),
+            queue_state: ctx.queue_state.clone(),
+            shutdown: ctx.shutdown.clone(),
+            http_client: ctx.http_client.clone(),
+            db_pool: ctx.db_pool.clone(),
+            pic_dir: ctx.pic_dir.clone(),
+            cbz_dir: ctx.cbz_dir.clone(),
             worker_id,
         }
     }
@@ -483,21 +481,26 @@ impl TaskWorker {
     }
 }
 
-pub async fn start_background_workers(state: AppState, configuration: Arc<Settings>) {
-    let worker_count = configuration.worker.count;
-    tracing::info!("Start {} worker(s)", worker_count);
+/// Spawn the worker pool. One OS task per worker, each looping over the queue
+/// until shutdown.
+pub async fn start_background_workers(ctx: TaskContext, worker_count: usize) {
+    tracing::info!("Start {worker_count} worker(s)");
     for worker_id in 0..worker_count {
-        let worker = TaskWorker::new(&state, worker_id);
+        let worker = TaskWorker::new(&ctx, worker_id);
         tokio::spawn(async move {
             worker.start().await;
         });
     }
 }
-pub async fn start_auto_cleanup_task(state: AppState, configuration: Arc<Settings>) {
-    let cleanup_interval = configuration.worker.auto_cleanup_interval_secs;
-    let max_completed_tasks = configuration.worker.max_completed_tasks;
+/// Spawn the periodic completed-task cleanup loop.
+pub async fn start_auto_cleanup_task(
+    ctx: TaskContext,
+    cleanup_interval_secs: u64,
+    max_completed_tasks: usize,
+) {
+    let cleanup_interval = cleanup_interval_secs;
     tokio::spawn(async move {
-        let mut shutdown_rx = state.shutdown.get_shutdown_rx();
+        let mut shutdown_rx = ctx.shutdown.get_shutdown_rx();
         tracing::info!(
             "Start Auto Cleanup Task, cleanup in every {}s, remain {} tasks at most",
             cleanup_interval,
@@ -510,10 +513,10 @@ pub async fn start_auto_cleanup_task(state: AppState, configuration: Arc<Setting
                     break;
                 }
                 _ = tokio::time::sleep(Duration::from_secs(cleanup_interval)) => {
-                    let removed_count = state.queue_state.cleanup_completed_tasks(max_completed_tasks).await;
+                    let removed_count = ctx.queue_state.cleanup_completed_tasks(max_completed_tasks).await;
                     if removed_count > 0{
                         tracing::info!("{} tasks cleaned", removed_count);
-                        let tasks = state.queue_state.get_tasks().await;
+                        let tasks = ctx.queue_state.get_tasks().await;
                         let remaining_completed = tasks.iter().filter(|t| matches!(t.status, TaskStatus::Completed)).count();
                         tracing::info!("{} tasks remaining, {} tasks total.",  remaining_completed,tasks.len());
                     }
@@ -521,126 +524,4 @@ pub async fn start_auto_cleanup_task(state: AppState, configuration: Arc<Setting
             }
         }
     });
-}
-enum FsEvent {
-    CbzAdded(String),
-    CbzRemoved(String),
-}
-
-pub async fn setup_fs_monitor(state: AppState, configuration: Arc<Settings>) {
-    let cbz_dir = configuration.cbz_dir.clone();
-    let result = util::ensure_dir_exists(&cbz_dir).await;
-    if let Err(err) = result {
-        tracing::error!("Failed to ensure cbz dir exists: {:?}", err);
-        return;
-    }
-    state.queue_state.enqueue(Task::new_scan_dir_task()).await;
-
-    let (fs_tx, mut fs_rx) = mpsc::channel::<FsEvent>(256);
-
-    {
-        let queue_state = state.queue_state.clone();
-        tokio::spawn(async move {
-            while let Some(event) = fs_rx.recv().await {
-                match event {
-                    FsEvent::CbzAdded(filename) => {
-                        let task = Task::new_fs_cbz_added_task(filename);
-                        queue_state.enqueue(task).await;
-                    }
-                    FsEvent::CbzRemoved(filename) => {
-                        let task = Task::new_fs_cbz_removed_task(filename);
-                        queue_state.enqueue(task).await;
-                    }
-                }
-            }
-        });
-    }
-
-    let watch_path = Path::new(&cbz_dir);
-    let mut watcher = match notify::recommended_watcher(move |evt: Result<Event, notify::Error>| {
-        if let Ok(event) = evt {
-            match event.kind {
-                EventKind::Create(CreateKind::File) => {
-                    for path in event.paths {
-                        if path.extension() == Some("cbz".as_ref()) {
-                            let filename = path.file_name().unwrap().to_string_lossy().to_string();
-                            if let Err(e) = fs_tx.try_send(FsEvent::CbzAdded(filename)) {
-                                tracing::warn!(
-                                    "FS event channel full, dropping cbz added event: {:?}",
-                                    e
-                                );
-                            }
-                        }
-                    }
-                }
-                EventKind::Remove(RemoveKind::File) => {
-                    for path in event.paths {
-                        if path.extension() == Some("cbz".as_ref()) {
-                            let filename = path.file_name().unwrap().to_string_lossy().to_string();
-                            if let Err(e) = fs_tx.try_send(FsEvent::CbzRemoved(filename)) {
-                                tracing::warn!(
-                                    "FS event channel full, dropping cbz removed event: {:?}",
-                                    e
-                                );
-                            }
-                        }
-                    }
-                }
-                _ => {}
-            }
-        }
-    }) {
-        Ok(w) => w,
-        Err(err) => {
-            tracing::error!("Failed to create fs watcher: {:?}", err);
-            return;
-        }
-    };
-
-    if let Err(err) = watcher.watch(watch_path, RecursiveMode::Recursive) {
-        tracing::error!("Failed to watch dir {:?}: {:?}", watch_path, err);
-        return;
-    }
-
-    tracing::info!("FS monitor watching dir: {:?}", watch_path);
-    let mut fs_watcher = state.fs_watcher.lock().await;
-    *fs_watcher = Some(watcher);
-}
-
-pub async fn stop_fs_monitor(state: AppState) {
-    if let Some(w) = state.fs_watcher.lock().await.take() {
-        drop(w);
-    }
-}
-
-async fn scan_dir_recursive(dir_path: &Path, files: &mut HashSet<PathBuf>) {
-    if !dir_path.is_dir() {
-        tracing::error!("dir not exists: {:?}", dir_path);
-        return;
-    }
-    let entries = match std::fs::read_dir(dir_path) {
-        Ok(entries) => entries,
-        Err(err) => {
-            tracing::error!("Failed to read dir {:?}: {}", dir_path, err);
-            return;
-        }
-    };
-
-    for entry in entries {
-        let entry = match entry {
-            Ok(e) => e,
-            Err(err) => {
-                tracing::error!("Failed to read entry: {}", err);
-                continue;
-            }
-        };
-        let path = entry.path();
-
-        if path.is_dir() {
-            let fut = Box::pin(scan_dir_recursive(&path, files));
-            fut.await;
-        } else if path.is_file() && path.extension() == Some("cbz".as_ref()) {
-            files.insert(path);
-        }
-    }
 }

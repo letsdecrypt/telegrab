@@ -1,4 +1,4 @@
-use crate::config::HttpClientSettings;
+use crate::runtime::config::HttpClientSettings;
 use reqwest::Client;
 use scraper::{Html, Selector};
 use std::collections::HashSet;

@@ -1,7 +1,7 @@
-use crate::model::entity::task::{Task, TaskStatus};
 use crate::schema::helper::{ArcStates, RelayTy, from_global_id};
 use crate::schema::task_query::GTask;
 use async_graphql::{Context, InputObject, Object, Result, SimpleObject};
+use telegrab_model::entity::task::{Task, TaskStatus};
 
 /// Input for enqueuing a task for an album or image
 #[derive(InputObject, Debug, Clone)]

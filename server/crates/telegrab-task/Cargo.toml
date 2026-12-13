@@ -1,0 +1,24 @@
+[package]
+name = "telegrab-task"
+version = { workspace = true }
+edition = { workspace = true }
+authors = { workspace = true }
+description = "Task queue, worker pool and filesystem monitor for telegrab"
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+telegrab-core = { path = "../telegrab-core" }
+telegrab-model = { path = "../telegrab-model" }
+dashmap = "6"
+notify = "8.2.0"
+quick-xml = { workspace = true }
+reqwest = { workspace = true }
+sqlx = { workspace = true }
+sqlx-postgres = { workspace = true, features = ["uuid", "time"] }
+thiserror = { workspace = true }
+time = { workspace = true }
+tokio = { workspace = true, features = ["sync", "rt", "macros", "time"] }
+tracing = { workspace = true }
+zip = { workspace = true }

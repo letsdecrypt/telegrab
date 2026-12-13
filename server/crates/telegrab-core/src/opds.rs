@@ -51,10 +51,10 @@ pub async fn resolve_cover_url_for_doc(
     base_url: &str,
 ) -> Option<String> {
     let pic: Pic = db::pic::find_cover_by_doc_id(pool, doc.id).await.ok()?;
-    let dir = crate::util::url_last_segment(&doc.url)?;
+    let dir = crate::runtime::util::url_last_segment(&doc.url)?;
     let ext = pic.url.split('.').next_back().unwrap_or("jpg");
     let total = doc.page_count.map(|n| n as usize).unwrap_or(1);
-    let filename = crate::util::format_page_filename(pic.seq as usize, total, ext);
+    let filename = crate::runtime::util::format_page_filename(pic.seq as usize, total, ext);
     Some(format!("{}/resource/pic/{}/{}", base_url, dir, filename))
 }
 

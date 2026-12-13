@@ -3115,17 +3115,13 @@ dependencies = [
  "base64 0.22.1",
  "colored 3.1.1",
  "config",
- "convert_case",
- "dashmap",
  "futures-util",
  "hyper",
  "listenfd",
  "mimalloc",
- "notify",
  "quick-xml",
  "regex",
  "reqwest",
- "scraper",
  "secrecy",
  "serde",
  "serde-aux",
@@ -3136,6 +3132,7 @@ dependencies = [
  "telegrab-core",
  "telegrab-db",
  "telegrab-model",
+ "telegrab-task",
  "thiserror 2.0.21",
  "time",
  "tokio",
@@ -3145,7 +3142,6 @@ dependencies = [
  "tracing-subscriber",
  "url",
  "uuid",
- "validator",
  "zip",
 ]
 
@@ -3191,6 +3187,25 @@ dependencies = [
  "sqlx",
  "time",
  "uuid",
+]
+
+[[package]]
+name = "telegrab-task"
+version = "0.2.0"
+dependencies = [
+ "dashmap",
+ "notify",
+ "quick-xml",
+ "reqwest",
+ "sqlx",
+ "sqlx-postgres",
+ "telegrab-core",
+ "telegrab-model",
+ "thiserror 2.0.21",
+ "time",
+ "tokio",
+ "tracing",
+ "zip",
 ]
 
 [[package]]
@@ -3704,21 +3719,6 @@ dependencies = [
  "js-sys",
  "serde_core",
  "wasm-bindgen",
-]
-
-[[package]]
-name = "validator"
-version = "0.20.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "43fb22e1a008ece370ce08a3e9e4447a910e92621bb49b85d6e48a45397e7cfa"
-dependencies = [
- "idna",
- "once_cell",
- "regex",
- "serde",
- "serde_derive",
- "serde_json",
- "url",
 ]
 
 [[package]]

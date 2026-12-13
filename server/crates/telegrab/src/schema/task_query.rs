@@ -1,6 +1,6 @@
-use crate::model::entity::task::{ActiveTaskInfo, Task, TaskStatus, TaskType};
 use crate::schema::helper::{ArcStates, RelayTy, to_global_id};
 use async_graphql::{Context, Enum, Object, Result, SimpleObject};
+use telegrab_model::entity::task::{ActiveTaskInfo, Task, TaskStatus, TaskType};
 use time::OffsetDateTime;
 
 /// Type of background task

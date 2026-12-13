@@ -1,8 +1,8 @@
-use crate::model::dto::doc::{CreateDocReq, UpdateDocReq};
 use crate::schema::album_query::Album;
 use crate::schema::{ArcPgPool, from_global_id};
 use crate::service;
 use async_graphql::{Context, InputObject, Object, SimpleObject};
+use telegrab_model::dto::doc::{CreateDocReq, UpdateDocReq};
 use time::OffsetDateTime;
 
 /// Input for creating a new album

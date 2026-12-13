@@ -1,4 +1,3 @@
-use crate::model::entity::pic::Pic;
 use crate::schema::{ArcPgPool, RelayTy, from_global_id, to_global_id};
 use crate::service;
 use async_graphql::connection::{ConnectionNameType, EdgeNameType};
@@ -6,6 +5,7 @@ use async_graphql::dataloader::{DataLoader, Loader, LruCache};
 use async_graphql::{Context, Object, OutputType, Result, SimpleObject};
 use std::collections::HashMap;
 use std::sync::Arc;
+use telegrab_model::entity::pic::Pic;
 use time::OffsetDateTime;
 
 /// DataLoader for batch loading images by their IDs

@@ -1,4 +1,3 @@
-use crate::model::entity::tag::{Tag as TagEntity, TagWithAlbumCount};
 use crate::schema::album_query::Album;
 use crate::schema::album_query::{AlbumsConnectionName, AlbumsEdgeName};
 use crate::schema::{
@@ -10,6 +9,7 @@ use async_graphql::dataloader::{DataLoader, Loader, LruCache};
 use async_graphql::{ComplexObject, Context, ID, Object, SimpleObject};
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
+use telegrab_model::entity::tag::{Tag as TagEntity, TagWithAlbumCount};
 
 /// DataLoader for batch loading tags by their IDs
 pub struct TagLoader {

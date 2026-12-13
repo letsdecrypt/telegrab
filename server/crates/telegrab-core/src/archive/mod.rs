@@ -3,7 +3,7 @@
 //! 从 worker.rs 的 `process_cbz_archive_task` 提取而来，
 //! 移除了数据库依赖，以便 CLI 独立使用。
 
-use crate::util;
+use crate::runtime::util;
 use std::io::{BufReader, Write};
 use std::path::{Path, PathBuf};
 use telegrab_model::entity::doc::{ComicInfo, Doc};

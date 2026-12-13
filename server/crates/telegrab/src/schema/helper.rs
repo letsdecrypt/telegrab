@@ -1,14 +1,14 @@
-use crate::model::{Direction, PaginationArgs};
 use crate::schema::album_query::Album;
 use crate::schema::image_query::Image;
 use crate::schema::tag_query::Tag;
-use crate::state::QueueState;
 use async_graphql::{Interface, SimpleObject};
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD as base64;
 use serde::{Deserialize, Serialize};
 use sqlx_postgres::PgPool;
 use std::sync::Arc;
+use telegrab_model::{Direction, PaginationArgs};
+use telegrab_task::QueueState;
 
 /// Shared PostgreSQL connection pool type
 pub type ArcPgPool = PgPool;

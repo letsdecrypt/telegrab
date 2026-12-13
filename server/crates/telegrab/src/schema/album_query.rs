@@ -1,5 +1,3 @@
-use crate::model::SortOrder;
-use crate::model::entity::doc::Doc;
 use crate::schema::image_query::Image;
 use crate::schema::image_query::{ImagesConnectionName, ImagesEdgeName};
 use crate::schema::tag_query::Tag;
@@ -13,6 +11,8 @@ use async_graphql::dataloader::{DataLoader, Loader, LruCache};
 use async_graphql::{ComplexObject, Context, ID, Object, OutputType, SimpleObject, connection};
 use std::collections::HashMap;
 use std::sync::Arc;
+use telegrab_model::SortOrder;
+use telegrab_model::entity::doc::Doc;
 use time::OffsetDateTime;
 
 /// DataLoader for batch loading albums by their IDs

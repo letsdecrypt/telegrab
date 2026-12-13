@@ -1,5 +1,5 @@
 [workspace]
-members = [ "crates/telegrab-model", "crates/telegrab-db", "crates/telegrab-core", "crates/telegrab", "crates/telegrabber" ]
+members = [ "crates/telegrab-model", "crates/telegrab-db", "crates/telegrab-core", "crates/telegrab-task", "crates/telegrab", "crates/telegrabber" ]
 resolver = "3"
 
 [workspace.package]
