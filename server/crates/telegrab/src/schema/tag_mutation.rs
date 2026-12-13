@@ -356,6 +356,85 @@ impl TagMutation {
             client_mutation_id,
         })
     }
+
+    /// Associate or disassociate a set of tags with a set of albums in one
+    /// call. Existing associations are skipped (add) / tolerated (remove).
+    async fn batch_tag_albums(
+        &self,
+        ctx: &Context<'_>,
+        #[graphql(desc = "Global IDs of the albums")] album_ids: Vec<ID>,
+        #[graphql(desc = "Global IDs of the tags")] tag_ids: Vec<ID>,
+        #[graphql(desc = "true to add the tags, false to remove them")] add: bool,
+        #[graphql(desc = "Client mutation ID for Relay support")] client_mutation_id: Option<
+            String,
+        >,
+    ) -> async_graphql::Result<BatchTagAlbumsPayload> {
+        let pool = ctx.data::<ArcPgPool>()?;
+        let mut album_ids_num = Vec::with_capacity(album_ids.len());
+        for id in &album_ids {
+            let (_, v) = from_global_id(id.as_str())?;
+            album_ids_num.push(v as i32);
+        }
+        let mut tag_ids_num = Vec::with_capacity(tag_ids.len());
+        for id in &tag_ids {
+            let (_, v) = from_global_id(id.as_str())?;
+            tag_ids_num.push(v as i32);
+        }
+
+        let mut changed_associations = 0usize;
+        for &album_id in &album_ids_num {
+            for &tag_id in &tag_ids_num {
+                if add {
+                    let exists = service::tag::album_tag_exists(pool, album_id, tag_id)
+                        .await
+                        .map_err(|e| async_graphql::Error::new(format!("{}", e)))?;
+                    if !exists {
+                        service::tag::add_tag_to_album(pool, album_id, tag_id)
+                            .await
+                            .map_err(|e| async_graphql::Error::new(format!("{}", e)))?;
+                        changed_associations += 1;
+                    }
+                } else {
+                    let removed = service::tag::remove_tag_from_album(pool, album_id, tag_id)
+                        .await
+                        .map_err(|e| async_graphql::Error::new(format!("{}", e)))?;
+                    if removed > 0 {
+                        changed_associations += 1;
+                    }
+                }
+            }
+        }
+
+        // Invalidate caches
+        let tags_for_album_loader = ctx.data::<DataLoader<TagsForAlbumLoader, LruCache>>()?;
+        for &album_id in &album_ids_num {
+            tags_for_album_loader.clear_one(&album_id);
+        }
+        let albums_for_tag_loader = ctx.data::<DataLoader<AlbumsForTagLoader, LruCache>>()?;
+        for &tag_id in &tag_ids_num {
+            albums_for_tag_loader.clear_one(&tag_id);
+        }
+
+        Ok(BatchTagAlbumsPayload {
+            affected_albums: album_ids_num.len(),
+            affected_tags: tag_ids_num.len(),
+            changed_associations,
+            client_mutation_id,
+        })
+    }
+}
+
+/// Payload returned after batch-tagging albums
+#[derive(SimpleObject, Debug, Clone)]
+pub struct BatchTagAlbumsPayload {
+    /// Number of albums that were processed
+    pub affected_albums: usize,
+    /// Number of tags that were processed
+    pub affected_tags: usize,
+    /// Number of associations actually created or removed
+    pub changed_associations: usize,
+    /// Client mutation ID echoed back for Relay support
+    pub client_mutation_id: Option<String>,
 }
 
 /// Payload for batch tag addition

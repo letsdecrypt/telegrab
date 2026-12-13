@@ -1,8 +1,10 @@
 use crate::schema::album_query::Album;
+use crate::schema::helper::ArcStates;
 use crate::schema::{ArcPgPool, from_global_id};
 use crate::service;
 use async_graphql::{Context, InputObject, Object, SimpleObject};
 use telegrab_model::dto::doc::{CreateDocReq, UpdateDocReq};
+use telegrab_model::entity::task::Task;
 use time::OffsetDateTime;
 
 /// Input for creating a new album
@@ -244,4 +246,161 @@ impl AlbumMutation {
             client_mutation_id,
         })
     }
+
+    /// Import several albums from URLs in one call. Duplicate URLs return
+    /// the existing album (marked duplicated) instead of failing.
+    async fn add_albums(
+        &self,
+        ctx: &Context<'_>,
+        #[graphql(desc = "List of telegra.ph URLs to import")] urls: Vec<String>,
+        #[graphql(desc = "Also enqueue a parse task for each newly imported album")]
+        enqueue: Option<bool>,
+        #[graphql(desc = "Client mutation ID for Relay support")] client_mutation_id: Option<
+            String,
+        >,
+    ) -> async_graphql::Result<AddAlbumsPayload> {
+        let pool = ctx.data::<ArcPgPool>()?;
+        let states = ctx.data::<ArcStates>()?;
+        let mut added: Vec<Album> = Vec::new();
+        let mut duplicated: Vec<Album> = Vec::new();
+        let mut errors: Vec<String> = Vec::new();
+
+        for url in urls {
+            if url.trim().is_empty() {
+                continue;
+            }
+            if !(url.starts_with("https://telegra.ph/") || url.starts_with("https://teletype.in/"))
+            {
+                errors.push(format!("{url}: not a telegra.ph/teletype.in URL"));
+                continue;
+            }
+            match service::doc::create_doc(pool, CreateDocReq { url: url.clone() }).await {
+                Ok((doc, dup)) => {
+                    if enqueue.unwrap_or(false) && !dup {
+                        states.enqueue(Task::new_html_parse_task(doc.id)).await;
+                    }
+                    if dup {
+                        duplicated.push(doc.into());
+                    } else {
+                        added.push(doc.into());
+                    }
+                }
+                Err(e) => errors.push(format!("{url}: {e}")),
+            }
+        }
+
+        Ok(AddAlbumsPayload {
+            added,
+            duplicated,
+            errors,
+            client_mutation_id,
+        })
+    }
+
+    /// Delete several albums by their global IDs in one call
+    async fn delete_albums(
+        &self,
+        ctx: &Context<'_>,
+        #[graphql(desc = "Global IDs of the albums to delete")] ids: Vec<String>,
+        #[graphql(desc = "Client mutation ID for Relay support")] client_mutation_id: Option<
+            String,
+        >,
+    ) -> async_graphql::Result<DeleteAlbumsPayload> {
+        let pool = ctx.data::<ArcPgPool>()?;
+        let mut deleted_ids = Vec::new();
+        let mut missing_ids = Vec::new();
+        for id_str in ids {
+            let (_, id) = from_global_id(id_str.as_str())?;
+            let count = service::doc::delete_doc_by_id(pool, id as i32).await?;
+            if count == 0 {
+                missing_ids.push(id_str);
+            } else {
+                deleted_ids.push(id_str);
+            }
+        }
+        Ok(DeleteAlbumsPayload {
+            deleted_ids,
+            missing_ids,
+            client_mutation_id,
+        })
+    }
+
+    /// Re-queue albums for processing (parse → download → archive depending
+    /// on each album's current status) in one call
+    async fn enqueue_albums(
+        &self,
+        ctx: &Context<'_>,
+        #[graphql(desc = "Global IDs of the albums to enqueue")] ids: Vec<String>,
+        #[graphql(desc = "Client mutation ID for Relay support")] client_mutation_id: Option<
+            String,
+        >,
+    ) -> async_graphql::Result<EnqueueAlbumsPayload> {
+        let pool = ctx.data::<ArcPgPool>()?;
+        let states = ctx.data::<ArcStates>()?;
+        let mut enqueued = Vec::new();
+        let mut skipped: Vec<String> = Vec::new();
+        for id_str in ids {
+            let (_, id) = from_global_id(id_str.as_str())?;
+            let doc = match service::doc::get_doc_by_id(pool, id as i32).await {
+                Ok(doc) => doc,
+                Err(_) => {
+                    skipped.push(id_str);
+                    continue;
+                }
+            };
+            if states.is_doc_active(doc.id).await
+                || states.find_doc_in_queue(doc.id).await.is_some()
+            {
+                skipped.push(id_str);
+                continue;
+            }
+            let task = match doc.status {
+                0 => Task::new_html_parse_task(doc.id),
+                1 => Task::new_doc_download_task(doc.id),
+                _ => Task::new_cbz_archive_task(doc.id),
+            };
+            states.enqueue(task).await;
+            enqueued.push(id_str);
+        }
+        Ok(EnqueueAlbumsPayload {
+            enqueued_ids: enqueued,
+            skipped_ids: skipped,
+            client_mutation_id,
+        })
+    }
+}
+
+/// Payload returned after bulk-importing albums
+#[derive(SimpleObject, Debug, Clone)]
+pub struct AddAlbumsPayload {
+    /// Newly created albums
+    pub added: Vec<Album>,
+    /// Pre-existing albums whose URL was already imported
+    pub duplicated: Vec<Album>,
+    /// Per-URL error messages, if any
+    pub errors: Vec<String>,
+    /// Client mutation ID echoed back for Relay support
+    pub client_mutation_id: Option<String>,
+}
+
+/// Payload returned after bulk-deleting albums
+#[derive(SimpleObject, Debug, Clone)]
+pub struct DeleteAlbumsPayload {
+    /// Global IDs that were deleted
+    pub deleted_ids: Vec<String>,
+    /// Global IDs that did not match an album
+    pub missing_ids: Vec<String>,
+    /// Client mutation ID echoed back for Relay support
+    pub client_mutation_id: Option<String>,
+}
+
+/// Payload returned after bulk-enqueueing albums
+#[derive(SimpleObject, Debug, Clone)]
+pub struct EnqueueAlbumsPayload {
+    /// Global IDs that were enqueued
+    pub enqueued_ids: Vec<String>,
+    /// Global IDs skipped (not found, or already queued/active)
+    pub skipped_ids: Vec<String>,
+    /// Client mutation ID echoed back for Relay support
+    pub client_mutation_id: Option<String>,
 }
