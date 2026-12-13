@@ -151,8 +151,8 @@ graph TD
 | AlbumStatus enum | 暴露语义化状态枚举（现 `status: Int!`），兼容期与 Int 并存（M4） |
 | 图片完整性 | 图片按内容 hash 存储/去重；缺图自动补抓任务（M4） |
 | 认证 | 读公开；全部 mutation + 任务 API + `/resource` 写操作支持 `X-Admin-Token`（env 配置，可关闭）（M4） |
-| 定时任务 | fs 周期扫描、失败任务自动重试上限策略 |
-| OPDS 完善 | 分页、按最新排序、可选认证 |
+| 定时任务 | fs 周期扫描、失败任务自动重试上限策略（经决策暂不做） |
+| OPDS 完善 | ✅ 已完成（2026-12-13）：分页、按最新排序（v2 `?sort=recent`）、标签目录导航层级（v1 `/tags.xml`、v2 `/tags.json`）；可选认证未做 |
 
 ### 2.6 API 演进原则
 
@@ -166,7 +166,7 @@ graph TD
 
 ### 3.1 浏览体验（M3 为主）
 
-**✅ M3 浏览体验已完成（2026-12-13）**：画廊排序下拉（最新/最旧/标题）、筛选面板（状态/标签/页数/日期）、三档视图密度（舒适/紧凑/列表，localStorage 持久）；阅读器五项增强（←/→/Home/End 键盘翻页、双页模式 + 合并页码、底部缩略图导航条、缩放/平移/双击复位 lightbox、后续 2 页 fetchpriority 预加载 + 长跳二次瞄准）；/stats 统计页（KPI + 存储/标签纯 CSS 条形图）；/favorites 本地收藏与历史（IndexedDB，画廊卡片与阅读页心形切换，nodes(ids) 批量取数，历史 200 条上限/可清除）。**后续补全（2026-12-13）**：移除 SSR 残留逻辑；页面根容器显式 bg-background/text-foreground；导航栏加 Tags 入口 + 移动端左侧 Sheet 抽屉（桌面内联导航 md 以下隐藏）；阅读器补齐横读方向（美漫 LTR / 日漫 RTL，元素级横向虚拟滚动 + 方向感知键盘/快捷键）；lightbox 支持越过已加载窗口自动 loadNext(10) + 手动"加载接下来 10 页"按钮 + 后续 3 页隐藏预加载。未实施：搜索增强、标签云/共现、随机漫步链式快捷键（见遗留）。
+**✅ M3 浏览体验已完成（2026-12-13）**：画廊排序下拉（最新/最旧/标题）、筛选面板（状态/标签/页数/日期）、三档视图密度（舒适/紧凑/列表，localStorage 持久）；阅读器五项增强（←/→/Home/End 键盘翻页、双页模式 + 合并页码、底部缩略图导航条、缩放/平移/双击复位 lightbox、后续 2 页 fetchpriority 预加载 + 长跳二次瞄准）；/stats 统计页（KPI + 存储/标签纯 CSS 条形图）；/favorites 本地收藏与历史（IndexedDB，画廊卡片与阅读页心形切换，nodes(ids) 批量取数，历史 200 条上限/可清除）。**后续补全（2026-12-13）**：移除 SSR 残留逻辑；页面根容器显式 bg-background/text-foreground；导航栏加 Tags 入口 + 移动端左侧 Sheet 抽屉（桌面内联导航 md 以下隐藏）；阅读器补齐横读方向（美漫 LTR / 日漫 RTL，元素级横向虚拟滚动 + 方向感知键盘/快捷键）；lightbox 支持越过已加载窗口自动 loadNext(10) + 手动"加载接下来 10 页"按钮 + 后续 3 页隐藏预加载。搜索增强、标签云/共现、随机漫步已于 M5 收尾（见下）。
 
 | 功能 | 说明 | 依赖 |
 |---|---|---|
@@ -177,9 +177,9 @@ graph TD
 | 阅读器 · 导航条 | ✅ 已完成：底部缩略图条（Images 开关）+ 当前页高亮 + 点击跳转；行高动态測量下长跳二次瞄準收敛 | 纯前端 |
 | 阅读器 · 预加载 | ✅ 已完成：后续 2 页 eager + fetchpriority=high | 纯前端 |
 | 阅读器 · 双页模式 | ✅ 已完成：竖读双页（BookOpen 开关，存入 layoutConfig），合并页码（3-4/52）、进度恢复跨页感知 | 纯前端 |
-| 搜索增强 | 标签组合过滤、搜索历史（localStorage）、命中高亮（M3+ 遗留） | P2 `tagIds` 已就绪 |
-| 标签浏览 | 使用量排序/标签云、共现“相关标签”推荐（遗留） | `tag.albumCount` 已有；共现需小查询 |
-| 随机漫步 | `randomAlbum` 已有 → “再来一个”链式随机 + 快捷键（遗留） | 已有 API |
+| 搜索增强 | ✅ 已完成：标签组合过滤（AND 语义 `tagIds`）、搜索历史（localStorage，上限 12 条）、命中高亮 | P2 `tagIds` |
+| 标签浏览 | ✅ 已完成：使用量/名称排序切换、标签云视图（字号按 sqrt 比例）、共现"相关标签"推荐（`Tag.relatedTags` + 根级 `relatedTags(tagId)`） | `tag.albumCount`；共现查询 |
+| 随机漫步 | ✅ 已完成：阅读页 Dice 按钮"Another one"+ `r` 快捷键链式随机跳转；`randomAlbum` 新增 additive `excludeIds` 参数，永不落回当前专辑 | 已有 API |
 | 收藏/历史 | ✅ 已完成：IndexedDB 本地收藏夹 + 最近浏览（200 条上限，可清除），无后端依赖 | 纯前端 |
 | 统计页 | ✅ 已完成：stats API KPI + 存储组成/Top 标签纯 CSS 条形图 | P1 `stats` |
 
@@ -189,11 +189,11 @@ graph TD
 |---|---|---|
 | 批量操作 | 画廊多选（复选）→ 批量打标/移除标签/删除/重新入队；确认对话框 + 结果汇总 toast | P1 batch mutations |
 | 任务中心独立页 | `/tasks`：活动任务（重试/取消）+ 历史记录（持久化后重启可见）+ 清理已完成（`cleanupCompleted` 已有） | P1 任务管理 |
-| 元数据编辑器 | AlbumEditSidebar 升级为分组表单：基本信息 + ComicInfo 全字段（`UpdateAlbumInput` 已支持 36 个字段，UI 补全）+ 标签管理；react-hook-form + zod 校验 | 已有 API |
-| 批量导入 | `/import`：URL 列表粘贴 → `addAlbums`，subscription 实时逐条进度 | P1 `addAlbums` |
-| 重复处理 | 检测结果 → 逐组合并标签/删除重复 | P1 重复检测 |
-| 设置页 | `/settings`：主题、默认阅读方向、管理 Token（启用认证后填写） | 纯前端 + M4 认证 |
-| 资源体检 | 列出缺图/无 CBZ 图集 → 一键入队修复 | P0 任务持久化 |
+| 元数据编辑器 | ✅ 已完成（2026-12-13）：Album 类型暴露全部 ComicInfo 字段（additive）；AlbumEditSidebar 内置分组表单（Series/Credits/Publication/Content + B&W 开关 + Summary/Notes 文本域），保存走 `updateAlbum` 全字段（空串转 null） | 已有 API |
+| 批量导入 | ✅ 已完成（M2）：`/import` URL 列表 → `addAlbums` + subscription 进度 | P1 `addAlbums` |
+| 重复处理 | ✅ 已完成（M2）：`/duplicates` + `duplicateAlbums` | P1 重复检测 |
+| 设置页 | ✅ 已完成（2026-12-13）：`/settings` 主题（light/dark/system）、默认阅读方向（条漫/美漫 LTR/日漫 RTL）、Admin Token（localStorage，自动附加 X-Admin-Token 头，UNAUTHORIZED 时节流 toast 提示） | 纯前端 + 认证 |
+| 资源体检 | ✅ 已完成（2026-12-13）：`/health` 页 + `integrityReport` query（missing/corrupt/unverified 逐图 hash 校验）+ `repairAlbumIntegrity` mutation（重置状态并入队 IMAGE_DOWNLOAD）；下载写 `.sha256` sidecar | P0 任务持久化 |
 
 ### 3.3 路由演进
 
@@ -222,6 +222,11 @@ graph TD
 | M2 管理核心 | 后端 P1 + 前端 3.2 | M1 | 4–5d | 批量/导入/任务管理全链路可用 |
 | M3 浏览体验 | 后端 P2 过滤 + 前端 3.1 | M1 | 5–6d | 阅读器与画廊增强上线 |
 | M4 进阶 | 认证、OPDS、定时、图片 hash | M2/M3 | 3–4d | 管理面启用 token 保护 |
+| M5 收尾增强 | AlbumStatus、搜索/标签/随机漫步、OPDS 目录导航 | M3/M4 | 2d | 遗留项清零（定时/内容级去重经决策不做） |
+
+> **M4 执行状态（2026-12-13）**：✅ 认证（`auth.admin_token` 可配置、空值关闭；HTTP handler 注入 `AdminAuth`，17 个 mutation resolver 统一 `AdminAuth::require`，错误码 UNAUTHORIZED；query/subscription 保持公开）、✅ 图片 hash（下载写 `.sha256` sidecar + 体检/修复链路，见 3.2）、✅ 设置页与元数据编辑器（见 3.2）。未做并归 M5 遗留：AlbumStatus 枚举（3.x P2）、OPDS 增强、定时任务调度。顺带修复两个存量 bug：DataLoader 跨请求缓存导致写后读陈旧（改 per-request loader）、`updateAlbum` 的 `page_count` 类型不匹配。
+
+> **M5 收尾增强执行状态（2026-12-13）**：✅ AlbumStatus 语义枚举（`status` 原字段保留，并行新增枚举）、✅ 搜索增强（标签组合过滤 / 搜索历史 / 命中高亮）、✅ 标签浏览增强（使用量排序、标签云、共现推荐）、✅ 随机漫步（`randomAlbum(excludeIds)` additive 参数；阅读页 Dice 按钮 + `r` 快捷键，且排除当前专辑）、✅ OPDS 标签目录导航（v1 `/tags.xml` 导航 feed 带计数；v2 `/tags.json` 分组带 numberOfItems；根 feed 增 Browse by Tag 入口；标签 acquisition URL 不变兼容旧书签）。**经决策不做**：定时任务调度、图片内容级去重（重复检测已由 M2 `/duplicates` 覆盖，保留 URL 级）。
 
 > M2/M3 中纯前端项（阅读器增强等）可在后端开发间隙插入推进；单人开发建议整体按序执行。
 
