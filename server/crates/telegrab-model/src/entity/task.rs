@@ -23,6 +23,7 @@ pub enum TaskStatus {
     Processing,
     Completed,
     Failed,
+    Cancelled,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -36,116 +37,53 @@ pub struct Task {
     pub completed_at: Option<OffsetDateTime>,
     pub result: Option<String>,
     pub error: Option<String>,
+    /// How many times this task has been re-queued after a failure/cancel
+    pub retry_count: u32,
+    /// Manual retries are unlimited; kept for the upcoming auto-retry policy
+    pub max_retries: u32,
 }
 
 impl Task {
-    pub fn new_html_parse_task(doc_id: i32) -> Self {
+    fn fresh(task_type: TaskType) -> Self {
         Self {
             id: Uuid::new_v4().to_string(),
-            task_type: TaskType::HtmlParse { id: doc_id },
+            task_type,
             status: TaskStatus::Pending,
             created_at: OffsetDateTime::now_utc(),
             started_at: None,
             completed_at: None,
             result: None,
             error: None,
+            retry_count: 0,
+            max_retries: 3,
         }
+    }
+    pub fn new_html_parse_task(doc_id: i32) -> Self {
+        Self::fresh(TaskType::HtmlParse { id: doc_id })
     }
     pub fn new_doc_download_task(doc_id: i32) -> Self {
-        Self {
-            id: Uuid::new_v4().to_string(),
-            task_type: TaskType::DocDownload { id: doc_id },
-            status: TaskStatus::Pending,
-            created_at: OffsetDateTime::now_utc(),
-            started_at: None,
-            completed_at: None,
-            result: None,
-            error: None,
-        }
+        Self::fresh(TaskType::DocDownload { id: doc_id })
     }
     pub fn new_pic_download_task(pic_id: i32) -> Self {
-        Self {
-            id: Uuid::new_v4().to_string(),
-            task_type: TaskType::PicDownload { id: pic_id },
-            status: TaskStatus::Pending,
-            created_at: OffsetDateTime::now_utc(),
-            started_at: None,
-            completed_at: None,
-            result: None,
-            error: None,
-        }
+        Self::fresh(TaskType::PicDownload { id: pic_id })
     }
     pub fn new_cbz_archive_task(doc_id: i32) -> Self {
-        Self {
-            id: Uuid::new_v4().to_string(),
-            task_type: TaskType::CbzArchive { id: doc_id },
-            status: TaskStatus::Pending,
-            created_at: OffsetDateTime::now_utc(),
-            started_at: None,
-            completed_at: None,
-            result: None,
-            error: None,
-        }
+        Self::fresh(TaskType::CbzArchive { id: doc_id })
     }
     pub fn new_scan_dir_task() -> Self {
-        Self {
-            id: Uuid::new_v4().to_string(),
-            task_type: TaskType::ScanDir,
-            status: TaskStatus::Pending,
-            created_at: OffsetDateTime::now_utc(),
-            started_at: None,
-            completed_at: None,
-            result: None,
-            error: None,
-        }
+        Self::fresh(TaskType::ScanDir)
     }
     pub fn new_remove_cbz_task(cbz_id: i32) -> Self {
-        Self {
-            id: Uuid::new_v4().to_string(),
-            task_type: TaskType::RemoveCbz { id: cbz_id },
-            status: TaskStatus::Pending,
-            created_at: OffsetDateTime::now_utc(),
-            started_at: None,
-            completed_at: None,
-            result: None,
-            error: None,
-        }
+        Self::fresh(TaskType::RemoveCbz { id: cbz_id })
     }
     pub fn new_fs_cbz_added_task(path: String) -> Self {
-        Self {
-            id: Uuid::new_v4().to_string(),
-            task_type: TaskType::FSCbzAdded { path },
-            status: TaskStatus::Pending,
-            created_at: OffsetDateTime::now_utc(),
-            started_at: None,
-            completed_at: None,
-            result: None,
-            error: None,
-        }
+        Self::fresh(TaskType::FSCbzAdded { path })
     }
     pub fn new_fs_cbz_removed_task(path: String) -> Self {
-        Self {
-            id: Uuid::new_v4().to_string(),
-            task_type: TaskType::FSCbzRemoved { path },
-            status: TaskStatus::Pending,
-            created_at: OffsetDateTime::now_utc(),
-            started_at: None,
-            completed_at: None,
-            result: None,
-            error: None,
-        }
+        Self::fresh(TaskType::FSCbzRemoved { path })
     }
     pub fn new_html_parse_all_task() -> Self {
-        Self {
-            id: Uuid::new_v4().to_string(),
-            task_type: TaskType::HtmlParseAll,
-            status: TaskStatus::Pending,
-            created_at: OffsetDateTime::now_utc(),
-            started_at: None,
-            completed_at: None,
-            result: None,
-            error: None,
-        }
+        Self::fresh(TaskType::HtmlParseAll)
     }
     pub fn mark_processing(&mut self) {
         self.status = TaskStatus::Processing;
@@ -160,6 +98,20 @@ impl Task {
         self.status = TaskStatus::Failed;
         self.completed_at = Some(OffsetDateTime::now_utc());
         self.error = Some(error);
+    }
+    pub fn mark_cancelled(&mut self) {
+        self.status = TaskStatus::Cancelled;
+        self.completed_at = Some(OffsetDateTime::now_utc());
+    }
+    /// Reset to Pending, counting one more retry. Only meaningful for
+    /// Failed / Cancelled tasks.
+    pub fn mark_requeued(&mut self) {
+        self.status = TaskStatus::Pending;
+        self.started_at = None;
+        self.completed_at = None;
+        self.result = None;
+        self.error = None;
+        self.retry_count += 1;
     }
     pub fn description(&self) -> String {
         match &self.task_type {

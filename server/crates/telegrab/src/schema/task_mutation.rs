@@ -41,6 +41,42 @@ struct CleanUpPayload {
     pub client_mutation_id: Option<String>,
 }
 
+/// Input for retrying a failed or cancelled task
+#[derive(InputObject, Debug, Clone)]
+struct RetryTaskInput {
+    /// Global ID (raw UUID) of the task to retry
+    pub task_id: String,
+    /// Client mutation ID for Relay support
+    pub client_mutation_id: Option<String>,
+}
+
+/// Payload returned after retrying a task
+#[derive(SimpleObject, Debug, Clone)]
+struct RetryTaskPayload {
+    /// The re-queued (Pending) task
+    pub task: GTask,
+    /// Client mutation ID echoed back for Relay support
+    pub client_mutation_id: Option<String>,
+}
+
+/// Input for cancelling a queued task
+#[derive(InputObject, Debug, Clone)]
+struct CancelTaskInput {
+    /// Global ID (raw UUID) of the task to cancel
+    pub task_id: String,
+    /// Client mutation ID for Relay support
+    pub client_mutation_id: Option<String>,
+}
+
+/// Payload returned after cancelling a task
+#[derive(SimpleObject, Debug, Clone)]
+struct CancelTaskPayload {
+    /// The cancelled task
+    pub task: GTask,
+    /// Client mutation ID echoed back for Relay support
+    pub client_mutation_id: Option<String>,
+}
+
 /// Mutations for task management operations
 #[derive(Default)]
 pub struct TaskMutation;
@@ -108,6 +144,42 @@ impl TaskMutation {
         Ok(CleanUpPayload {
             removed_count,
             remaining_completed,
+            client_mutation_id,
+        })
+    }
+
+    /// Re-queue a failed or cancelled task for another run
+    async fn retry_task(
+        &self,
+        ctx: &Context<'_>,
+        #[graphql(desc = "Input for retrying a task")] input: RetryTaskInput,
+    ) -> Result<RetryTaskPayload> {
+        let states = ctx.data::<ArcStates>()?;
+        let client_mutation_id = input.client_mutation_id.clone();
+        let task = states
+            .retry_task(&input.task_id)
+            .await
+            .map_err(async_graphql::Error::new)?;
+        Ok(RetryTaskPayload {
+            task: task.into(),
+            client_mutation_id,
+        })
+    }
+
+    /// Cancel a still-queued (pending) task; running tasks cannot be cancelled
+    async fn cancel_task(
+        &self,
+        ctx: &Context<'_>,
+        #[graphql(desc = "Input for cancelling a task")] input: CancelTaskInput,
+    ) -> Result<CancelTaskPayload> {
+        let states = ctx.data::<ArcStates>()?;
+        let client_mutation_id = input.client_mutation_id.clone();
+        let task = states
+            .cancel_task(&input.task_id)
+            .await
+            .map_err(async_graphql::Error::new)?;
+        Ok(CancelTaskPayload {
+            task: task.into(),
             client_mutation_id,
         })
     }

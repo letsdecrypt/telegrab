@@ -14,6 +14,7 @@ fn status_to_str(status: TaskStatus) -> &'static str {
         TaskStatus::Processing => "Processing",
         TaskStatus::Completed => "Completed",
         TaskStatus::Failed => "Failed",
+        TaskStatus::Cancelled => "Cancelled",
     }
 }
 
@@ -23,6 +24,7 @@ fn status_from_str(s: &str) -> TaskStatus {
         "Processing" | "processing" => TaskStatus::Processing,
         "Completed" | "completed" => TaskStatus::Completed,
         "Failed" | "failed" => TaskStatus::Failed,
+        "Cancelled" | "cancelled" => TaskStatus::Cancelled,
         other => unreachable!("unknown task status {other}"),
     }
 }
@@ -37,6 +39,8 @@ struct TaskRow {
     completed_at: Option<time::OffsetDateTime>,
     result: Option<String>,
     error: Option<String>,
+    retry_count: i32,
+    max_retries: i32,
 }
 
 impl TryFrom<TaskRow> for Task {
@@ -52,6 +56,8 @@ impl TryFrom<TaskRow> for Task {
             completed_at: row.completed_at,
             result: row.result,
             error: row.error,
+            retry_count: row.retry_count.max(0) as u32,
+            max_retries: row.max_retries.max(0) as u32,
         })
     }
 }
@@ -60,8 +66,8 @@ impl TryFrom<TaskRow> for Task {
 pub async fn insert(pool: &PgPool, task: &Task) -> Result<(), sqlx::Error> {
     let task_type = serde_json::to_value(&task.task_type).expect("task_type serializes");
     query(
-        "INSERT INTO task (id, task_type, status, created_at, started_at, completed_at, result, error)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+        "INSERT INTO task (id, task_type, status, created_at, started_at, completed_at, result, error, retry_count, max_retries)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
          ON CONFLICT (id) DO NOTHING",
     )
     .bind(task.id.parse::<uuid::Uuid>().expect("task id is a uuid"))
@@ -72,6 +78,8 @@ pub async fn insert(pool: &PgPool, task: &Task) -> Result<(), sqlx::Error> {
     .bind(task.completed_at)
     .bind(&task.result)
     .bind(&task.error)
+    .bind(task.retry_count as i32)
+    .bind(task.max_retries as i32)
     .execute(pool)
     .await?;
     Ok(())
@@ -81,7 +89,8 @@ pub async fn insert(pool: &PgPool, task: &Task) -> Result<(), sqlx::Error> {
 pub async fn update_state(pool: &PgPool, task: &Task) -> Result<(), sqlx::Error> {
     query(
         "UPDATE task
-         SET status = $2, started_at = $3, completed_at = $4, result = $5, error = $6
+         SET status = $2, started_at = $3, completed_at = $4, result = $5, error = $6,
+             retry_count = $7
          WHERE id = $1",
     )
     .bind(task.id.parse::<uuid::Uuid>().expect("task id is a uuid"))
@@ -90,9 +99,22 @@ pub async fn update_state(pool: &PgPool, task: &Task) -> Result<(), sqlx::Error>
     .bind(task.completed_at)
     .bind(&task.result)
     .bind(&task.error)
+    .bind(task.retry_count as i32)
     .execute(pool)
     .await?;
     Ok(())
+}
+
+/// Load a single task row by id.
+pub async fn find_by_id(pool: &PgPool, task_id: &str) -> Result<Option<Task>, sqlx::Error> {
+    let Ok(uuid) = task_id.parse::<uuid::Uuid>() else {
+        return Ok(None);
+    };
+    let row = query_as::<_, TaskRow>("SELECT * FROM task WHERE id = $1")
+        .bind(uuid)
+        .fetch_optional(pool)
+        .await?;
+    Ok(row.and_then(|r| Task::try_from(r).ok()))
 }
 
 /// Reset all `Processing` rows to `Pending` — run once at startup.
@@ -116,7 +138,7 @@ pub async fn find_open(pool: &PgPool) -> Result<Vec<Task>, sqlx::Error> {
 /// Load the most recent finished tasks as restart history.
 pub async fn find_recent_finished(pool: &PgPool, limit: i64) -> Result<Vec<Task>, sqlx::Error> {
     let rows = query_as::<_, TaskRow>(
-        "SELECT * FROM task WHERE status IN ('Completed', 'Failed')
+        "SELECT * FROM task WHERE status IN ('Completed', 'Failed', 'Cancelled')
          ORDER BY completed_at DESC NULLS LAST LIMIT $1",
     )
     .bind(limit)

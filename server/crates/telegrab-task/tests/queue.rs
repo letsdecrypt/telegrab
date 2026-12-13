@@ -82,3 +82,64 @@ async fn clear_empties_pending_queue() {
     assert_eq!(cleared.len(), 2);
     assert_eq!(q.size().await, 0);
 }
+
+#[tokio::test]
+async fn cancel_pending_task_removes_it_from_queue() {
+    let q = QueueState::new(100);
+    let task = Task::new_html_parse_task(5);
+    let id = task.id.clone();
+    q.enqueue(task).await;
+    assert_eq!(q.size().await, 1);
+
+    let cancelled = q.cancel_task(&id).await.unwrap();
+    assert!(matches!(cancelled.status, TaskStatus::Cancelled));
+    assert_eq!(q.size().await, 0);
+    // store still holds it as history
+    assert!(matches!(
+        q.get_task(&id).await.unwrap().status,
+        TaskStatus::Cancelled
+    ));
+}
+
+#[tokio::test]
+async fn cancel_unknown_or_finished_task_is_rejected() {
+    let q = QueueState::new(100);
+    assert!(q.cancel_task("no-such-id").await.is_err());
+
+    let mut task = Task::new_scan_dir_task();
+    task.mark_completed(None);
+    q.seed_history(task.clone()).await;
+    assert!(q.cancel_task(&task.id).await.is_err());
+}
+
+#[tokio::test]
+async fn cancel_running_task_is_rejected() {
+    let q = QueueState::new(100);
+    let task = Task::new_html_parse_task(1);
+    q.enqueue(task.clone()).await;
+    q.dequeue().await; // worker took it
+    q.register_active_task(&task, 0).await;
+    assert!(q.cancel_task(&task.id).await.is_err());
+}
+
+#[tokio::test]
+async fn retry_failed_task_requeues_and_counts_retries() {
+    let q = QueueState::new(100);
+    let mut task = Task::new_doc_download_task(3);
+    task.mark_failed("boom".into());
+    q.seed_history(task.clone()).await;
+    assert!(matches!(
+        q.get_task(&task.id).await.unwrap().status,
+        TaskStatus::Failed
+    ));
+
+    let retried = q.retry_task(&task.id).await.unwrap();
+    assert!(matches!(retried.status, TaskStatus::Pending));
+    assert_eq!(retried.retry_count, 1);
+    assert!(retried.error.is_none());
+    // back in the pending queue
+    assert_eq!(q.size().await, 1);
+
+    // retrying a Pending task is rejected
+    assert!(q.retry_task(&task.id).await.is_err());
+}

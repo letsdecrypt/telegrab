@@ -112,6 +112,70 @@ impl QueueState {
     pub async fn active_task_count(&self) -> usize {
         self.active_tasks.len()
     }
+    /// Cancel a still-queued (Pending) task: remove it from the pending
+    /// queue and mark it Cancelled. Active tasks cannot be cancelled.
+    /// Returns the updated task, or an error message.
+    pub async fn cancel_task(&self, task_id: &str) -> Result<Task, String> {
+        let Some(mut task) = self.get_task(task_id).await else {
+            return Err(format!("task {task_id} not found"));
+        };
+        match task.status {
+            TaskStatus::Pending => {}
+            TaskStatus::Processing => {
+                return Err(format!(
+                    "task {task_id} is currently running and cannot be cancelled"
+                ));
+            }
+            status => {
+                return Err(format!(
+                    "task {task_id} already finished ({:?}), nothing to cancel",
+                    status
+                ));
+            }
+        }
+        {
+            let mut tasks = self.tasks.write().await;
+            let was_queued = tasks.iter().any(|t| t.id == task_id);
+            if was_queued {
+                tasks.retain(|t| t.id != task_id);
+            } else if self.active_tasks.contains_key(task_id) {
+                // Raced with a worker that just dequeued it
+                return Err(format!(
+                    "task {task_id} is currently running and cannot be cancelled"
+                ));
+            }
+            // else: pending row from an older boot that never entered the
+            // live queue — cancelling it directly is fine.
+        }
+        task.mark_cancelled();
+        self.update_task(task.clone()).await;
+        Ok(task)
+    }
+    /// Re-queue a Failed or Cancelled task for another run. The retry is
+    /// persisted and counted. Returns the updated (Pending) task.
+    pub async fn retry_task(&self, task_id: &str) -> Result<Task, String> {
+        let Some(mut task) = self.get_task(task_id).await else {
+            return Err(format!("task {task_id} not found"));
+        };
+        match task.status {
+            TaskStatus::Failed | TaskStatus::Cancelled => {}
+            status => {
+                return Err(format!(
+                    "task {task_id} is {:?}; only failed or cancelled tasks can be retried",
+                    status
+                ));
+            }
+        }
+        task.mark_requeued();
+        // row already exists; persist the reset state before re-queueing
+        if let Some(pool) = &self.db_pool
+            && let Err(e) = telegrab_db::task::update_state(pool, &task).await
+        {
+            tracing::warn!("persist task retry {} failed: {}", task.id, e);
+        }
+        self.push_memory(task.clone()).await;
+        Ok(task)
+    }
     pub async fn find_doc_in_queue(&self, doc_id: i32) -> Option<Task> {
         let tasks = self.tasks.read().await;
         tasks
@@ -156,7 +220,18 @@ impl QueueState {
         self.task_store.iter().map(|r| r.value().clone()).collect()
     }
     pub async fn get_task(&self, task_id: &str) -> Option<Task> {
-        self.task_store.get(task_id).map(|r| r.value().clone())
+        if let Some(t) = self.task_store.get(task_id) {
+            return Some(t.value().clone());
+        }
+        // Memory miss: fall back to persistence (e.g. rows written before
+        // this boot, never rehydrated into the store).
+        if let Some(pool) = &self.db_pool {
+            match telegrab_db::task::find_by_id(pool, task_id).await {
+                Ok(opt) => return opt,
+                Err(e) => tracing::warn!("load persisted task {task_id} failed: {e}"),
+            }
+        }
+        None
     }
     /// Insert a finished task into the store without touching the pending
     /// queue (used by restart history seeding).

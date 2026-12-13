@@ -49,6 +49,10 @@ pub struct GTask {
     pub result: Option<String>,
     /// Error message on failure
     pub error: Option<String>,
+    /// How many times this task has been re-queued after a failure/cancel
+    pub retry_count: u32,
+    /// Retry budget for the (future) auto-retry policy
+    pub max_retries: u32,
 }
 
 /// Information about a currently running task
@@ -113,6 +117,8 @@ impl From<Task> for GTask {
             completed_at: val.completed_at,
             result: val.result,
             error: val.error,
+            retry_count: val.retry_count,
+            max_retries: val.max_retries,
         }
     }
 }
