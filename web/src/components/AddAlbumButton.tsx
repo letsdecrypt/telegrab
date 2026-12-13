@@ -318,7 +318,7 @@ function AddAlbumButton({ className }: AddAlbumButtonProps) {
       <Button
         size="icon"
         className={cn(
-          "fixed bottom-12 right-6 z-50 rounded-full shadow-lg",
+          "fixed bottom-10 right-6 z-50 rounded-full shadow-lg",
           className,
         )}
         aria-label="Add Album"

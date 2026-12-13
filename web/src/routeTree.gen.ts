@@ -14,6 +14,7 @@ import { Route as DuplicatesRouteImport } from './routes/duplicates'
 import { Route as FavoritesRouteImport } from './routes/favorites'
 import { Route as ImportRouteImport } from './routes/import'
 import { Route as SearchRouteImport } from './routes/search'
+import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as StatsRouteImport } from './routes/stats'
 import { Route as TagsRouteImport } from './routes/tags'
 import { Route as TasksRouteImport } from './routes/tasks'
@@ -43,6 +44,11 @@ const ImportRoute = ImportRouteImport.update({
 const SearchRoute = SearchRouteImport.update({
   id: '/search',
   path: '/search',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SettingsRoute = SettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
   getParentRoute: () => rootRouteImport,
 } as any)
 const StatsRoute = StatsRouteImport.update({
@@ -77,6 +83,7 @@ export interface FileRoutesByFullPath {
   '/favorites': typeof FavoritesRoute
   '/import': typeof ImportRoute
   '/search': typeof SearchRoute
+  '/settings': typeof SettingsRoute
   '/stats': typeof StatsRoute
   '/tags': typeof TagsRoute
   '/tasks': typeof TasksRoute
@@ -89,6 +96,7 @@ export interface FileRoutesByTo {
   '/favorites': typeof FavoritesRoute
   '/import': typeof ImportRoute
   '/search': typeof SearchRoute
+  '/settings': typeof SettingsRoute
   '/stats': typeof StatsRoute
   '/tags': typeof TagsRoute
   '/tasks': typeof TasksRoute
@@ -102,6 +110,7 @@ export interface FileRoutesById {
   '/favorites': typeof FavoritesRoute
   '/import': typeof ImportRoute
   '/search': typeof SearchRoute
+  '/settings': typeof SettingsRoute
   '/stats': typeof StatsRoute
   '/tags': typeof TagsRoute
   '/tasks': typeof TasksRoute
@@ -116,6 +125,7 @@ export interface FileRouteTypes {
     | '/favorites'
     | '/import'
     | '/search'
+    | '/settings'
     | '/stats'
     | '/tags'
     | '/tasks'
@@ -128,6 +138,7 @@ export interface FileRouteTypes {
     | '/favorites'
     | '/import'
     | '/search'
+    | '/settings'
     | '/stats'
     | '/tags'
     | '/tasks'
@@ -140,6 +151,7 @@ export interface FileRouteTypes {
     | '/favorites'
     | '/import'
     | '/search'
+    | '/settings'
     | '/stats'
     | '/tags'
     | '/tasks'
@@ -153,6 +165,7 @@ export interface RootRouteChildren {
   FavoritesRoute: typeof FavoritesRoute
   ImportRoute: typeof ImportRoute
   SearchRoute: typeof SearchRoute
+  SettingsRoute: typeof SettingsRoute
   StatsRoute: typeof StatsRoute
   TagsRoute: typeof TagsRoute
   TasksRoute: typeof TasksRoute
@@ -195,6 +208,13 @@ declare module '@tanstack/react-router' {
       path: '/search'
       fullPath: '/search'
       preLoaderRoute: typeof SearchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settings': {
+      id: '/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof SettingsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/stats': {
@@ -241,6 +261,7 @@ const rootRouteChildren: RootRouteChildren = {
   FavoritesRoute: FavoritesRoute,
   ImportRoute: ImportRoute,
   SearchRoute: SearchRoute,
+  SettingsRoute: SettingsRoute,
   StatsRoute: StatsRoute,
   TagsRoute: TagsRoute,
   TasksRoute: TasksRoute,

@@ -32,6 +32,7 @@ const NAV_LINKS = [
   { to: "/stats", label: "Stats" },
   { to: "/tags", label: "Tags" },
   { to: "/favorites", label: "Favorites" },
+  { to: "/settings", label: "Settings" },
 ] as const;
 
 const linkClz =

@@ -8,6 +8,11 @@ import {
   type SubscribeFunction,
 } from "relay-runtime";
 import { createClient, type Client } from "graphql-ws";
+import { adminTokenHeaders } from "@/stores/adminTokenStore";
+import { toast } from "sonner";
+
+// Throttle unauthorized toasts so a burst of mutations alerts once
+let lastUnauthorizedToastAt = 0;
 
 let wsClient: Client | null = null;
 
@@ -44,6 +49,7 @@ const fetchFn: FetchFunction = async (request, variables) => {
       Accept:
         "application/graphql-response+json; charset=utf-8, application/json; charset=utf-8",
       "Content-Type": "application/json",
+      ...adminTokenHeaders(),
     },
     body: JSON.stringify({
       query: request.text,
@@ -55,7 +61,20 @@ const fetchFn: FetchFunction = async (request, variables) => {
     throw new Error(`Network error: ${resp.status} ${resp.statusText}`);
   }
 
-  return await resp.json();
+  const json = await resp.json();
+  if (
+    Array.isArray(json?.errors) &&
+    json.errors.some(
+      (e: { extensions?: { code?: string } }) =>
+        e?.extensions?.code === "UNAUTHORIZED",
+    ) &&
+    Date.now() - lastUnauthorizedToastAt > 10_000
+  ) {
+    lastUnauthorizedToastAt = Date.now();
+    toast.error("Unauthorized: set the admin token in Settings");
+  }
+
+  return json;
 };
 
 const subscribeFn: SubscribeFunction = (operation, variables) => {
