@@ -143,7 +143,9 @@ impl From<UpdateAlbumInput> for UpdateDocReq {
             genre: input.genre,
             tags: input.tags,
             web: input.web,
-            page_count: input.page_count,
+            page_count: input
+                .page_count
+                .and_then(|s| s.trim().parse::<i16>().ok()),
             language: input.language,
             format: input.format,
             black_and_white: input.black_and_white,

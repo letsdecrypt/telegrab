@@ -15,6 +15,7 @@ mod task_subscription;
 use helper::*;
 
 pub use root_schema::GallerySchema;
+pub use root_schema::attach_request_loaders;
 pub use root_schema::create_schema;
 
 use async_graphql::{Context, ErrorExtensions};

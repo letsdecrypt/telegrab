@@ -80,7 +80,7 @@ pub struct UpdateDocReq {
     pub genre: Option<String>,
     pub tags: Option<String>,
     pub web: Option<String>,
-    pub page_count: Option<String>,
+    pub page_count: Option<i16>,
     pub language: Option<String>,
     pub format: Option<String>,
     pub black_and_white: Option<bool>,

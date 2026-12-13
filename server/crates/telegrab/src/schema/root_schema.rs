@@ -13,7 +13,7 @@ use crate::schema::task_query::TaskQuery;
 use crate::schema::task_subscription::TaskSubscription;
 use async_graphql::dataloader::{DataLoader, LruCache};
 use async_graphql::runtime::{TokioSpawner, TokioTimer};
-use async_graphql::{MergedObject, MergedSubscription, Schema};
+use async_graphql::{MergedObject, MergedSubscription, Request, Schema};
 
 pub type GallerySchema = Schema<QueryRoot, MutationRoot, SubscriptionRoot>;
 #[derive(MergedObject, Default)]
@@ -37,44 +37,10 @@ pub struct MutationRoot(
 pub struct SubscriptionRoot(TaskSubscription);
 
 pub fn create_schema(pool: ArcPgPool, states: ArcStates, paths: ArcStoragePaths) -> GallerySchema {
-    // StatsQuery needs no DataLoaders; data inserted below
-    // Create DataLoaders with LRU cache (max 1000 items per loader)
-    // This provides cross-request caching with automatic eviction
-    let album_loader = DataLoader::with_cache(
-        AlbumLoader { pool: pool.clone() },
-        TokioSpawner::current(),
-        TokioTimer::default(),
-        LruCache::new(1000),
-    );
-
-    let image_loader = DataLoader::with_cache(
-        ImageLoader { pool: pool.clone() },
-        TokioSpawner::current(),
-        TokioTimer::default(),
-        LruCache::new(1000),
-    );
-
-    let tag_for_album_loader = DataLoader::with_cache(
-        TagsForAlbumLoader { pool: pool.clone() },
-        TokioSpawner::current(),
-        TokioTimer::default(),
-        LruCache::new(1000),
-    );
-
-    let tag_loader = DataLoader::with_cache(
-        TagLoader { pool: pool.clone() },
-        TokioSpawner::current(),
-        TokioTimer::default(),
-        LruCache::new(1000),
-    );
-
-    let albums_for_tag_loader = DataLoader::with_cache(
-        AlbumsForTagLoader { pool: pool.clone() },
-        TokioSpawner::current(),
-        TokioTimer::default(),
-        LruCache::new(1000),
-    );
-
+    // DataLoaders are NOT attached here: a schema-level loader would cache
+    // across requests, and mutations would leave stale entries behind (reads
+    // after an update kept returning old rows). The HTTP handler attaches a
+    // fresh loader set to every request via `attach_request_loaders`.
     Schema::build(
         QueryRoot::default(),
         MutationRoot::default(),
@@ -83,10 +49,43 @@ pub fn create_schema(pool: ArcPgPool, states: ArcStates, paths: ArcStoragePaths)
     .data(pool)
     .data(states)
     .data(paths)
-    .data(album_loader)
-    .data(image_loader)
-    .data(tag_loader)
-    .data(albums_for_tag_loader)
-    .data(tag_for_album_loader)
     .finish()
+}
+
+/// Attach a fresh set of DataLoaders to one request.
+///
+/// Batching still happens within the request; caching never outlives it, so
+/// mutations are immediately visible to subsequent queries.
+pub fn attach_request_loaders(pool: &ArcPgPool, request: Request) -> Request {
+    request
+        .data(DataLoader::with_cache(
+            AlbumLoader { pool: pool.clone() },
+            TokioSpawner::current(),
+            TokioTimer::default(),
+            LruCache::new(1000),
+        ))
+        .data(DataLoader::with_cache(
+            ImageLoader { pool: pool.clone() },
+            TokioSpawner::current(),
+            TokioTimer::default(),
+            LruCache::new(1000),
+        ))
+        .data(DataLoader::with_cache(
+            TagLoader { pool: pool.clone() },
+            TokioSpawner::current(),
+            TokioTimer::default(),
+            LruCache::new(1000),
+        ))
+        .data(DataLoader::with_cache(
+            AlbumsForTagLoader { pool: pool.clone() },
+            TokioSpawner::current(),
+            TokioTimer::default(),
+            LruCache::new(1000),
+        ))
+        .data(DataLoader::with_cache(
+            TagsForAlbumLoader { pool: pool.clone() },
+            TokioSpawner::current(),
+            TokioTimer::default(),
+            LruCache::new(1000),
+        ))
 }

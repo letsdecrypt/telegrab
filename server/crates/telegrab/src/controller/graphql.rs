@@ -1,5 +1,5 @@
 use crate::schema::helper::StoragePaths;
-use crate::schema::{AdminAuth, GallerySchema, create_schema};
+use crate::schema::{AdminAuth, GallerySchema, attach_request_loaders, create_schema};
 use crate::state::AppState;
 use async_graphql::http::GraphiQLSource;
 use async_graphql_axum::{GraphQLRequest, GraphQLResponse, GraphQLSubscription};
@@ -91,6 +91,8 @@ async fn graphql_post(
         Some(configured) => presented == Some(configured),
     };
     let request = req.0.data(AdminAuth { is_admin });
+    let pool = std::sync::Arc::new(state.db_pool.clone());
+    let request = attach_request_loaders(&pool, request);
     let batch = async_graphql::BatchResponse::Single(schema.execute(request).await);
     GraphQLResponse(batch)
 }
