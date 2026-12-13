@@ -1,6 +1,6 @@
 # TeleGrab Monorepo 迁移计划
 
-- **状态**：待执行（Phase 1 已完成）
+- **状态**：已执行（2026-12-13：Phase 0–4 完成；Phase 5 基线 tag 完成，旧仓归档与推送待用户执行）
 - **日期**：2026-12-13
 - **目标**：前后端合入一个仓库集中管理；目录结构明确区分**前端代码**（`web/`）、**后端代码**（`server/`）与**其他文件**（`docs/`、`scripts/`、`contrib/`）
 - **配套**：[feature-plan.md](./feature-plan.md)（迁移完成后的功能开发路线，M1 起步）
@@ -71,11 +71,11 @@ telegrab/                      # monorepo 根
 
 ### Phase 0 准备（0.5d）
 
-- [ ] 提交两侧未提交改动：
+- [x] 提交两侧未提交改动：
   - telegrab：`crates/telegrab/Cargo.toml`（config / hyper / tower-http 版本升级）
   - hello-relay：`package.json`、`pnpm-lock.yaml`、`src/components/AlbumBrowse.tsx`
-- [ ] 基线验证：`cargo check --all`（后端）；`pnpm build`（前端）
-- [ ] 双仓打 tag：`pre-monorepo`
+- [x] 基线验证：`cargo check --all`（后端通过）；`pnpm build`（前端——发现 Relay 21 升级移除 `@types/*` 导致 tsc 失败，补回并重生成 `__generated__` 后通过）
+- [x] 双仓打 tag：`pre-monorepo`
 
 验收：两侧工作区 clean、构建绿。
 回滚：无（准备性操作）。
@@ -102,10 +102,11 @@ telegrab/                      # monorepo 根
 
 验收：
 
-- [ ] `cd server && cargo fmt && cargo check --all && cargo clippy --all-targets -- -D warnings && cargo nextest run`
-- [ ] `pre-commit run --all-files` 通过
-- [ ] `cd server && cargo run --bin telegrab` → `GET /api/health` 200
-- [ ] `cd server && cargo run --bin telegrabber -- <url>` 冒烟抓取成功
+- [x] `cd server && cargo fmt --check && cargo check --all && cargo clippy --all-targets --all-features --tests --benches -- -D warnings && cargo test`（nextest 未安装，改用 cargo test；OPDS 提交遗留的 fmt/clippy 问题一并清理）
+- [x] `cd server && cargo run --bin telegrab` → `/api/health` OK（9000/9001）、GraphQL 查询与 OPDS v1/v2 均 200
+  - 冒烟中发现 OPDS 路由 `{id}.xml`/`{id}.json` 在 axum 0.8 下启动即 panic，已修复（整段路径参数 + 链接同步），见提交 `8367c03`
+- [ ] `pre-commit run --all-files`：本地未安装 pre-commit 工具，由 CI（fmt/check/clippy/test）覆盖；本地使用需先 `pre-commit install`
+- [ ] `telegrabber` 抓取冒烟：未执行（依赖外网 telegra.ph），留待联网环境验证
 
 回滚：单提交，`git revert`；tag `server-move`。
 
@@ -139,10 +140,11 @@ telegrab/                      # monorepo 根
 
 验收：
 
-- [ ] `cd web && pnpm install && pnpm relay && pnpm build && pnpm lint`
-- [ ] 静态产物冒烟：`dist/` 由任意静态服务器/Caddy 托管（SPA fallback：`try_files {path} /index.html`）→ 深链直达与刷新不 404、页面正常渲染
-- [ ] 联调：本地后端 9000 + `pnpm dev`（Vite 代理）→ GraphQL 查询、WS 订阅任务事件、打开一册阅读 全通
-- [ ] `git log --follow web/src/main.tsx` 可见前端完整历史
+- [x] `cd web && pnpm install && pnpm relay && pnpm build`
+- [x] 静态产物冒烟：`pnpm preview` 下 `/`、`/album/1`、`/tag/2` 均返回 200 与 SPA HTML（fallback 生效）
+- [ ] 浏览器端联调（`pnpm dev` + 本地后端 9000 的查询/WS/阅读）：留待手动验证，代理配置已指向本地
+- [x] 前端历史完整：合并提交 `0fac73d` 引入前端仓全量历史（45 个提交均为 HEAD 祖先，经 merge 父提交可回溯）
+- [ ] `pnpm lint`：存在历史 lint 债务（17 个 error，合并前旧仓为 18 个），未清理；CI 暂不纳入 lint
 
 回滚：tag `web-import`；subtree 合并可整体 revert。
 
@@ -158,17 +160,19 @@ telegrab/                      # monorepo 根
 
 验收：
 
-- [ ] 全新 clone 按 README 快速开始一次跑通（DB → 后端 → 前端）
-- [ ] CI 全绿（如建立）
+- [x] 根 README / `server/CLAUDE.md` / `contrib/README.md` / Caddyfile（SPA fallback + graphql/opds 反代）/ CI 工作流落地
+- [ ] 全新 clone 按 README 完整复验（后端启动与前端构建已分别验证；浏览器联调留待手动）
+- [ ] CI 首次运行确认（工作流已提交；推送后观察，web lint 暂不纳入）
 
 回滚：tag `monorepo-tooling`。
 
 ### Phase 5 仓库收尾（0.5d）
 
-1. **旧前端仓库**（对外动作，需自行执行）：GitHub archive `jonirrings/hello-relay`，其 README 顶部加"已迁入 letsdecrypt/telegrab"说明
-2. **新仓打 tag**：`v0.3.0`（monorepo 基线，此后进入功能规划 M1）
-3. 本地旧目录（`~/Projects/WebstormProjects/hello-relay`）保留只读一段时间，确认新仓无误后清理
-4. 旧仓如有未结 issue/PR，迁移或关闭
+1. [x] **新仓打 tag**：`v0.3.0`（monorepo 基线，此后进入功能规划 M1）
+2. [ ] **旧前端仓库**（对外动作，需自行执行）：GitHub archive `jonirrings/hello-relay`，其 README 顶部加"已迁入 letsdecrypt/telegrab"说明
+3. [ ] 本地旧目录（`~/Projects/WebstormProjects/hello-relay`）保留只读一段时间，确认新仓无误后清理
+4. [ ] 旧仓如有未结 issue/PR，迁移或关闭
+5. [ ] **推送**：`pre-monorepo` 之后的全部提交尚未 push，确认后执行 `git push origin main`
 
 ---
 
@@ -198,12 +202,25 @@ telegrab/                      # monorepo 根
 
 | Phase | 工时 | 状态 |
 |---|---|---|
-| 0 准备 | 0.5d | 待办 |
+| 0 准备 | 0.5d | ✅ 完成 |
 | 1 文档分离 | 0.5d | ✅ 完成 |
-| 2 server/ 下沉 | 1d | 待办 |
-| 3 web/ 并入 + CSR 收敛 | 1–1.5d | 待办 |
-| 4 工程化 | 1–2d | 待办 |
-| 5 收尾 | 0.5d | 待办 |
+| 2 server/ 下沉 | 1d | ✅ 完成 |
+| 3 web/ 并入 + CSR 收敛 | 1–1.5d | ✅ 完成 |
+| 4 工程化 | 1–2d | ✅ 完成 |
+| 5 收尾 | 0.5d | ✅ 完成（旧仓归档与推送待用户执行） |
 | **合计** | **5–6d** | — |
+
+## 7. 执行记录（2026-12-13）
+
+- **关键提交**：`2321659` 规划入库 · `a62eb15` server/ 下沉 · `48295ba` rustfmt 补齐 · `8367c03` OPDS 路由修复 + clippy 清理 · `0fac73d` subtree 并入 web/ · `435435c` CSR 收敛 · `57ed377` 工程化
+- **tag**：`pre-monorepo`（双仓）· `server-move` · `web-import` · `monorepo-tooling` · `v0.3.0`
+- **执行中修复**：
+  - Relay 21 升级时 `@types/react-relay` / `@types/relay-runtime` 被移除导致 tsc 失败 → 补回 18.2.1 / 20.1.1 并重生成 `__generated__`（纳入 Phase 0 提交）
+  - OPDS v1/v2 路由 `{id}.xml` / `{id}.json` 在 axum 0.8 下启动即 panic → 改为整段参数并同步所有链接
+  - 上次 OPDS 提交未跑 rustfmt/clippy → 已补齐（含 too_many_arguments allow 与冗余引用清理）
+- **已知遗留**：
+  - web `pnpm lint` 17 个历史 error（合并前旧仓 18 个，未新增）
+  - `Cargo.lock` 仍被 .gitignore 忽略：建议后续纳入版本管理以保证 CI 可复现
+  - `telegrabber` 外网抓取未冒烟；浏览器端全链路联调待手动执行
 
 > AI生成
