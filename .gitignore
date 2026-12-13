@@ -55,5 +55,6 @@ report.*.json
 !.env.example
 
 /data
+/server/data/
 
 resume.sh
