@@ -20,8 +20,41 @@ type Props = {
   selectionMode?: boolean;
   isSelected?: boolean;
   onToggleSelect?: (id: string) => void;
+  /** When set, matching substrings in titles are highlighted */
+  searchTerm?: string | null;
 };
-function Album({ album, selectionMode, isSelected, onToggleSelect }: Props) {
+
+/** Highlight occurrences of `term` (case-insensitive) inside `text` */
+export function Highlight({
+  text,
+  term,
+}: {
+  text: string | null | undefined;
+  term: string | null | undefined;
+}) {
+  if (!term || !text) return <>{text}</>;
+  const lower = text.toLowerCase();
+  const needle = term.toLowerCase();
+  const parts: React.ReactNode[] = [];
+  let i = 0;
+  while (i < text.length) {
+    const at = lower.indexOf(needle, i);
+    if (at === -1) {
+      parts.push(text.slice(i));
+      break;
+    }
+    if (at > i) parts.push(text.slice(i, at));
+    parts.push(
+      <mark key={at} className="bg-primary/20 rounded-sm">
+        {text.slice(at, at + term.length)}
+      </mark>,
+    );
+    i = at + term.length;
+  }
+  return <>{parts}</>;
+}
+
+function Album({ album, selectionMode, isSelected, onToggleSelect, searchTerm }: Props) {
   const data = useFragment(AlbumFragment, album);
   useEnqueueTask(data.id, "ALBUM_PARSE", data.status);
 
@@ -70,10 +103,10 @@ function Album({ album, selectionMode, isSelected, onToggleSelect }: Props) {
         )}
       </div>
       <CardHeader className="p-3">
-        <CardTitle className="text-sm font-medium line-clamp-2">
-          {data.title || data.pageTitle}
-        </CardTitle>
-      </CardHeader>
+          <CardTitle className="text-sm font-medium line-clamp-2">
+            <Highlight text={data.title || data.pageTitle} term={searchTerm} />
+          </CardTitle>
+        </CardHeader>
       <CardContent className="p-3 pt-0 text-xs text-muted-foreground">
         <span>{data.count} p</span>
       </CardContent>

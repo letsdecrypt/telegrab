@@ -1,13 +1,14 @@
 import { graphql, useLazyLoadQuery } from "react-relay";
 import type { AlbumSearchQuery as AlbumSearchQueryType } from "./__generated__/AlbumSearchQuery.graphql";
+import type { AlbumSearchTagsQuery as SearchTagsQueryType } from "./__generated__/AlbumSearchTagsQuery.graphql";
 import Album from "./Album";
 import { useCallback, useRef, useState, useTransition, Suspense } from "react";
-import { parentClz } from "../constants";
+import { parentClz } from "@/constants";
 import clsx from "clsx";
 import { SearchSkeleton } from "./SkeletonFallbacks";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Separator } from "@/components/ui/separator";
+import { Button } from "@/components/ui/button";
 import {
   Select,
   SelectContent,
@@ -15,7 +16,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { ArrowRightToLine, Rows3 } from "lucide-react";
 import {
   PaginationContent,
   PaginationItem,
@@ -25,22 +25,44 @@ import {
   PaginationEllipsis,
 } from "@/components/ui/pagination";
 import { debounce } from "es-toolkit";
+import { useLocalStorageState } from "ahooks";
+import { cn } from "@/lib/utils";
+import { History, X } from "lucide-react";
 
 const PAGE_SIZE_OPTIONS = [10, 20, 50];
+
+const SEARCH_HISTORY_KEY = "searchHistory";
+const SEARCH_HISTORY_MAX = 12;
 
 const AlbumSearchQuery = graphql`
   query AlbumSearchQuery(
     $keyword: String!
     $page: Int = 1
     $pageSize: Int = 10
+    $tagIds: [ID!]
   ) {
-    albumSearch(keyword: $keyword, page: $page, pageSize: $pageSize) {
+    albumSearch(
+      keyword: $keyword
+      page: $page
+      pageSize: $pageSize
+      tagIds: $tagIds
+    ) {
       albums {
         id
         ...AlbumFragment
       }
       total
       totalPages
+    }
+  }
+`;
+
+const AlbumSearchTagsQuery = graphql`
+  query AlbumSearchTagsQuery {
+    tags {
+      id
+      name
+      albumCount
     }
   }
 `;
@@ -68,14 +90,81 @@ function getPageNumbers(
   return pages;
 }
 
+/** Recent-search chips with clear */
+function SearchHistory({
+  history,
+  onPick,
+  onClear,
+}: {
+  history: string[];
+  onPick: (term: string) => void;
+  onClear: () => void;
+}) {
+  if (history.length === 0) return null;
+  return (
+    <div className="flex flex-wrap items-center gap-1.5 mb-2">
+      <span className="text-xs text-muted-foreground flex items-center gap-1">
+        <History className="h-3 w-3" />
+        Recent
+      </span>
+      {history.map((term) => (
+        <Button
+          key={term}
+          variant="ghost"
+          size="sm"
+          className="h-6 px-2 text-xs"
+          onClick={() => onPick(term)}
+        >
+          {term}
+        </Button>
+      ))}
+      <Button
+        variant="ghost"
+        size="sm"
+        className="h-6 px-1.5 text-xs text-muted-foreground"
+        onClick={onClear}
+      >
+        <X className="h-3 w-3" />
+      </Button>
+    </div>
+  );
+}
+
+/** Tag chip: toggles selection when not selected, removes when selected */
+function TagChip({
+  tag,
+  selected,
+  onToggle,
+}: {
+  tag: { id: string; name: string };
+  selected: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <Button
+      variant={selected ? "secondary" : "outline"}
+      size="sm"
+      className={cn("h-6 px-2 text-xs", selected && "gap-1")}
+      onClick={onToggle}
+    >
+      {tag.name}
+      {selected && <X className="h-3 w-3" />}
+    </Button>
+  );
+}
+
 function AlbumSearch() {
   const [searchTerm, setSearchTerm] = useState("");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(PAGE_SIZE_OPTIONS[0]);
-  const [jumpInput, setJumpInput] = useState("");
+  const [selectedTagIds, setSelectedTagIds] = useState<string[]>([]);
   const [isPending, startTransition] = useTransition();
   const isComposingRef = useRef(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const [history, setHistory] = useLocalStorageState<string[]>(SEARCH_HISTORY_KEY, {
+    defaultValue: [],
+    listenStorageChange: true,
+  });
 
   // Debounced search: trigger query 300ms after user stops typing
   const debouncedSearch = useRef(
@@ -108,25 +197,47 @@ function AlbumSearch() {
     [debouncedSearch, isComposingRef],
   );
 
+  const commitSearch = useCallback(
+    (raw: string) => {
+      const term = raw.trim();
+      startTransition(() => {
+        setSearchTerm(term);
+        setPage(1);
+      });
+      if (term) {
+        setHistory((prev) => [term, ...(prev ?? []).filter((t) => t !== term)].slice(0, SEARCH_HISTORY_MAX));
+      }
+    },
+    [setHistory],
+  );
+
   const handleSearch = useCallback(
     (e: React.FormEvent) => {
       e.preventDefault();
       debouncedSearch.cancel();
-      startTransition(() => {
-        setSearchTerm(inputRef.current?.value ?? "");
-        setPage(1);
-      });
+      commitSearch(inputRef.current?.value ?? "");
     },
-    [debouncedSearch],
+    [debouncedSearch, commitSearch],
   );
 
+  const toggleTag = (id: string) => {
+    setSelectedTagIds((prev) =>
+      prev.includes(id) ? prev.filter((t) => t !== id) : [...prev, id],
+    );
+  };
+
+  const queryVariables = {
+    keyword: searchTerm,
+    page,
+    pageSize,
+    tagIds: selectedTagIds.length > 0 ? selectedTagIds : undefined,
+  };
   const { albumSearch } = useLazyLoadQuery<AlbumSearchQueryType>(
     AlbumSearchQuery,
-    { keyword: searchTerm, page, pageSize },
-    {
-      fetchPolicy: "store-or-network",
-    },
+    queryVariables,
+    { fetchPolicy: "store-or-network" },
   );
+  const tags = useLazyLoadQuery<SearchTagsQueryType>(AlbumSearchTagsQuery, {}).tags;
 
   const albums = albumSearch?.albums ?? [];
   const total = albumSearch?.total ?? 0;
@@ -134,7 +245,7 @@ function AlbumSearch() {
 
   return (
     <div className={clsx("p-4", parentClz)}>
-      <form onSubmit={handleSearch} className="mb-4 flex justify-center">
+      <form onSubmit={handleSearch} className="mb-2 flex justify-center">
         <Input
           ref={inputRef}
           type="text"
@@ -147,9 +258,43 @@ function AlbumSearch() {
         />
       </form>
 
+      <SearchHistory
+        history={history}
+        onPick={(term) => {
+          if (inputRef.current) inputRef.current.value = term;
+          commitSearch(term);
+        }}
+        onClear={() => setHistory([])}
+      />
+
+      <div className="flex flex-wrap items-center gap-1.5 mb-4">
+        <span className="text-xs text-muted-foreground mr-1">Filter by tag</span>
+        {tags.map((tag) => (
+          <TagChip
+            key={tag.id}
+            tag={tag}
+            selected={selectedTagIds.includes(tag.id)}
+            onToggle={() => toggleTag(tag.id)}
+          />
+        ))}
+        {selectedTagIds.length > 0 && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-6 px-1.5 text-xs text-muted-foreground"
+            onClick={() => setSelectedTagIds([])}
+          >
+            Clear tags
+          </Button>
+        )}
+      </div>
+
       {searchTerm && (
         <div className="mb-4 text-muted-foreground flex items-center gap-2">
-          <span>Search results: {total} records</span>
+          <span>
+            Search results: {total} records
+            {selectedTagIds.length > 0 && " (tag filtered)"}
+          </span>
           {isPending && (
             <span className="text-primary animate-pulse">Loading...</span>
           )}
@@ -167,7 +312,7 @@ function AlbumSearch() {
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
             {albums.map((album) => (
               <div key={album.id}>
-                <Album album={album} />
+                <Album album={album} searchTerm={searchTerm || null} />
               </div>
             ))}
           </div>
@@ -219,64 +364,51 @@ function AlbumSearch() {
                   />
                 </PaginationItem>
               </PaginationContent>
-
-              <Separator orientation="vertical" className="h-6" />
-
-              <div className="flex items-center gap-1.5">
-                <Rows3 className="h-4 w-4 text-muted-foreground" />
-                <Select
-                  value={String(pageSize)}
-                  onValueChange={(val) => {
-                    const newSize = Number(val);
-                    setPageSize(newSize);
-                    setPage(1);
-                  }}
-                >
-                  <SelectTrigger className="h-8 w-[70px]">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {PAGE_SIZE_OPTIONS.map((size) => (
-                      <SelectItem key={size} value={String(size)}>
-                        {size}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <Separator orientation="vertical" className="h-6" />
-
-              <div className="flex items-center gap-1.5">
-                <ArrowRightToLine className="h-4 w-4 text-muted-foreground" />
-                <Input
-                  type="number"
-                  min={1}
-                  max={totalPages}
-                  value={jumpInput}
-                  onChange={(e) => setJumpInput(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      const p = Number(jumpInput);
-                      if (p >= 1 && p <= totalPages) {
-                        setPage(p);
-                      }
-                      setJumpInput("");
-                    }
-                  }}
-                  className="h-8 w-16 text-center"
-                  placeholder={`${page}`}
-                />
-              </div>
             </nav>
           )}
+
+          <div className="mt-6 flex items-center justify-center gap-2 text-sm">
+            <span className="text-muted-foreground">Page size</span>
+            <PageSizeSelect
+              value={pageSize}
+              onChange={(size) => {
+                setPageSize(size);
+                setPage(1);
+              }}
+            />
+          </div>
         </>
       )}
     </div>
   );
 }
 
-/** Route entry for `/search`: search with suspense skeleton */
+function PageSizeSelect({
+  value,
+  onChange,
+}: {
+  value: number;
+  onChange: (size: number) => void;
+}) {
+  return (
+    <Select
+      value={String(value)}
+      onValueChange={(v) => onChange(Number(v))}
+    >
+      <SelectTrigger className="h-8 w-20">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {PAGE_SIZE_OPTIONS.map((size) => (
+          <SelectItem key={size} value={String(size)}>
+            {size}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+
 export function SearchPage() {
   return (
     <Suspense fallback={<SearchSkeleton />}>

@@ -518,6 +518,10 @@ impl AlbumQuery {
         >,
         #[graphql(default = 1, desc = "Page number (1-based, default: 1)")] page: i32,
         #[graphql(default = 10, desc = "Items per page (default: 10, max: 100)")] page_size: i32,
+        #[graphql(
+            desc = "Restrict to albums tagged with ALL of these tag global ids"
+        )]
+        tag_ids: Option<Vec<ID>>,
     ) -> async_graphql::Result<AlbumSearchResult> {
         let pool = ctx.data::<ArcPgPool>()?;
 
@@ -529,6 +533,28 @@ impl AlbumQuery {
             100
         } else {
             page_size
+        };
+
+        // Decode tag global ids into raw ids
+        let tag_ids: Option<Vec<i32>> = match tag_ids {
+            Some(ids) => {
+                let mut decoded = Vec::with_capacity(ids.len());
+                for id in ids {
+                    let (ty, raw) = from_global_id(id.0.as_str())?;
+                    if ty != RelayTy::Tag {
+                        return Err(async_graphql::Error::new(
+                            "tagIds entries must be Tag global ids",
+                        ));
+                    }
+                    decoded.push(raw as i32);
+                }
+                if decoded.is_empty() {
+                    None
+                } else {
+                    Some(decoded)
+                }
+            }
+            None => None,
         };
 
         // Return empty result if no keyword provided
@@ -552,15 +578,28 @@ impl AlbumQuery {
                 }
 
                 let offset = (page - 1) * page_size;
-                let docs = service::doc::search_docs_by_keyword(pool, &kw, page_size, offset)
-                    .await
-                    .map_err(|e| async_graphql::Error::new(format!("{}", e)))?;
-                let total = service::doc::count_docs_by_keyword(pool, &kw)
-                    .await
-                    .map_err(|e| async_graphql::Error::new(format!("{}", e)))?
-                    as i32;
+                let (docs, total) = if let Some(tags) = tag_ids {
+                    (
+                        service::doc::search_docs_by_keyword_tagged(pool, &kw, &tags, page_size, offset)
+                            .await
+                            .map_err(|e| async_graphql::Error::new(format!("{}", e)))?,
+                        service::doc::count_docs_by_keyword_tagged(pool, &kw, &tags)
+                            .await
+                            .map_err(|e| async_graphql::Error::new(format!("{}", e)))?,
+                    )
+                } else {
+                    (
+                        service::doc::search_docs_by_keyword(pool, &kw, page_size, offset)
+                            .await
+                            .map_err(|e| async_graphql::Error::new(format!("{}", e)))?,
+                        service::doc::count_docs_by_keyword(pool, &kw)
+                            .await
+                            .map_err(|e| async_graphql::Error::new(format!("{}", e)))?,
+                    )
+                };
 
                 let albums: Vec<Album> = docs.into_iter().map(|doc| doc.into()).collect();
+                let total = total as i32;
                 let total_pages = (total + page_size - 1) / page_size;
 
                 Ok(AlbumSearchResult {

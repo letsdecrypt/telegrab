@@ -256,6 +256,48 @@ pub async fn count_by_keyword(pool: &PgPool, pattern: &str) -> Result<i64, sqlx:
     query_scalar(sql).bind(pattern).fetch_one(pool).await
 }
 
+/// Keyword search restricted to albums tagged with ALL of the given tag ids.
+/// `tag_ids` must be non-empty; values are bound as parameters.
+pub async fn search_by_keyword_tagged(
+    pool: &PgPool,
+    pattern: &str,
+    tag_ids: &[i32],
+    limit: i32,
+    offset: i32,
+) -> Result<Vec<Doc>, sqlx::Error> {
+    let mut qb: QueryBuilder<sqlx_postgres::Postgres> = QueryBuilder::new(
+        "SELECT doc.*, cbz.id as cbz_id FROM doc left join cbz on doc.id = cbz.doc_id WHERE ",
+    );
+    qb.push("(");
+    qb.push("doc.page_title ILIKE ").push_bind(pattern.to_string());
+    qb.push(" OR doc.title ILIKE ").push_bind(pattern.to_string());
+    qb.push(") AND doc.id IN (SELECT album_id FROM album_tag WHERE tag_id = ANY(")
+        .push_bind(tag_ids.to_vec())
+        .push(") GROUP BY album_id HAVING COUNT(DISTINCT tag_id) = ")
+        .push_bind(tag_ids.len() as i64)
+        .push(")");
+    qb.push(" ORDER BY doc.id DESC LIMIT ").push_bind(limit).push(" OFFSET ").push_bind(offset);
+    qb.build_query_as().fetch_all(pool).await
+}
+
+pub async fn count_by_keyword_tagged(
+    pool: &PgPool,
+    pattern: &str,
+    tag_ids: &[i32],
+) -> Result<i64, sqlx::Error> {
+    let mut qb: QueryBuilder<sqlx_postgres::Postgres> =
+        QueryBuilder::new("SELECT COUNT(*) FROM doc WHERE ");
+    qb.push("(");
+    qb.push("doc.page_title ILIKE ").push_bind(pattern.to_string());
+    qb.push(" OR doc.title ILIKE ").push_bind(pattern.to_string());
+    qb.push(") AND doc.id IN (SELECT album_id FROM album_tag WHERE tag_id = ANY(")
+        .push_bind(tag_ids.to_vec())
+        .push(") GROUP BY album_id HAVING COUNT(DISTINCT tag_id) = ")
+        .push_bind(tag_ids.len() as i64)
+        .push(")");
+    qb.build_query_scalar().fetch_one(pool).await
+}
+
 /// Push the WHERE conditions derived from `filter` onto the query builder.
 /// All values are bound as parameters; only the constant SQL structure is built here.
 fn push_album_filter_conditions(qb: &mut QueryBuilder<sqlx_postgres::Postgres>, filter: &AlbumFilter) {

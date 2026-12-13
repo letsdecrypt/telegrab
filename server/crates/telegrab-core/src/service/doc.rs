@@ -221,6 +221,27 @@ pub async fn count_docs_by_keyword(pool: &PgPool, keyword: &str) -> Result<i64, 
     repository::doc::count_by_keyword(pool, &pattern).await
 }
 
+/// Keyword search restricted to albums carrying ALL of the given tag ids
+pub async fn search_docs_by_keyword_tagged(
+    pool: &PgPool,
+    keyword: &str,
+    tag_ids: &[i32],
+    limit: i32,
+    offset: i32,
+) -> Result<Vec<Doc>, sqlx::Error> {
+    let pattern = format!("%{}%", keyword);
+    repository::doc::search_by_keyword_tagged(pool, &pattern, tag_ids, limit, offset).await
+}
+
+pub async fn count_docs_by_keyword_tagged(
+    pool: &PgPool,
+    keyword: &str,
+    tag_ids: &[i32],
+) -> Result<i64, sqlx::Error> {
+    let pattern = format!("%{}%", keyword);
+    repository::doc::count_by_keyword_tagged(pool, &pattern, tag_ids).await
+}
+
 /// Build the ORDER BY clause for filtered album listings. The output is a
 /// constant SQL fragment (never user input); the sort key is appended with the
 /// stable `doc.id` tiebreaker so offset pagination stays deterministic.

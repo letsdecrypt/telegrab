@@ -1141,7 +1141,11 @@ type QueryRoot {
 		"""
 		Items per page (default: 10, max: 100)
 		"""
-		pageSize: Int! = 10
+		pageSize: Int! = 10,
+		"""
+		Restrict to albums tagged with ALL of these tag global ids
+		"""
+		tagIds: [ID!]
 	): AlbumSearchResult!
 	"""
 	Get a single image by its global ID

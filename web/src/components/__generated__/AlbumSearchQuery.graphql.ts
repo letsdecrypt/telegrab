@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<7dcef2959f8609b5d934f0128b9834e8>>
+ * @generated SignedSource<<be23b93b361146e56be54381fb30700e>>
  * @lightSyntaxTransform
  */
 
@@ -13,6 +13,7 @@ export type AlbumSearchQuery$variables = {
   keyword: string;
   page?: number | null | undefined;
   pageSize?: number | null | undefined;
+  tagIds?: ReadonlyArray<string> | null | undefined;
 };
 export type AlbumSearchQuery$data = {
   readonly albumSearch: {
@@ -45,6 +46,11 @@ var v0 = [
     "defaultValue": 10,
     "kind": "LocalArgument",
     "name": "pageSize"
+  },
+  {
+    "defaultValue": null,
+    "kind": "LocalArgument",
+    "name": "tagIds"
   }
 ],
 v1 = [
@@ -62,6 +68,11 @@ v1 = [
     "kind": "Variable",
     "name": "pageSize",
     "variableName": "pageSize"
+  },
+  {
+    "kind": "Variable",
+    "name": "tagIds",
+    "variableName": "tagIds"
   }
 ],
 v2 = {
@@ -268,16 +279,16 @@ return {
     ]
   },
   "params": {
-    "cacheID": "bf27094c5c99bcf4829f2314b47207aa",
+    "cacheID": "a485290714d385f048139b38f8c75f0e",
     "id": null,
     "metadata": {},
     "name": "AlbumSearchQuery",
     "operationKind": "query",
-    "text": "query AlbumSearchQuery(\n  $keyword: String!\n  $page: Int = 1\n  $pageSize: Int = 10\n) {\n  albumSearch(keyword: $keyword, page: $page, pageSize: $pageSize) {\n    albums {\n      id\n      ...AlbumFragment\n    }\n    total\n    totalPages\n  }\n}\n\nfragment AlbumFragment on Album {\n  id\n  url\n  status\n  albumStatus\n  pageDate\n  pageTitle\n  title\n  count\n  tags {\n    id\n    name\n  }\n  images(first: 1) {\n    nodes {\n      ...AlbumImageFragment\n    }\n  }\n}\n\nfragment AlbumImageFragment on Image {\n  id\n  status\n  seq\n  url\n}\n"
+    "text": "query AlbumSearchQuery(\n  $keyword: String!\n  $page: Int = 1\n  $pageSize: Int = 10\n  $tagIds: [ID!]\n) {\n  albumSearch(keyword: $keyword, page: $page, pageSize: $pageSize, tagIds: $tagIds) {\n    albums {\n      id\n      ...AlbumFragment\n    }\n    total\n    totalPages\n  }\n}\n\nfragment AlbumFragment on Album {\n  id\n  url\n  status\n  albumStatus\n  pageDate\n  pageTitle\n  title\n  count\n  tags {\n    id\n    name\n  }\n  images(first: 1) {\n    nodes {\n      ...AlbumImageFragment\n    }\n  }\n}\n\nfragment AlbumImageFragment on Image {\n  id\n  status\n  seq\n  url\n}\n"
   }
 };
 })();
 
-(node as any).hash = "fbd986d68187b4eae8ea3c876f339e25";
+(node as any).hash = "ae823a16aac18c8f58b72eabf9746c6d";
 
 export default node;
