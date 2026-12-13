@@ -97,7 +97,7 @@ function GroupSection({
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 bg-background text-foreground min-h-[calc(100vh-48px)]">
       <div className="flex items-center gap-3">
         <Button
           variant="destructive"

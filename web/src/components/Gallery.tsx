@@ -408,7 +408,7 @@ function Gallery() {
     setHeaderContent(
       <div className="flex items-center gap-2">
         <Button variant="ghost" size="sm" asChild>
-          <Link to="/search">Search</Link>
+          <Link to="/search" className="hidden md:inline-flex">Search</Link>
         </Button>
         <Button
           variant={showFilters || activeFilters ? "secondary" : "ghost"}
@@ -419,10 +419,15 @@ function Gallery() {
           <Funnel className="h-4 w-4" />
         </Button>
         <Select value={sort} onValueChange={(v) => setSort(v as GallerySort)}>
-          <SelectTrigger className="h-8 w-[130px] text-xs" title="Sort albums">
+          <SelectTrigger
+            className="h-8 w-9 sm:w-[130px] text-xs px-2"
+            title="Sort albums"
+          >
             <span className="flex items-center gap-1.5">
               <ArrowDownWideNarrow className="h-4 w-4 shrink-0" />
-              <SelectValue />
+              <span className="hidden sm:inline">
+                <SelectValue />
+              </span>
             </span>
           </SelectTrigger>
           <SelectContent>

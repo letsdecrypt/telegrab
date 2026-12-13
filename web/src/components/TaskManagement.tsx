@@ -174,7 +174,7 @@ export default function TaskManagement() {
 
   return (
     <main
-      className="absolute inset-0 flex flex-col overflow-hidden"
+      className="absolute inset-0 flex flex-col overflow-hidden bg-background text-foreground"
       style={{ paddingTop: HEADER_HEIGHT }}
     >
       <div className="px-4 md:px-6 py-4 space-y-4">

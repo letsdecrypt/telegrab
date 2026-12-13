@@ -89,7 +89,7 @@ export default function BulkImport() {
 
   return (
     <main
-      className="absolute inset-0 overflow-y-auto px-4 md:px-6 py-4 space-y-6"
+      className="absolute inset-0 overflow-y-auto px-4 md:px-6 py-4 space-y-6 bg-background text-foreground"
       style={{ paddingTop: HEADER_HEIGHT }}
     >
       <div className="flex items-center gap-2">
