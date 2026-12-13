@@ -71,7 +71,7 @@
 
 ### 2.2 目标结构（两步走）
 
-**Step 1（M1 执行）—— 模块归位 + 任务域独立成 crate**
+**Step 1（M1 执行）—— 模块归位 + 任务域独立成 crate**（✅ 2026-12-13 结构重构完成）
 
 ```
 crates/
@@ -97,7 +97,7 @@ crates/
 | `service/doc.rs` 页面解析逻辑 | `telegrab-core/src/fetch/parser.rs` | 解析与存储解耦 |
 | `telegrab-core/src/archiver.rs` | `telegrab-core/src/archive/` | 含 ComicInfo 生成 |
 | `telegrab-core/src/service/` | 原地保留 | 业务编排层（doc/pic/cbz/tag/tag_suggestion） |
-| `telegrab/src/{model/, repository/}` | 删除 | 纯 re-export shim，历史遗留 |
+| `telegrab/src/{model/, repository/}` | ✅ 已删除 | 纯 re-export shim，历史遗留 |
 | `controller/{doc,pic,cbz,task}.rs` | 评估收敛 | CRUD 以 GraphQL 为唯一来源；REST 保留 health / resource / opds（见 2.5 P0） |
 
 ### 2.4 目标依赖关系
@@ -118,15 +118,15 @@ graph TD
 
 ### 2.5 后端功能增强清单
 
-**P0 —— 随 M1 重构落地**
+**P0 —— 随 M1 重构落地**（结构 / REST 收敛 / 遗留清理已完成 2026-12-13；任务持久化、schema 同步脚本、重复导入检测、测试基线待做）
 
 | 功能 | 内容 | 验收 |
 |---|---|---|
 | 任务持久化 | db 新增 task 表 + 仓储；入队即落库，状态变更写回；启动时 PENDING 重新入队、PROCESSING 复位为 PENDING 重跑（幂等：已存在的下载文件跳过）；COMPLETED/FAILED 保留为历史，受既有清理策略约束 | `kill -9` 后重启任务自动续跑；GraphQL `tasks` 可查历史 |
 | schema 导出 | `telegrab --export-schema`（async-graphql SDL）输出 `server/schema.graphql`；配套脚本同步到 `web/` | 导出结果与前端现有 schema.graphql 一致（API 冻结验证） |
 | 重复导入检测 | `doc.url` 唯一索引；`addAlbum` 幂等：已存在则返回既有图集并标记 duplicated | 同 URL 二次导入不产生重复图集 |
-| REST 收敛 | REST 仅保留 `/api/health`、`/resource/*`、OPDS；doc/pic/cbz/task CRUD 由 GraphQL 独占 | 前端无 REST CRUD 依赖（已确认前端全走 GraphQL） |
-| 遗留清理 | 确认 garnet/redis 零引用后，移除 systemd `garnet.service` 依赖与 `scripts/init_redis.sh` | 无 Redis 依赖服务全功能 |
+| REST 收敛 | ✅ 已完成：REST 仅保留 `/api/health`、`/resource/*`、OPDS、`/graphql`（含 GraphiQL/WS/SDL 导出）；doc/pic/cbz/task CRUD 由 GraphQL 独占 | 已验证 404（2026-12-13） |
+| 遗留清理 | ✅ 已完成：移除 systemd `garnet.service` 依赖与 `scripts/init_redis.sh` | 无 Redis 依赖服务全功能（2026-12-13） |
 | 测试基线 | parser（HTML 样本 fixture）、archiver（CBZ/ComicInfo 结构）、tag_suggestion 单测；GraphQL 冒烟测试 | `cargo nextest run` 全绿，可挂 CI |
 
 **P1 —— M2 管理核心（配合前端管理功能）**

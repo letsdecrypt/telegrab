@@ -1,7 +1,7 @@
 [Unit]
 Description=Telegrab Service
-After=garnet.service postgresql.service telegrab.socket
-Requires=garnet.service postgresql.service telegrab.socket
+After=postgresql.service telegrab.socket
+Requires=postgresql.service telegrab.socket
 
 [Service]
 ExecStart=/usr/local/bin/telegrab

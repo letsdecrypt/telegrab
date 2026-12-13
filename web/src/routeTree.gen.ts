@@ -9,15 +9,15 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as TagsRouteImport } from './routes/tags'
-import { Route as SearchRouteImport } from './routes/search'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as TagIdRouteImport } from './routes/tag/$id'
+import { Route as SearchRouteImport } from './routes/search'
+import { Route as TagsRouteImport } from './routes/tags'
 import { Route as AlbumIdRouteImport } from './routes/album/$id'
+import { Route as TagIdRouteImport } from './routes/tag/$id'
 
-const TagsRoute = TagsRouteImport.update({
-  id: '/tags',
-  path: '/tags',
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SearchRoute = SearchRouteImport.update({
@@ -25,19 +25,19 @@ const SearchRoute = SearchRouteImport.update({
   path: '/search',
   getParentRoute: () => rootRouteImport,
 } as any)
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const TagIdRoute = TagIdRouteImport.update({
-  id: '/tag/$id',
-  path: '/tag/$id',
+const TagsRoute = TagsRouteImport.update({
+  id: '/tags',
+  path: '/tags',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AlbumIdRoute = AlbumIdRouteImport.update({
   id: '/album/$id',
   path: '/album/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TagIdRoute = TagIdRouteImport.update({
+  id: '/tag/$id',
+  path: '/tag/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
 
@@ -81,11 +81,11 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/tags': {
-      id: '/tags'
-      path: '/tags'
-      fullPath: '/tags'
-      preLoaderRoute: typeof TagsRouteImport
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/search': {
@@ -95,18 +95,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SearchRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/': {
-      id: '/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/tag/$id': {
-      id: '/tag/$id'
-      path: '/tag/$id'
-      fullPath: '/tag/$id'
-      preLoaderRoute: typeof TagIdRouteImport
+    '/tags': {
+      id: '/tags'
+      path: '/tags'
+      fullPath: '/tags'
+      preLoaderRoute: typeof TagsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/album/$id': {
@@ -114,6 +107,13 @@ declare module '@tanstack/react-router' {
       path: '/album/$id'
       fullPath: '/album/$id'
       preLoaderRoute: typeof AlbumIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/tag/$id': {
+      id: '/tag/$id'
+      path: '/tag/$id'
+      fullPath: '/tag/$id'
+      preLoaderRoute: typeof TagIdRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
