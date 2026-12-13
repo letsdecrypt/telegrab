@@ -1,12 +1,16 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { X } from "lucide-react";
 
 type Props = {
   src: string;
   alt: string;
+  /** Reading direction is right-to-left (Japanese manga): swap arrows */
+  rtl?: boolean;
   onClose: () => void;
   onNext?: () => void;
   onPrev?: () => void;
+  /** Optional bottom-center slot (e.g. "load more pages" button) */
+  footer?: ReactNode;
 };
 
 const MIN_SCALE = 1;
@@ -16,7 +20,7 @@ const MAX_SCALE = 5;
  * Fullscreen image viewer with wheel zoom, drag pan and double-click reset.
  * Keyboard: Esc closes, arrows navigate when handlers are provided.
  */
-export function Lightbox({ src, alt, onClose, onNext, onPrev }: Props) {
+export function Lightbox({ src, alt, rtl, onClose, onNext, onPrev, footer }: Props) {
   const [scale, setScale] = useState(1);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const dragRef = useRef<{ startX: number; startY: number; baseX: number; baseY: number } | null>(null);
@@ -31,21 +35,23 @@ export function Lightbox({ src, alt, onClose, onNext, onPrev }: Props) {
   // effect-based reset is needed here.
 
   useEffect(() => {
+    const forwardKey = rtl ? "ArrowLeft" : "ArrowRight";
+    const backKey = rtl ? "ArrowRight" : "ArrowLeft";
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();
         onClose();
-      } else if (e.key === "ArrowRight" && onNext) {
+      } else if (e.key === forwardKey && onNext) {
         e.preventDefault();
         onNext();
-      } else if (e.key === "ArrowLeft" && onPrev) {
+      } else if (e.key === backKey && onPrev) {
         e.preventDefault();
         onPrev();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose, onNext, onPrev]);
+  }, [onClose, onNext, onPrev, rtl]);
 
   const clampOffset = useCallback(
     (x: number, y: number, s: number) => {
@@ -122,6 +128,9 @@ export function Lightbox({ src, alt, onClose, onNext, onPrev }: Props) {
         <span className="absolute top-4 left-4 text-white/60 text-xs tabular-nums">
           {Math.round(scale * 100)}%
         </span>
+      )}
+      {footer && (
+        <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-10">{footer}</div>
       )}
       <img
         src={src}

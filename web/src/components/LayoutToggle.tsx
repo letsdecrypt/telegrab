@@ -71,7 +71,11 @@ export function LayoutToggle({
           variant="ghost"
           onClick={cycleDirection}
           className="h-8 w-8 rounded-md hover:bg-muted flex items-center justify-center"
-          title={directionMode === "ltr" ? "Left to Right" : "Right to Left"}
+          title={
+            directionMode === "ltr"
+              ? "Left to Right (American comics)"
+              : "Right to Left (Japanese manga)"
+          }
         >
           {getDirectionIcon()}
         </Button>
@@ -91,7 +95,11 @@ export function LayoutToggle({
         variant="ghost"
         onClick={cycleLayout}
         className="h-8 w-8 rounded-md hover:bg-muted flex items-center justify-center"
-        title={layoutMode === "vertical" ? "Vertical" : "Horizontal"}
+        title={
+          layoutMode === "vertical"
+            ? "Vertical (webtoon)"
+            : "Horizontal (comics)"
+        }
       >
         {getLayoutIcon()}
       </Button>

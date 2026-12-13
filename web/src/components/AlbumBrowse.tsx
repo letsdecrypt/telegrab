@@ -8,9 +8,14 @@ import { generateDocPath, generatePicUrl } from "@/utils";
 import AlbumImage from "./AlbumImage";
 import { AlbumImageFragment } from "@/graphql/fragments";
 import type { AlbumImageFragment$key } from "./__generated__/AlbumImageFragment.graphql";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useFragment } from "react-relay";
-import { useWindowVirtualizer } from "@tanstack/react-virtual";
+import {
+  useVirtualizer,
+  useWindowVirtualizer,
+  type VirtualItem,
+  type Virtualizer,
+} from "@tanstack/react-virtual";
 import { useLocalStorageState, useResponsive } from "ahooks";
 import { parentClz, wrapperClz, HEADER_HEIGHT } from "@/constants";
 import type { LayoutConfig } from "@/components/LayoutToggle";
@@ -83,6 +88,9 @@ function LightboxPage({
   edges,
   docPath,
   totalCount,
+  rtl,
+  isLoadingNext,
+  onLoadMore,
   onPageChange,
   onClose,
 }: {
@@ -90,6 +98,9 @@ function LightboxPage({
   edges: ReadonlyArray<ImageEdge>;
   docPath: string;
   totalCount: number;
+  rtl: boolean;
+  isLoadingNext: boolean;
+  onLoadMore: () => void;
   onPageChange: (page: number) => void;
   onClose: () => void;
 }) {
@@ -100,13 +111,56 @@ function LightboxPage({
     return `/resource/pic/${docPath}/${localPic.seq}.${localPic.ext}`;
   })();
 
+  const atLoadedEnd = page >= edges.length - 1 && page < totalCount - 1;
+
   return (
     <Lightbox
       src={src}
       alt={`Page ${page + 1}`}
+      rtl={rtl}
       onClose={onClose}
       onNext={page < totalCount - 1 ? () => onPageChange(page + 1) : undefined}
       onPrev={page > 0 ? () => onPageChange(page - 1) : undefined}
+      footer={
+        <>
+          {!data ? (
+            <span className="text-white/70 text-sm bg-black/60 rounded-full px-3 py-1.5">
+              Loading page {page + 1}…
+            </span>
+          ) : atLoadedEnd ? (
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={isLoadingNext}
+              onClick={onLoadMore}
+            >
+              {isLoadingNext ? "Loading…" : "Load next 10 pages"}
+            </Button>
+          ) : null}
+          <div className="hidden" aria-hidden>
+            {edges
+              .slice(page + 1, page + 4)
+              .map((edge, i) =>
+                edge?.node ? (
+                  <PreloadImage key={i} edge={edge} docPath={docPath} />
+                ) : null,
+              )}
+          </div>
+        </>
+      }
+    />
+  );
+}
+
+/** Hidden <img> that warms the browser cache for upcoming lightbox pages */
+function PreloadImage({ edge, docPath }: { edge: ImageEdge; docPath: string }) {
+  const data = useFragment(AlbumImageFragment, edge.node ?? null);
+  if (!data) return null;
+  const localPic = generatePicUrl({ url: data.url, seq: data.seq }, 1);
+  return (
+    <img
+      src={`/resource/pic/${docPath}/${localPic.seq}.${localPic.ext}`}
+      alt=""
     />
   );
 }
@@ -148,20 +202,36 @@ function AlbumBrowseVirtualized({
 
   const [lightboxPage, setLightboxPage] = useState<number | null>(null);
   const [showThumbs, setShowThumbs] = useState(false);
+  const hScrollRef = useRef<HTMLDivElement>(null);
 
   const rowCount = doublePage ? Math.ceil(totalCount / 2) : totalCount;
+  const isRtl = layoutConfig.directionMode === "rtl";
 
-  const virtualizer = useWindowVirtualizer({
+  // Vertical (webtoon) reading scrolls the window; horizontal reading
+  // (American comics LTR / Japanese manga RTL) scrolls a dedicated element.
+  const verticalVirtualizer = useWindowVirtualizer({
     count: rowCount,
     estimateSize: () => availableHeight,
     gap: 4,
-    horizontal: isHorizontal,
-    isRtl: layoutConfig.directionMode === "rtl",
     overscan: 3,
     useFlushSync: false,
-    enabled: true,
+    enabled: !isHorizontal,
     scrollMargin: HEADER_HEIGHT,
   });
+  const horizontalVirtualizer = useVirtualizer({
+    count: rowCount,
+    estimateSize: () => 900,
+    gap: 4,
+    horizontal: true,
+    isRtl,
+    overscan: 3,
+    useFlushSync: false,
+    enabled: isHorizontal,
+    getScrollElement: () => hScrollRef.current,
+  });
+  const virtualizer = (
+    isHorizontal ? horizontalVirtualizer : verticalVirtualizer
+  ) as unknown as Virtualizer<HTMLElement, Element>;
 
   const virtualItems = virtualizer.getVirtualItems();
   const currentRow = virtualizer.range?.startIndex ?? 0;
@@ -286,10 +356,13 @@ function AlbumBrowseVirtualized({
   );
 
   // Keyboard navigation: arrows jump a page (a spread in double-page mode),
-  // Home/End jump to the extremes. Skipped while the lightbox is open (it has
-  // its own handlers) or when typing into a form control.
+  // Home/End jump to the extremes. In RTL reading (Japanese manga) the arrows
+  // swap so "forward" is always the reading direction. Skipped while the
+  // lightbox is open (it has its own handlers) or typing into a form control.
   useEffect(() => {
     if (lightboxPage !== null) return;
+    const forwardKey = isRtl ? "ArrowLeft" : "ArrowRight";
+    const backKey = isRtl ? "ArrowRight" : "ArrowLeft";
     const onKey = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       if (
@@ -300,10 +373,10 @@ function AlbumBrowseVirtualized({
       ) {
         return;
       }
-      if (e.key === "ArrowRight") {
+      if (e.key === forwardKey) {
         e.preventDefault();
         scrollToPage(currentPage + 1);
-      } else if (e.key === "ArrowLeft") {
+      } else if (e.key === backKey) {
         e.preventDefault();
         scrollToPage(currentPage - 1);
       } else if (e.key === "Home") {
@@ -316,7 +389,7 @@ function AlbumBrowseVirtualized({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [currentPage, totalCount, scrollToPage, lightboxPage]);
+  }, [currentPage, totalCount, scrollToPage, lightboxPage, isRtl]);
 
   function scrollToTop() {
     virtualizer.scrollToIndex(0, { behavior: "smooth" });
@@ -326,6 +399,121 @@ function AlbumBrowseVirtualized({
   function scrollToBottom() {
     virtualizer.scrollToIndex(rowCount - 1, { behavior: "smooth" });
   }
+
+  function renderRowContent(
+    virtualRow: VirtualItem,
+    horizontal: boolean,
+  ): ReactNode {
+    const rowPages = doublePage
+      ? [virtualRow.index * 2, virtualRow.index * 2 + 1].filter(
+          (p) => p < totalCount,
+        )
+      : [virtualRow.index];
+    const rowEdges = rowPages.map((p) => imageEdges[p]);
+    const rowLoaded = rowEdges.every(
+      (edge, i) =>
+        edge?.node ||
+        rowPages[i] >= imageEdges.length ||
+        rowPages[i] >= totalCount,
+    );
+    const isLoading = !rowLoaded && isLoadingNext && !hasPrevious;
+    const pageLabel = doublePage
+      ? rowPages.length === 2
+        ? `${rowPages[0] + 1}-${rowPages[1] + 1}/${totalCount}`
+        : `${rowPages[0] + 1}/${totalCount}`
+      : `${virtualRow.index + 1}/${totalCount}`;
+
+    return (
+      <>
+        {rowLoaded ? (
+          rowPages.map((page, i) => {
+            const edge = rowEdges[i];
+            const node = edge?.node;
+            if (!node) return null;
+            return (
+              <div
+                key={page}
+                className={cn(
+                  "relative",
+                  horizontal ? "flex h-full items-center justify-center" : "w-full",
+                  doublePage && "w-1/2",
+                )}
+              >
+                <div className="flex items-center justify-center">
+                  <AlbumImage
+                    emptyHeight={availableHeight}
+                    image={node}
+                    docPath={docPath}
+                    priority={page >= preloadFrom && page <= preloadTo}
+                    onClick={() => setLightboxPage(page)}
+                  />
+                </div>
+                {(!doublePage || horizontal) && (
+                  <span className="absolute bottom-2 right-2 text-xs text-muted-foreground/60 tabular-nums pointer-events-none select-none">
+                    {pageLabel}
+                  </span>
+                )}
+              </div>
+            );
+          })
+        ) : isLoading ? (
+          <div className="w-full flex items-center justify-center p-2 md:p-4">
+            <Skeleton
+              className="w-full"
+              style={{ height: availableHeight - 32 }}
+            />
+          </div>
+        ) : (
+          <div style={{ height: availableHeight }}>
+            {virtualRow.index >= rowCount - 1 && !hasNext
+              ? "End of album"
+              : hasNext
+                ? "Loading more..."
+                : "Start of album"}
+          </div>
+        )}
+        {doublePage && !horizontal && rowLoaded && (
+          <span className="absolute bottom-2 right-2 text-xs text-muted-foreground/60 tabular-nums pointer-events-none select-none">
+            {pageLabel}
+          </span>
+        )}
+      </>
+    );
+  }
+
+  // Jump buttons only make sense for vertical (window) scrolling
+  const scrollToTopButton = isHorizontal ? null : (
+    <Button
+      size="icon"
+      onClick={scrollToTop}
+      className={cn(
+        "fixed right-6 z-50 rounded-full shadow-lg transition-all duration-300",
+        showThumbs ? "bottom-[10.5rem]" : "bottom-[8.5rem]",
+        showUp
+          ? "opacity-100 translate-x-0"
+          : "opacity-0 translate-x-4 pointer-events-none",
+      )}
+      aria-label="back to top"
+    >
+      <ArrowUpToLine className="h-4 w-4" />
+    </Button>
+  );
+  const scrollToBottomButton = isHorizontal ? null : (
+    <Button
+      size="icon"
+      onClick={scrollToBottom}
+      className={cn(
+        "fixed right-6 z-50 rounded-full shadow-lg transition-all duration-300",
+        showThumbs ? "bottom-24" : "bottom-10",
+        showDown
+          ? "opacity-100 translate-x-0"
+          : "opacity-0 translate-x-4 pointer-events-none",
+      )}
+      aria-label="scroll to bottom"
+    >
+      <ArrowDownToLine className="h-4 w-4" />
+    </Button>
+  );
 
   return (
     <>
@@ -362,52 +550,57 @@ function AlbumBrowseVirtualized({
             count={data.count}
           />
         )}
-        <div
-          className={wrapperClz}
-          style={{
-            height: isSmallScreen
-              ? virtualizer.getTotalSize() - 40
-              : virtualizer.getTotalSize(),
-            width:
-              layoutConfig.layoutMode === "horizontal"
-                ? virtualizer.getTotalSize()
-                : "100%",
-          }}
-        >
+        {isHorizontal ? (
+          // Horizontal reading (American comics LTR / Japanese manga RTL):
+          // a dedicated horizontal scroll element; pages are absolutely
+          // positioned along the scroll axis and measured dynamically.
           <div
-            className={
-              isHorizontal
-                ? "absolute top-0 left-0 h-full"
-                : "absolute top-0 left-0 w-full"
-            }
+            ref={hScrollRef}
+            dir={isRtl ? "rtl" : "ltr"}
+            className={cn(
+              "relative overflow-x-auto overflow-y-hidden",
+              showThumbs
+                ? "h-[calc(100vh-48px-4.75rem)]"
+                : "h-[calc(100vh-48px)]",
+            )}
+          >
+            <div
+              className="relative h-full"
+              style={{ width: virtualizer.getTotalSize() }}
+            >
+              {virtualItems.map((virtualRow) => (
+                <div
+                  key={virtualRow.key}
+                  data-index={virtualRow.index}
+                  ref={virtualizer.measureElement}
+                  className="absolute top-0 flex h-full items-center justify-center px-2"
+                  style={
+                    isRtl
+                      ? { right: `${virtualRow.start}px` }
+                      : { left: `${virtualRow.start}px` }
+                  }
+                >
+                  {renderRowContent(virtualRow, true)}
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <div
+            className={wrapperClz}
             style={{
-              transform: isHorizontal
-                ? `translateX(${virtualItems[0]?.start ?? 0}px)`
-                : `translateY(${virtualItems[0]?.start ?? 0}px)`,
+              height: isSmallScreen
+                ? virtualizer.getTotalSize() - 40
+                : virtualizer.getTotalSize(),
             }}
           >
-            {virtualItems.map((virtualRow) => {
-              const rowPages = doublePage
-                ? [virtualRow.index * 2, virtualRow.index * 2 + 1].filter(
-                    (p) => p < totalCount,
-                  )
-                : [virtualRow.index];
-              const rowEdges = rowPages.map((p) => imageEdges[p]);
-              const rowLoaded = rowEdges.every(
-                (edge, i) =>
-                  edge?.node ||
-                  rowPages[i] >= imageEdges.length ||
-                  rowPages[i] >= totalCount,
-              );
-              const isLoading =
-                !rowLoaded && isLoadingNext && !hasPrevious;
-              const pageLabel = doublePage
-                ? rowPages.length === 2
-                  ? `${rowPages[0] + 1}-${rowPages[1] + 1}/${totalCount}`
-                  : `${rowPages[0] + 1}/${totalCount}`
-                : `${virtualRow.index + 1}/${totalCount}`;
-
-              return (
+            <div
+              className="absolute top-0 left-0 w-full"
+              style={{
+                transform: `translateY(${virtualItems[0]?.start ?? 0}px)`,
+              }}
+            >
+              {virtualItems.map((virtualRow) => (
                 <div
                   key={virtualRow.key}
                   data-index={virtualRow.index}
@@ -417,92 +610,16 @@ function AlbumBrowseVirtualized({
                     doublePage && "gap-2 md:gap-4",
                   )}
                 >
-                  {rowLoaded ? (
-                    rowPages.map((page, i) => {
-                      const edge = rowEdges[i];
-                      const node = edge?.node;
-                      if (!node) return null;
-                      return (
-                        <div
-                          key={page}
-                          className={cn(
-                            "relative w-full",
-                            doublePage && "w-1/2",
-                          )}
-                        >
-                          <div className="w-full flex items-center justify-center">
-                            <AlbumImage
-                              emptyHeight={availableHeight}
-                              image={node}
-                              docPath={docPath}
-                              priority={page >= preloadFrom && page <= preloadTo}
-                              onClick={() => setLightboxPage(page)}
-                            />
-                          </div>
-                          {!doublePage && (
-                            <span className="absolute bottom-2 right-2 text-xs text-muted-foreground/60 tabular-nums pointer-events-none select-none">
-                              {pageLabel}
-                            </span>
-                          )}
-                        </div>
-                      );
-                    })
-                  ) : isLoading ? (
-                    <div className="w-full flex items-center justify-center p-2 md:p-4">
-                      <Skeleton
-                        className="w-full"
-                        style={{ height: availableHeight - 32 }}
-                      />
-                    </div>
-                  ) : (
-                    <div style={{ height: availableHeight }}>
-                      {virtualRow.index >= rowCount - 1 && !hasNext
-                        ? "End of album"
-                        : hasNext
-                          ? "Loading more..."
-                          : "Start of album"}
-                    </div>
-                  )}
-                  {doublePage && rowLoaded && (
-                    <span className="absolute bottom-2 right-2 text-xs text-muted-foreground/60 tabular-nums pointer-events-none select-none">
-                      {pageLabel}
-                    </span>
-                  )}
+                  {renderRowContent(virtualRow, false)}
                 </div>
-              );
-            })}
+              ))}
+            </div>
           </div>
-        </div>
+        )}
       </main>
 
-      <Button
-        size="icon"
-        onClick={scrollToTop}
-        className={cn(
-          "fixed right-6 z-50 rounded-full shadow-lg transition-all duration-300",
-          showThumbs ? "bottom-[10.5rem]" : "bottom-[8.5rem]",
-          showUp
-            ? "opacity-100 translate-x-0"
-            : "opacity-0 translate-x-4 pointer-events-none",
-        )}
-        aria-label="back to top"
-      >
-        <ArrowUpToLine className="h-4 w-4" />
-      </Button>
-      <Button
-        size="icon"
-        onClick={scrollToBottom}
-        className={cn(
-          "fixed right-6 z-50 rounded-full shadow-lg transition-all duration-300",
-          showThumbs ? "bottom-24" : "bottom-10",
-          showDown
-            ? "opacity-100 translate-x-0"
-            : "opacity-0 translate-x-4 pointer-events-none",
-        )}
-        aria-label="scroll to bottom"
-      >
-        <ArrowDownToLine className="h-4 w-4" />
-      </Button>
+      {scrollToTopButton}
+      {scrollToBottomButton}
 
       {showThumbs && (
         <ThumbnailStrip
@@ -520,7 +637,19 @@ function AlbumBrowseVirtualized({
           edges={imageEdges}
           docPath={docPath}
           totalCount={totalCount}
-          onPageChange={setLightboxPage}
+          rtl={isRtl}
+          isLoadingNext={isLoadingNext}
+          onLoadMore={() => {
+            if (hasNext && !isLoadingNext) loadNext(10);
+          }}
+          onPageChange={(page) => {
+            setLightboxPage(page);
+            // Advancing past the loaded window fetches the next batch so
+            // keyboard navigation can run ahead of loaded pages
+            if (page >= imageEdges.length && hasNext && !isLoadingNext) {
+              loadNext(10);
+            }
+          }}
           onClose={() => setLightboxPage(null)}
         />
       )}
