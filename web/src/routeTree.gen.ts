@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as DuplicatesRouteImport } from './routes/duplicates'
 import { Route as ImportRouteImport } from './routes/import'
 import { Route as SearchRouteImport } from './routes/search'
+import { Route as StatsRouteImport } from './routes/stats'
 import { Route as TagsRouteImport } from './routes/tags'
 import { Route as TasksRouteImport } from './routes/tasks'
 import { Route as AlbumIdRouteImport } from './routes/album/$id'
@@ -36,6 +37,11 @@ const ImportRoute = ImportRouteImport.update({
 const SearchRoute = SearchRouteImport.update({
   id: '/search',
   path: '/search',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StatsRoute = StatsRouteImport.update({
+  id: '/stats',
+  path: '/stats',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TagsRoute = TagsRouteImport.update({
@@ -64,6 +70,7 @@ export interface FileRoutesByFullPath {
   '/duplicates': typeof DuplicatesRoute
   '/import': typeof ImportRoute
   '/search': typeof SearchRoute
+  '/stats': typeof StatsRoute
   '/tags': typeof TagsRoute
   '/tasks': typeof TasksRoute
   '/album/$id': typeof AlbumIdRoute
@@ -74,6 +81,7 @@ export interface FileRoutesByTo {
   '/duplicates': typeof DuplicatesRoute
   '/import': typeof ImportRoute
   '/search': typeof SearchRoute
+  '/stats': typeof StatsRoute
   '/tags': typeof TagsRoute
   '/tasks': typeof TasksRoute
   '/album/$id': typeof AlbumIdRoute
@@ -85,6 +93,7 @@ export interface FileRoutesById {
   '/duplicates': typeof DuplicatesRoute
   '/import': typeof ImportRoute
   '/search': typeof SearchRoute
+  '/stats': typeof StatsRoute
   '/tags': typeof TagsRoute
   '/tasks': typeof TasksRoute
   '/album/$id': typeof AlbumIdRoute
@@ -97,6 +106,7 @@ export interface FileRouteTypes {
     | '/duplicates'
     | '/import'
     | '/search'
+    | '/stats'
     | '/tags'
     | '/tasks'
     | '/album/$id'
@@ -107,6 +117,7 @@ export interface FileRouteTypes {
     | '/duplicates'
     | '/import'
     | '/search'
+    | '/stats'
     | '/tags'
     | '/tasks'
     | '/album/$id'
@@ -117,6 +128,7 @@ export interface FileRouteTypes {
     | '/duplicates'
     | '/import'
     | '/search'
+    | '/stats'
     | '/tags'
     | '/tasks'
     | '/album/$id'
@@ -128,6 +140,7 @@ export interface RootRouteChildren {
   DuplicatesRoute: typeof DuplicatesRoute
   ImportRoute: typeof ImportRoute
   SearchRoute: typeof SearchRoute
+  StatsRoute: typeof StatsRoute
   TagsRoute: typeof TagsRoute
   TasksRoute: typeof TasksRoute
   AlbumIdRoute: typeof AlbumIdRoute
@@ -162,6 +175,13 @@ declare module '@tanstack/react-router' {
       path: '/search'
       fullPath: '/search'
       preLoaderRoute: typeof SearchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/stats': {
+      id: '/stats'
+      path: '/stats'
+      fullPath: '/stats'
+      preLoaderRoute: typeof StatsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/tags': {
@@ -200,6 +220,7 @@ const rootRouteChildren: RootRouteChildren = {
   DuplicatesRoute: DuplicatesRoute,
   ImportRoute: ImportRoute,
   SearchRoute: SearchRoute,
+  StatsRoute: StatsRoute,
   TagsRoute: TagsRoute,
   TasksRoute: TasksRoute,
   AlbumIdRoute: AlbumIdRoute,
