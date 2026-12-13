@@ -1,7 +1,6 @@
 /**
- * @generated SignedSource<<e197a7f13da4c55bd564d5fe10b4cbf7>>
+ * @generated SignedSource<<1bc0be08a278d22f697cc245b0f2d24f>>
  * @lightSyntaxTransform
- * @nogrep
  */
 
 /* tslint:disable */
@@ -62,7 +61,7 @@ v1 = [
         "name": "id",
         "storageKey": null
       },
-      (v0/*: any*/),
+      (v0/*:: as any*/),
       {
         "alias": null,
         "args": null,
@@ -123,7 +122,7 @@ v1 = [
         "name": "taskId",
         "storageKey": null
       },
-      (v0/*: any*/),
+      (v0/*:: as any*/),
       {
         "alias": null,
         "args": null,
@@ -169,7 +168,7 @@ return {
     "kind": "Fragment",
     "metadata": null,
     "name": "TaskCenterQuery",
-    "selections": (v1/*: any*/),
+    "selections": (v1/*:: as any*/),
     "type": "QueryRoot",
     "abstractKey": null
   },
@@ -178,7 +177,7 @@ return {
     "argumentDefinitions": [],
     "kind": "Operation",
     "name": "TaskCenterQuery",
-    "selections": (v1/*: any*/)
+    "selections": (v1/*:: as any*/)
   },
   "params": {
     "cacheID": "d8be0ddca9c5f519c1cded7cc3ea45d7",

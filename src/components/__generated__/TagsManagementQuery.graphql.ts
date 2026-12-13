@@ -1,7 +1,6 @@
 /**
- * @generated SignedSource<<9bd7b5c44b5033010c2bbb072c797e5a>>
+ * @generated SignedSource<<e16f323e3991ebe290101c21f1e40a51>>
  * @lightSyntaxTransform
- * @nogrep
  */
 
 /* tslint:disable */
@@ -71,7 +70,7 @@ return {
     "kind": "Fragment",
     "metadata": null,
     "name": "TagsManagementQuery",
-    "selections": (v0/*: any*/),
+    "selections": (v0/*:: as any*/),
     "type": "QueryRoot",
     "abstractKey": null
   },
@@ -80,7 +79,7 @@ return {
     "argumentDefinitions": [],
     "kind": "Operation",
     "name": "TagsManagementQuery",
-    "selections": (v0/*: any*/)
+    "selections": (v0/*:: as any*/)
   },
   "params": {
     "cacheID": "dbf7936eac32d3a512026ba5fb58025e",

@@ -1,7 +1,6 @@
 /**
- * @generated SignedSource<<00173ba0d41c30dd038c81efe6c0956f>>
+ * @generated SignedSource<<ab283643523d941f9689d94d4188ddec>>
  * @lightSyntaxTransform
- * @nogrep
  */
 
 /* tslint:disable */
@@ -47,7 +46,7 @@ return {
     "kind": "Fragment",
     "metadata": null,
     "name": "HeaderRandomAlbumQuery",
-    "selections": (v0/*: any*/),
+    "selections": (v0/*:: as any*/),
     "type": "QueryRoot",
     "abstractKey": null
   },
@@ -56,7 +55,7 @@ return {
     "argumentDefinitions": [],
     "kind": "Operation",
     "name": "HeaderRandomAlbumQuery",
-    "selections": (v0/*: any*/)
+    "selections": (v0/*:: as any*/)
   },
   "params": {
     "cacheID": "c51731f06fca7d96b55724f3bf0c2220",

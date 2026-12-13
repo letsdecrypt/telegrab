@@ -1,7 +1,6 @@
 /**
- * @generated SignedSource<<67d9bbbb6fe7c22a8913b58fa3477262>>
+ * @generated SignedSource<<8d0b87780a647383a0a05d6fa3d840ee>>
  * @lightSyntaxTransform
- * @nogrep
  */
 
 /* tslint:disable */
@@ -48,7 +47,7 @@ return {
   "metadata": null,
   "name": "AlbumFragment",
   "selections": [
-    (v0/*: any*/),
+    (v0/*:: as any*/),
     {
       "alias": null,
       "args": null,
@@ -99,7 +98,7 @@ return {
       "name": "tags",
       "plural": true,
       "selections": [
-        (v0/*: any*/),
+        (v0/*:: as any*/),
         {
           "alias": null,
           "args": null,

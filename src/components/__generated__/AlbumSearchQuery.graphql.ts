@@ -1,7 +1,6 @@
 /**
- * @generated SignedSource<<060e8692ca7ecd762aa613c2b307ee69>>
+ * @generated SignedSource<<6ed6c34fb683c921a09f4712dd2c6734>>
  * @lightSyntaxTransform
- * @nogrep
  */
 
 /* tslint:disable */
@@ -102,14 +101,14 @@ v6 = {
 };
 return {
   "fragment": {
-    "argumentDefinitions": (v0/*: any*/),
+    "argumentDefinitions": (v0/*:: as any*/),
     "kind": "Fragment",
     "metadata": null,
     "name": "AlbumSearchQuery",
     "selections": [
       {
         "alias": null,
-        "args": (v1/*: any*/),
+        "args": (v1/*:: as any*/),
         "concreteType": "AlbumSearchResult",
         "kind": "LinkedField",
         "name": "albumSearch",
@@ -123,7 +122,7 @@ return {
             "name": "albums",
             "plural": true,
             "selections": [
-              (v2/*: any*/),
+              (v2/*:: as any*/),
               {
                 "args": null,
                 "kind": "FragmentSpread",
@@ -132,8 +131,8 @@ return {
             ],
             "storageKey": null
           },
-          (v3/*: any*/),
-          (v4/*: any*/)
+          (v3/*:: as any*/),
+          (v4/*:: as any*/)
         ],
         "storageKey": null
       }
@@ -143,13 +142,13 @@ return {
   },
   "kind": "Request",
   "operation": {
-    "argumentDefinitions": (v0/*: any*/),
+    "argumentDefinitions": (v0/*:: as any*/),
     "kind": "Operation",
     "name": "AlbumSearchQuery",
     "selections": [
       {
         "alias": null,
-        "args": (v1/*: any*/),
+        "args": (v1/*:: as any*/),
         "concreteType": "AlbumSearchResult",
         "kind": "LinkedField",
         "name": "albumSearch",
@@ -163,9 +162,9 @@ return {
             "name": "albums",
             "plural": true,
             "selections": [
-              (v2/*: any*/),
-              (v5/*: any*/),
-              (v6/*: any*/),
+              (v2/*:: as any*/),
+              (v5/*:: as any*/),
+              (v6/*:: as any*/),
               {
                 "alias": null,
                 "args": null,
@@ -202,7 +201,7 @@ return {
                 "name": "tags",
                 "plural": true,
                 "selections": [
-                  (v2/*: any*/),
+                  (v2/*:: as any*/),
                   {
                     "alias": null,
                     "args": null,
@@ -235,8 +234,8 @@ return {
                     "name": "nodes",
                     "plural": true,
                     "selections": [
-                      (v2/*: any*/),
-                      (v6/*: any*/),
+                      (v2/*:: as any*/),
+                      (v6/*:: as any*/),
                       {
                         "alias": null,
                         "args": null,
@@ -244,7 +243,7 @@ return {
                         "name": "seq",
                         "storageKey": null
                       },
-                      (v5/*: any*/)
+                      (v5/*:: as any*/)
                     ],
                     "storageKey": null
                   }
@@ -254,8 +253,8 @@ return {
             ],
             "storageKey": null
           },
-          (v3/*: any*/),
-          (v4/*: any*/)
+          (v3/*:: as any*/),
+          (v4/*:: as any*/)
         ],
         "storageKey": null
       }

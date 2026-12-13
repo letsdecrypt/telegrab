@@ -1,7 +1,6 @@
 /**
- * @generated SignedSource<<542b1f9db16577fde508f1130fc24455>>
+ * @generated SignedSource<<25ebfce69642823b1cf5c0d6765c68a3>>
  * @lightSyntaxTransform
- * @nogrep
  */
 
 /* tslint:disable */
@@ -73,7 +72,7 @@ return {
         "count": null,
         "cursor": null,
         "direction": "bidirectional",
-        "path": (v0/*: any*/)
+        "path": (v0/*:: as any*/)
       }
     ],
     "refetch": {
@@ -86,7 +85,7 @@ return {
           "count": "last",
           "cursor": "before"
         },
-        "path": (v0/*: any*/)
+        "path": (v0/*:: as any*/)
       },
       "fragmentPathInResult": [],
       "operation": GalleryAlbumsRefetchQuery_graphql

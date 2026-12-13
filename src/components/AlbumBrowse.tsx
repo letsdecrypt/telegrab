@@ -26,7 +26,7 @@ import AlbumEditSidebar, { AlbumEditSidebarTrigger } from "./AlbumEditSidebar";
 const AlbumBrowseQuery = graphql`
   query AlbumBrowseQuery($albumId: String!) {
     node(id: $albumId) {
-      ...AlbumBrowseFragment
+      ...AlbumBrowseFragment @dangerously_unaliased_fixme
     }
   }
 `;
