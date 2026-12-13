@@ -1238,6 +1238,20 @@ type QueryRoot {
 		last: Int
 	): AlbumsConnection!
 	"""
+	Tags co-occurring with the given tag (sharing at least one album),
+	ordered by shared-album count, excluding the tag itself.
+	"""
+	relatedTags(
+		"""
+		Global ID of the tag
+		"""
+		tagId: ID!,
+		"""
+		Maximum number of related tags to return (default: 8)
+		"""
+		first: Int
+	): [Tag!]!
+	"""
 	Analyze an album's page_title and suggest candidate tags.
 	Returns suggestions with categories and existing-tag lookup.
 	"""
@@ -1445,6 +1459,16 @@ type Tag implements Node {
 	Albums associated with this tag
 	"""
 	albums: AlbumsConnection!
+	"""
+	Tags that co-occur with this tag (sharing at least one album),
+	ordered by shared-album count. Useful as "see also" hints while browsing.
+	"""
+	relatedTags(
+		"""
+		Maximum number of related tags to return (default: 8)
+		"""
+		first: Int
+	): [Tag!]!
 }
 
 """

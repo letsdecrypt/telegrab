@@ -3,7 +3,15 @@ import { toast } from "sonner";
 import { useState, Suspense } from "react";
 import { TagsManagementSkeleton } from "./SkeletonFallbacks";
 import { useRouter } from "@tanstack/react-router";
-import { Plus, Pencil, Trash2, Tag as TagIcon } from "lucide-react";
+import {
+  Plus,
+  Pencil,
+  Trash2,
+  Tag as TagIcon,
+  ArrowUpDown,
+  Cloud,
+  Table2,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -83,6 +91,27 @@ type TagData = {
   albumCount: number;
 };
 
+type TagSortKey = "name" | "usage";
+
+type TagViewMode = "table" | "cloud";
+
+function sortTags(tags: readonly TagData[], key: TagSortKey): TagData[] {
+  const sorted = [...tags];
+  if (key === "usage") {
+    sorted.sort((a, b) => b.albumCount - a.albumCount || a.name.localeCompare(b.name));
+  } else {
+    sorted.sort((a, b) => a.name.localeCompare(b.name));
+  }
+  return sorted;
+}
+
+/** Font size for a tag in the cloud view, interpolated from usage percentile. */
+function cloudFontSize(count: number, maxCount: number): string {
+  if (maxCount <= 0 || count <= 0) return "0.875rem";
+  const ratio = Math.sqrt(count / maxCount);
+  return `${(0.875 + ratio * 1.125).toFixed(3)}rem`;
+}
+
 function TagsManagement() {
   const windowHeight = useWindowHeight();
   const availableHeight = windowHeight - HEADER_HEIGHT;
@@ -95,6 +124,8 @@ function TagsManagement() {
   const [newTagDescription, setNewTagDescription] = useState("");
   const [editTagName, setEditTagName] = useState("");
   const [editTagDescription, setEditTagDescription] = useState("");
+  const [sortKey, setSortKey] = useState<TagSortKey>("name");
+  const [viewMode, setViewMode] = useState<TagViewMode>("table");
 
   const router = useRouter();
   const data = useLazyLoadQuery<TagsManagementQuery>(TagsQuery, {});
@@ -175,43 +206,75 @@ function TagsManagement() {
     setIsDeleteDialogOpen(true);
   };
 
+  const sortedTags = sortTags(tags, sortKey);
+  const maxCount = Math.max(1, ...tags.map((t) => t.albumCount));
+
   return (
     <div className={parentClz} style={{ height: `${availableHeight}px` }}>
       <div className="p-4">
         <div className="flex items-center justify-between mb-4">
           <h1 className="text-2xl font-bold">Tags Management</h1>
-          <Button onClick={() => setIsCreateDialogOpen(true)}>
-            <Plus className="h-4 w-4 mr-2" />
-            Add Tag
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() =>
+                setSortKey((k) => (k === "name" ? "usage" : "name"))
+              }
+              title="Toggle sort between name and usage"
+            >
+              <ArrowUpDown className="h-4 w-4 mr-1.5" />
+              Sort: {sortKey === "name" ? "Name" : "Usage"}
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() =>
+                setViewMode((m) => (m === "table" ? "cloud" : "table"))
+              }
+              title="Toggle between table and cloud view"
+            >
+              {viewMode === "table" ? (
+                <Cloud className="h-4 w-4 mr-1.5" />
+              ) : (
+                <Table2 className="h-4 w-4 mr-1.5" />
+              )}
+              {viewMode === "table" ? "Cloud" : "Table"}
+            </Button>
+            <Button onClick={() => setIsCreateDialogOpen(true)}>
+              <Plus className="h-4 w-4 mr-2" />
+              Add Tag
+            </Button>
+          </div>
         </div>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>All Tags</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Description</TableHead>
-                  <TableHead>Album Count</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {tags.length === 0 ? (
+        {viewMode === "table" ? (
+          <Card>
+            <CardHeader>
+              <CardTitle>All Tags</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <Table>
+                <TableHeader>
                   <TableRow>
-                    <TableCell
-                      colSpan={4}
-                      className="text-center text-muted-foreground"
-                    >
-                      No tags yet. Create one to get started.
-                    </TableCell>
+                    <TableHead>Name</TableHead>
+                    <TableHead>Description</TableHead>
+                    <TableHead>Album Count</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
                   </TableRow>
-                ) : (
-                  tags.map((tag) => (
+                </TableHeader>
+                <TableBody>
+                  {sortedTags.length === 0 ? (
+                    <TableRow>
+                      <TableCell
+                        colSpan={4}
+                        className="text-center text-muted-foreground"
+                      >
+                        No tags yet. Create one to get started.
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    sortedTags.map((tag) => (
                     <TableRow key={tag.id}>
                       <TableCell className="font-medium">
                         <button
@@ -258,6 +321,42 @@ function TagsManagement() {
             </Table>
           </CardContent>
         </Card>
+        ) : (
+          <Card>
+            <CardHeader>
+              <CardTitle>Tag Cloud</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {sortedTags.length === 0 ? (
+                <p className="text-center text-muted-foreground py-8">
+                  No tags yet. Create one to get started.
+                </p>
+              ) : (
+                <div className="flex flex-wrap items-baseline gap-x-4 gap-y-2 py-2">
+                  {sortedTags.map((tag) => (
+                    <button
+                      key={tag.id}
+                      onClick={() =>
+                        router.navigate({
+                          to: "/tag/$id",
+                          params: { id: tag.id },
+                        })
+                      }
+                      className="hover:underline hover:text-primary transition-colors"
+                      style={{ fontSize: cloudFontSize(tag.albumCount, maxCount) }}
+                      title={`${tag.name}: ${tag.albumCount} album(s)`}
+                    >
+                      {tag.name}
+                      <span className="text-muted-foreground text-xs ml-1">
+                        {tag.albumCount}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        )}
       </div>
 
       {/* Create Dialog */}

@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<c952fc19aeb29f56e071fee8aec73f27>>
+ * @generated SignedSource<<2348ab44be1b68d791512539043c8fb7>>
  * @lightSyntaxTransform
  */
 
@@ -25,6 +25,11 @@ export type TagAlbumsQuery$data = {
     readonly description: string | null | undefined;
     readonly id: string;
     readonly name: string;
+    readonly relatedTags: ReadonlyArray<{
+      readonly albumCount: number;
+      readonly id: string;
+      readonly name: string;
+    }>;
   };
 };
 export type TagAlbumsQuery = {
@@ -70,12 +75,38 @@ v4 = {
 },
 v5 = {
   "alias": null,
+  "args": [
+    {
+      "kind": "Literal",
+      "name": "first",
+      "value": 8
+    }
+  ],
+  "concreteType": "Tag",
+  "kind": "LinkedField",
+  "name": "relatedTags",
+  "plural": true,
+  "selections": [
+    (v2/*:: as any*/),
+    (v3/*:: as any*/),
+    {
+      "alias": null,
+      "args": null,
+      "kind": "ScalarField",
+      "name": "albumCount",
+      "storageKey": null
+    }
+  ],
+  "storageKey": "relatedTags(first:8)"
+},
+v6 = {
+  "alias": null,
   "args": null,
   "kind": "ScalarField",
   "name": "url",
   "storageKey": null
 },
-v6 = {
+v7 = {
   "alias": null,
   "args": null,
   "kind": "ScalarField",
@@ -138,7 +169,8 @@ return {
               }
             ],
             "storageKey": null
-          }
+          },
+          (v5/*:: as any*/)
         ],
         "storageKey": null
       }
@@ -188,8 +220,8 @@ return {
                     "plural": false,
                     "selections": [
                       (v2/*:: as any*/),
-                      (v5/*:: as any*/),
                       (v6/*:: as any*/),
+                      (v7/*:: as any*/),
                       {
                         "alias": null,
                         "args": null,
@@ -261,7 +293,7 @@ return {
                             "plural": true,
                             "selections": [
                               (v2/*:: as any*/),
-                              (v6/*:: as any*/),
+                              (v7/*:: as any*/),
                               {
                                 "alias": null,
                                 "args": null,
@@ -269,7 +301,7 @@ return {
                                 "name": "seq",
                                 "storageKey": null
                               },
-                              (v5/*:: as any*/)
+                              (v6/*:: as any*/)
                             ],
                             "storageKey": null
                           }
@@ -284,23 +316,24 @@ return {
               }
             ],
             "storageKey": null
-          }
+          },
+          (v5/*:: as any*/)
         ],
         "storageKey": null
       }
     ]
   },
   "params": {
-    "cacheID": "0a28cb731d0e35733a685bc6ddee4423",
+    "cacheID": "481cd0520526de882d2425fa66d694f5",
     "id": null,
     "metadata": {},
     "name": "TagAlbumsQuery",
     "operationKind": "query",
-    "text": "query TagAlbumsQuery(\n  $tagId: ID!\n) {\n  tag(id: $tagId) {\n    id\n    name\n    description\n    albums {\n      edges {\n        node {\n          id\n          ...AlbumFragment\n        }\n      }\n    }\n  }\n}\n\nfragment AlbumFragment on Album {\n  id\n  url\n  status\n  albumStatus\n  pageDate\n  pageTitle\n  title\n  count\n  tags {\n    id\n    name\n  }\n  images(first: 1) {\n    nodes {\n      ...AlbumImageFragment\n    }\n  }\n}\n\nfragment AlbumImageFragment on Image {\n  id\n  status\n  seq\n  url\n}\n"
+    "text": "query TagAlbumsQuery(\n  $tagId: ID!\n) {\n  tag(id: $tagId) {\n    id\n    name\n    description\n    albums {\n      edges {\n        node {\n          id\n          ...AlbumFragment\n        }\n      }\n    }\n    relatedTags(first: 8) {\n      id\n      name\n      albumCount\n    }\n  }\n}\n\nfragment AlbumFragment on Album {\n  id\n  url\n  status\n  albumStatus\n  pageDate\n  pageTitle\n  title\n  count\n  tags {\n    id\n    name\n  }\n  images(first: 1) {\n    nodes {\n      ...AlbumImageFragment\n    }\n  }\n}\n\nfragment AlbumImageFragment on Image {\n  id\n  status\n  seq\n  url\n}\n"
   }
 };
 })();
 
-(node as any).hash = "e961596d4cae44f56164176c45d6cd42";
+(node as any).hash = "387f58d1c9b9041c09c06bc4abebe049";
 
 export default node;

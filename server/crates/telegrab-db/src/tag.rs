@@ -275,6 +275,28 @@ pub async fn find_album_rows_for_tags(
         .await
 }
 
+/// Tags co-occurring with the given tag: tags sharing at least one album,
+/// ordered by shared-album count. The tag itself is excluded.
+pub async fn find_related(
+    pool: &PgPool,
+    tag_id: i32,
+    limit: i32,
+) -> Result<Vec<TagWithAlbumCount>, sqlx::Error> {
+    let sql = r#"
+        SELECT t.id, t.name, t.description, t.created_at, t.updated_at,
+               COUNT(DISTINCT at2.album_id) as album_count
+        FROM album_tag at1
+        JOIN album_tag at2
+            ON at1.album_id = at2.album_id AND at2.tag_id != at1.tag_id
+        JOIN tag t ON t.id = at2.tag_id
+        WHERE at1.tag_id = $1
+        GROUP BY t.id, t.name, t.description, t.created_at, t.updated_at
+        ORDER BY album_count DESC, t.name ASC
+        LIMIT $2
+    "#;
+    query_as(sql).bind(tag_id).bind(limit).fetch_all(pool).await
+}
+
 pub async fn update(
     pool: &PgPool,
     id: i32,

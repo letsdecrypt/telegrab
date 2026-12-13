@@ -2,6 +2,7 @@ import { graphql, useLazyLoadQuery } from "react-relay";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useRef, Suspense } from "react";
 import { useResponsive } from "ahooks";
+import { useRouter } from "@tanstack/react-router";
 import { HEADER_HEIGHT, parentClz } from "@/constants";
 import { getColumns, GALLERY_ROW_HEIGHT } from "@/utils";
 import useWindowHeight from "@/hooks/useWindowHeight";
@@ -25,6 +26,11 @@ const TagAlbumsQuery = graphql`
           }
         }
       }
+      relatedTags(first: 8) {
+        id
+        name
+        albumCount
+      }
     }
   }
 `;
@@ -33,16 +39,39 @@ type Props = {
   tagId: string;
 };
 
+/** Related-tag chip that navigates to that tag's album page */
+function RelatedTagChip({ tag }: { tag: RelatedTag }) {
+  const router = useRouter();
+  return (
+    <button
+      onClick={() => router.navigate({ to: "/tag/$id", params: { id: tag.id } })}
+      className="inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs text-muted-foreground hover:text-foreground hover:border-foreground/40 transition-colors"
+      title={`${tag.albumCount} album(s) shared with this tag`}
+    >
+      {tag.name}
+      <span className="tabular-nums opacity-70">{tag.albumCount}</span>
+    </button>
+  );
+}
+
+type RelatedTag = {
+  id: string;
+  name: string;
+  albumCount: number;
+};
+
 function TagAlbumsVirtualized({
   albumEdges,
   columns,
   availableHeight,
   tagData,
+  relatedTags,
 }: {
   albumEdges: ReadonlyArray<{ node?: { id: string } | null } | null>;
   columns: number;
   availableHeight: number;
   tagData: { name: string; description: string | null | undefined };
+  relatedTags: ReadonlyArray<RelatedTag>;
 }) {
   const parentRef = useRef<HTMLDivElement>(null);
   const rowHeight = GALLERY_ROW_HEIGHT;
@@ -71,6 +100,16 @@ function TagAlbumsVirtualized({
         <p className="text-sm text-muted-foreground mt-2">
           {totalItems} album{totalItems !== 1 ? "s" : ""} with this tag
         </p>
+        {relatedTags.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5 mt-3">
+            <span className="text-xs text-muted-foreground mr-1">
+              Related tags
+            </span>
+            {relatedTags.map((tag) => (
+              <RelatedTagChip key={tag.id} tag={tag} />
+            ))}
+          </div>
+        )}
       </div>
 
       {totalItems === 0 ? (
@@ -162,6 +201,7 @@ function TagAlbums({ tagId }: Props) {
 
   const albumEdges = data.albums?.edges ?? [];
   const columns = getColumns(responsive);
+  const relatedTags = data.relatedTags ?? [];
 
   return (
     <TagAlbumsVirtualized
@@ -169,6 +209,7 @@ function TagAlbums({ tagId }: Props) {
       columns={columns}
       availableHeight={availableHeight}
       tagData={{ name: data.name, description: data.description }}
+      relatedTags={relatedTags}
     />
   );
 }

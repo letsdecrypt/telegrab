@@ -130,6 +130,22 @@ impl Tag {
 
         Ok(connection)
     }
+
+    /// Tags that co-occur with this tag (sharing at least one album),
+    /// ordered by shared-album count. Useful as "see also" hints while browsing.
+    async fn related_tags(
+        &self,
+        ctx: &Context<'_>,
+        #[graphql(desc = "Maximum number of related tags to return (default: 8)")] first: Option<
+            i32,
+        >,
+    ) -> async_graphql::Result<Vec<Tag>> {
+        let pool = ctx.data::<ArcPgPool>()?;
+        let tags = service::tag::get_related_tags(pool, self.tag_id, first.unwrap_or(8))
+            .await
+            .map_err(|e| async_graphql::Error::new(format!("{}", e)))?;
+        Ok(tags.into_iter().map(|t| t.into()).collect())
+    }
 }
 
 // ════════════════════════════════════════════════════════════
@@ -324,6 +340,24 @@ impl TagQuery {
         }));
 
         Ok(connection)
+    }
+
+    /// Tags co-occurring with the given tag (sharing at least one album),
+    /// ordered by shared-album count, excluding the tag itself.
+    async fn related_tags(
+        &self,
+        ctx: &Context<'_>,
+        #[graphql(desc = "Global ID of the tag")] tag_id: ID,
+        #[graphql(desc = "Maximum number of related tags to return (default: 8)")] first: Option<
+            i32,
+        >,
+    ) -> async_graphql::Result<Vec<Tag>> {
+        let pool = ctx.data::<ArcPgPool>()?;
+        let (_, tag_id) = from_global_id(tag_id.0.as_str())?;
+        let tags = service::tag::get_related_tags(pool, tag_id as i32, first.unwrap_or(8))
+            .await
+            .map_err(|e| async_graphql::Error::new(format!("{}", e)))?;
+        Ok(tags.into_iter().map(|t| t.into()).collect())
     }
 
     /// Analyze an album's page_title and suggest candidate tags.

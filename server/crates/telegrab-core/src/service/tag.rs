@@ -50,6 +50,16 @@ pub async fn get_tags_by_ids(pool: &PgPool, ids: &[i32]) -> Result<Vec<Tag>, sql
     repository::tag::find_by_ids(pool, ids).await
 }
 
+/// Tags co-occurring with the given tag (sharing at least one album),
+/// ordered by shared-album count, excluding the tag itself.
+pub async fn get_related_tags(
+    pool: &PgPool,
+    tag_id: i32,
+    limit: i32,
+) -> Result<Vec<TagWithAlbumCount>, sqlx::Error> {
+    repository::tag::find_related(pool, tag_id, limit).await
+}
+
 pub async fn get_tags_for_album(pool: &PgPool, album_id: i32) -> Result<Vec<Tag>, sqlx::Error> {
     repository::tag::find_for_album(pool, album_id).await
 }
