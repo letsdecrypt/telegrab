@@ -26,6 +26,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import AlbumEditSidebar, { AlbumEditSidebarTrigger } from "./AlbumEditSidebar";
 import Lightbox from "./Lightbox";
 import ThumbnailStrip from "./ThumbnailStrip";
+import { addHistory } from "@/stores/favoritesStore";
 
 const AlbumBrowseQuery = graphql`
   query AlbumBrowseQuery($albumId: String!) {
@@ -259,6 +260,13 @@ function AlbumBrowseVirtualized({
 
   const { showUp, showDown } = useScrollButtons(availableHeight, totalCount);
 
+  // Record a local history entry when the album is opened
+  useEffect(() => {
+    addHistory(albumId, data.title ?? data.pageTitle ?? "").catch((e) =>
+      console.error("Failed to record history:", e),
+    );
+  }, [albumId, data.title, data.pageTitle]);
+
   const aimTimersRef = useRef<number[]>([]);
   const scrollToPage = useCallback(
     (page: number) => {
@@ -324,6 +332,7 @@ function AlbumBrowseVirtualized({
     <>
       <AlbumHeader
         count={data.count}
+        albumId={data.id}
         title={data.title}
         pageTitle={data.pageTitle}
         pageDate={data.pageDate}

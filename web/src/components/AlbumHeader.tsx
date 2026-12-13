@@ -6,9 +6,11 @@ import type { LayoutConfig } from "./LayoutToggle";
 import { Button } from "@/components/ui/button";
 import { Images } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { FavoriteHeart } from "./FavoriteHeart";
 
 interface AlbumHeaderProps {
   count: number;
+  albumId?: string;
   title: string | null | undefined;
   pageTitle: string | null | undefined;
   pageDate: string | null | undefined;
@@ -22,6 +24,7 @@ interface AlbumHeaderProps {
 
 export function AlbumHeader({
   count,
+  albumId,
   title,
   pageTitle,
   pageDate,
@@ -60,6 +63,12 @@ export function AlbumHeader({
         <div className="hidden lg:block">
           <Timestamp time={pageDate} />
         </div>
+        {albumId && (
+          <FavoriteHeart
+            albumId={albumId}
+            title={title || pageTitle || ""}
+          />
+        )}
         <Button
           variant={showThumbs ? "secondary" : "ghost"}
           size="sm"

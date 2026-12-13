@@ -76,6 +76,13 @@ function Header() {
           >
             Stats
           </Link>
+          <Link
+            to="/favorites"
+            className="text-sm text-muted-foreground hover:text-foreground px-2 py-1 rounded-md"
+            activeProps={{ className: "text-foreground font-medium" }}
+          >
+            Favorites
+          </Link>
         </nav>
         <Button
           variant="ghost"

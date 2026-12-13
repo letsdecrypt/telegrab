@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/card";
 import { Link } from "@tanstack/react-router";
 import { useEnqueueTask } from "@/hooks/useEnqueueTask";
+import { FavoriteHeart } from "./FavoriteHeart";
 
 export const AlbumFragment = graphql`
   fragment AlbumFragment on Album {
@@ -82,6 +83,11 @@ function Album({ album, selectionMode, isSelected, onToggleSelect }: Props) {
             className="absolute top-2 left-2 h-5 w-5 accent-primary cursor-pointer"
             aria-label={`select album ${data.title ?? data.id}`}
           />
+        )}
+        {!selectionMode && (
+          <div className="absolute top-2 right-2">
+            <FavoriteHeart albumId={data.id} title={data.title ?? data.pageTitle ?? data.url} />
+          </div>
         )}
       </div>
       <CardHeader className="p-3">
