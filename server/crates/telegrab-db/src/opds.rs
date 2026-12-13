@@ -2,7 +2,7 @@
 
 use sqlx_postgres::PgPool;
 use telegrab_model::entity::doc::Doc;
-use telegrab_model::entity::tag::Tag;
+use telegrab_model::entity::tag::TagWithAlbumCount;
 
 pub const PAGE_SIZE: u32 = 20;
 
@@ -93,18 +93,11 @@ pub async fn search_docs(
     })
 }
 
-pub async fn fetch_all_tags(pool: &PgPool) -> Result<Vec<Tag>, sqlx::Error> {
-    let tags_with_count = crate::tag::find_all_with_count(pool).await?;
-    Ok(tags_with_count
-        .into_iter()
-        .map(|t| Tag {
-            id: t.id,
-            name: t.name,
-            description: t.description,
-            created_at: t.created_at,
-            updated_at: t.updated_at,
-        })
-        .collect())
+/// All tags ordered by name, each carrying its album count.
+pub async fn fetch_all_tags_with_counts(
+    pool: &PgPool,
+) -> Result<Vec<TagWithAlbumCount>, sqlx::Error> {
+    crate::tag::find_all_with_count(pool).await
 }
 
 fn pages(total: i64) -> u32 {

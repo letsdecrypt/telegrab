@@ -16,6 +16,7 @@ use time::OffsetDateTime;
 pub fn routers() -> Router<AppState> {
     Router::new()
         .route("/root.json", get(root_nav))
+        .route("/tags.json", get(tags_nav))
         .route("/publications.json", get(publications))
         .route("/search.json", get(search))
         .route("/group/tag/{id}", get(group_by_tag))
@@ -44,9 +45,8 @@ fn default_page() -> u32 {
 
 async fn root_nav(State(state): State<AppState>) -> Result<Response> {
     let base = &state.base_url;
-    let tags = telegrab_db::opds::fetch_all_tags(&state.db_pool).await?;
 
-    let mut groups = vec![
+    let groups = vec![
         OpdsGroup {
             metadata: GroupMeta {
                 title: "All Publications".into(),
@@ -73,23 +73,20 @@ async fn root_nav(State(state): State<AppState>) -> Result<Response> {
                 title: None,
             }],
         },
-    ];
-
-    for tag in tags {
-        groups.push(OpdsGroup {
+        OpdsGroup {
             metadata: GroupMeta {
-                title: format!("Tag: {}", tag.name),
-                description: tag.description,
+                title: "Browse by Tag".into(),
+                description: Some("All tags in the library, grouped for browsing".into()),
                 number_of_items: None,
             },
             links: vec![OpdsLink {
                 rel: "self".into(),
-                href: format!("{}/opds/v2/group/tag/{}", base, tag.id),
+                href: format!("{}/opds/v2/tags.json", base),
                 link_type: "application/opds+json".into(),
-                title: Some(tag.name),
+                title: None,
             }],
-        });
-    }
+        },
+    ];
 
     let feed = OpdsFeed {
         metadata: FeedMetadata {
@@ -109,6 +106,58 @@ async fn root_nav(State(state): State<AppState>) -> Result<Response> {
             OpdsLink {
                 rel: "search".into(),
                 href: format!("{}/opds/v2/search.json?q={{searchTerms}}", base),
+                link_type: "application/opds+json".into(),
+                title: None,
+            },
+        ],
+        publications: None,
+        groups: Some(groups),
+        facets: None,
+    };
+
+    opds_json_response(&feed)
+}
+
+/// Tag directory feed: one group per tag, each carrying its album count.
+async fn tags_nav(State(state): State<AppState>) -> Result<Response> {
+    let base = &state.base_url;
+    let tags = telegrab_db::opds::fetch_all_tags_with_counts(&state.db_pool).await?;
+
+    let groups: Vec<OpdsGroup> = tags
+        .into_iter()
+        .map(|tag| OpdsGroup {
+            metadata: GroupMeta {
+                title: format!("Tag: {}", tag.name),
+                description: tag.description,
+                number_of_items: Some(tag.album_count),
+            },
+            links: vec![OpdsLink {
+                rel: "self".into(),
+                href: format!("{}/opds/v2/group/tag/{}", base, tag.id),
+                link_type: "application/opds+json".into(),
+                title: Some(tag.name),
+            }],
+        })
+        .collect();
+
+    let feed = OpdsFeed {
+        metadata: FeedMetadata {
+            title: "Browse by Tag".into(),
+            number_of_items: None,
+            items_per_page: None,
+            current_page: None,
+            modified: now_iso(),
+        },
+        links: vec![
+            OpdsLink {
+                rel: "self".into(),
+                href: format!("{}/opds/v2/tags.json", base),
+                link_type: "application/opds+json".into(),
+                title: None,
+            },
+            OpdsLink {
+                rel: "start".into(),
+                href: format!("{}/opds/v2/root.json", base),
                 link_type: "application/opds+json".into(),
                 title: None,
             },

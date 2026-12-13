@@ -18,6 +18,7 @@ use time::OffsetDateTime;
 pub fn routers() -> Router<AppState> {
     Router::new()
         .route("/root.xml", get(root_nav))
+        .route("/tags.xml", get(tags_nav))
         .route("/acquisition/all.xml", get(acquisition_all))
         .route("/acquisition/recent.xml", get(acquisition_recent))
         .route("/acquisition/tag/{id}", get(acquisition_by_tag))
@@ -60,6 +61,7 @@ async fn root_nav(State(state): State<AppState>) -> Result<Response> {
             "All Comics",
             "Browse all available comics",
             &all_url,
+            "acquisition",
         );
         let recent_url = format!("{}/opds/v1/acquisition/recent.xml", base);
         nav_entry(
@@ -67,13 +69,16 @@ async fn root_nav(State(state): State<AppState>) -> Result<Response> {
             "Recently Added",
             "Most recently added comics",
             &recent_url,
+            "acquisition",
         );
-
-        let tags = telegrab_db::opds::fetch_all_tags(&state.db_pool).await?;
-        for tag in tags {
-            let tag_url = format!("{}/opds/v1/acquisition/tag/{}", base, tag.id);
-            nav_entry(&mut w, &tag.name, &tag.name, &tag_url);
-        }
+        let tags_url = format!("{}/opds/v1/tags.xml", base);
+        nav_entry(
+            &mut w,
+            "Browse by Tag",
+            "All tags in the library, grouped for browsing",
+            &tags_url,
+            "navigation",
+        );
 
         let mut search_link = BytesStart::new("link");
         search_link.push_attribute(("rel", "search"));
@@ -81,6 +86,43 @@ async fn root_nav(State(state): State<AppState>) -> Result<Response> {
         search_link.push_attribute(("href", search_href.as_str()));
         search_link.push_attribute(("type", "application/atom+xml"));
         w.write_event(Event::Empty(search_link))?;
+
+        w.write_event(Event::End(BytesEnd::new("feed")))?;
+    }
+    Ok(xml_response(buf))
+}
+
+async fn tags_nav(State(state): State<AppState>) -> Result<Response> {
+    let mut buf = Vec::new();
+    {
+        let mut w = Writer::new_with_indent(Cursor::new(&mut buf), b' ', 2);
+        let base = &state.base_url;
+
+        write_xml_decl(&mut w);
+        let mut feed = feed_start("navigation");
+        feed.push_attribute(("xmlns:dc", "http://purl.org/dc/terms/"));
+        w.write_event(Event::Start(feed))?;
+        simple_el(&mut w, "title", "Browse by Tag");
+        simple_el(&mut w, "id", "urn:telegrab:nav:tags");
+        simple_el(&mut w, "updated", &now_iso());
+        write_self_link(&mut w, &format!("{}/opds/v1/tags.xml", base), "navigation");
+        write_rel_link(
+            &mut w,
+            "start",
+            &format!("{}/opds/v1/root.xml", base),
+            "application/atom+xml;profile=opds-catalog;kind=navigation",
+        );
+
+        let tags = telegrab_db::opds::fetch_all_tags_with_counts(&state.db_pool).await?;
+        for tag in tags {
+            let tag_url = format!("{}/opds/v1/acquisition/tag/{}", base, tag.id);
+            let content = format!(
+                "{} comic{}",
+                tag.album_count,
+                if tag.album_count == 1 { "" } else { "s" }
+            );
+            nav_entry(&mut w, &tag.name, &content, &tag_url, "acquisition");
+        }
 
         w.write_event(Event::End(BytesEnd::new("feed")))?;
     }
@@ -288,7 +330,13 @@ fn write_self_link(w: &mut Writer<Cursor<&mut Vec<u8>>>, href: &str, kind: &str)
     w.write_event(Event::Empty(link)).ok();
 }
 
-fn nav_entry(w: &mut Writer<Cursor<&mut Vec<u8>>>, title: &str, content: &str, href: &str) {
+fn nav_entry(
+    w: &mut Writer<Cursor<&mut Vec<u8>>>,
+    title: &str,
+    content: &str,
+    href: &str,
+    kind: &str,
+) {
     w.write_event(Event::Start(BytesStart::new("entry"))).ok();
     simple_el(w, "title", title);
     let eid = format!(
@@ -300,15 +348,22 @@ fn nav_entry(w: &mut Writer<Cursor<&mut Vec<u8>>>, title: &str, content: &str, h
     w.write_event(Event::Start(BytesStart::new("content"))).ok();
     w.write_event(Event::Text(BytesText::new(content))).ok();
     w.write_event(Event::End(BytesEnd::new("content"))).ok();
-    let mut link = BytesStart::new("link");
-    link.push_attribute(("rel", "subsection"));
-    link.push_attribute(("href", href));
-    link.push_attribute((
-        "type",
-        "application/atom+xml;profile=opds-catalog;kind=acquisition",
-    ));
-    w.write_event(Event::Empty(link)).ok();
+    let type_val = format!("application/atom+xml;profile=opds-catalog;kind={}", kind);
+    write_rel_link(w, "subsection", href, &type_val);
     w.write_event(Event::End(BytesEnd::new("entry"))).ok();
+}
+
+fn write_rel_link(
+    w: &mut Writer<Cursor<&mut Vec<u8>>>,
+    rel: &str,
+    href: &str,
+    link_type: &str,
+) {
+    let mut link = BytesStart::new("link");
+    link.push_attribute(("rel", rel));
+    link.push_attribute(("href", href));
+    link.push_attribute(("type", link_type));
+    w.write_event(Event::Empty(link)).ok();
 }
 
 fn write_pagination_links(
@@ -323,25 +378,17 @@ fn write_pagination_links(
     let base = href_base.split('?').next().unwrap_or(href_base);
     let t = "application/atom+xml;profile=opds-catalog;kind=acquisition";
     let first = format!("{}?page=1", base);
-    pag_link(w, "first", &first, t);
+    write_rel_link(w, "first", &first, t);
     if page > 1 {
         let prev = format!("{}?page={}", base, page - 1);
-        pag_link(w, "previous", &prev, t);
+        write_rel_link(w, "previous", &prev, t);
     }
     if page < total_pages {
         let next = format!("{}?page={}", base, page + 1);
-        pag_link(w, "next", &next, t);
+        write_rel_link(w, "next", &next, t);
     }
     let last = format!("{}?page={}", base, total_pages);
-    pag_link(w, "last", &last, t);
-}
-
-fn pag_link(w: &mut Writer<Cursor<&mut Vec<u8>>>, rel: &str, href: &str, link_type: &str) {
-    let mut link = BytesStart::new("link");
-    link.push_attribute(("rel", rel));
-    link.push_attribute(("href", href));
-    link.push_attribute(("type", link_type));
-    w.write_event(Event::Empty(link)).ok();
+    write_rel_link(w, "last", &last, t);
 }
 
 fn write_acquisition_entry(w: &mut Writer<Cursor<&mut Vec<u8>>>, entry: &ResolvedEntry) {
