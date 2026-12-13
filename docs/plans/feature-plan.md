@@ -1,0 +1,246 @@
+# TeleGrab 功能规划
+
+- **状态**：草案 v1
+- **日期**：2026-12-13
+- **范围**：后端功能梳理与分拆、前端浏览体验与管理功能增强、GraphQL API 演进
+- **配套**：[migration-plan.md](./migration-plan.md) —— monorepo 迁移计划（先迁移 M0，再重构 M1）
+
+---
+
+## 1. 现状盘点
+
+### 1.1 系统组成
+
+| 组件 | 仓库 | 技术栈 | 现有职责 |
+|---|---|---|---|
+| 后端 `telegrab` | letsdecrypt/telegrab | Rust · axum · async-graphql · sqlx/PostgreSQL | telegra.ph 页面解析、图片下载、CBZ 归档、标签、内存任务队列、REST/GraphQL/OPDS API、静态资源 |
+| 前端 `hello-relay` | jonirrings/hello-relay | React 19 · Relay 21 · TanStack Router · Tailwind v4 + shadcn（纯 CSR SPA，SSR 随迁移 Phase 3 移除） | 图集画廊、阅读器（虚拟化）、搜索、标签管理、任务中心（WS 实时） |
+
+### 1.2 已具备的能力
+
+**后端**
+
+- HTML 解析提取标题/日期/图片链接；批量下载；CBZ 归档（内含 ComicInfo.xml，兼容 Komga）
+- 标签系统 + 从标题自动提取作者/社团/原作（tag_suggestion）
+- 文件系统监控（notify），自动发现 CBZ 增删
+- 异步任务队列：多 worker 并行、broadcast 事件（GraphQL subscription）、自动清理（`max_completed_tasks: 100`、`max_total_tasks: 1000`）
+- API：REST（`/api/doc`、`/api/pic`、`/api/cbz`、`/api/task`、`/api/health`、`/resource/*`）+ GraphQL（13 query / 10 mutation / 1 subscription）+ OPDS
+- 优雅停机（TaskGuard RAII）、UDS socket 激活部署（systemd + Caddy）
+
+**前端**
+
+- 当前实现为 SSR（Hono + 流式渲染 + `__RELAY_DATA__` hydration）；已决策收敛为**纯 CSR SPA**（内网自用，无 SEO/公网首屏诉求，SSR 设施随迁移 Phase 3 移除）
+- 画廊（行级虚拟化，2–7 列响应式）、阅读器（项级虚拟化、横/纵布局、RTL/LTR、IndexedDB 阅读进度）
+- 搜索、标签页、标签管理、任务中心（graphql-ws 订阅 + Zustand）
+- 管理面：增删改图集、标签管理、入队、清理已完成任务
+
+### 1.3 主要差距（重构动机）
+
+**后端**
+
+1. **telegrab-core 杂糅**：HTTP 客户端、页面解析、图片下载、归档、业务编排、OPDS、工具函数混在一个 crate
+2. **server crate 过重**：`state.rs`（288 行，AppState + QueueState）与 `worker.rs`（640 行，worker 循环 + fs 监控）本质是任务运行时，却住在 HTTP 服务 crate 里
+3. **任务队列纯内存**（`VecDeque` + `DashMap`）：重启即丢，无重试/取消/优先级
+4. **无重复导入检测**：同一 URL 重复 `addAlbum` 会产生重复图集
+5. **REST 与 GraphQL 双轨 CRUD**：`controller/` 与 `schema/` 职责重叠
+6. **schema.graphql 手工同步**：前端持有一份拷贝，无漂移校验
+7. **遗留依赖**：systemd 声明 `Requires=garnet.service`、存在 `scripts/init_redis.sh`，但代码中零 Redis 引用；telegrabber 经 core 传递依赖 telegrab-db（README 却声称"无需数据库"）
+8. **零测试、无 CI**
+
+**前端**
+
+1. 管理薄弱：无批量操作、任务无重试/取消入口、元数据编辑器未覆盖 ComicInfo 全字段、无批量导入
+2. 浏览体验基础：无排序/筛选 UI、阅读器无缩放/键盘/预加载/缩略图导航、无统计与收藏
+3. dev 代理指向生产域名 `https://telegrab.o0x0o.cn`，对本地联调不友好
+4. 文档与实际有出入（spec.md 的 mutation 清单早于当前 schema）
+
+---
+
+## 2. 后端功能梳理与分拆
+
+### 2.1 功能域盘点
+
+| 功能域 | 现状位置 | 现有内容 | 缺口 |
+|---|---|---|---|
+| 抓取域 | `core/http_client.rs`、`core/service/doc.rs`（解析部分）、`service/pic.rs`（下载部分） | HTTP 连接池、UA 伪装、页面解析、图片下载 | 重试退避、限速、内容校验、图片 hash 去重 |
+| 归档域 | `core/archiver.rs`、`core/service/cbz.rs` | CBZ 打包、ComicInfo.xml 生成 | 缺图检测、重打包任务 |
+| 目录域 | `core/service/{doc,pic,tag,tag_suggestion}.rs`、`telegrab-db` | 图集/图片/标签 CRUD、标签建议、游标分页 | 组合过滤、统计、重复检测 |
+| 任务域 | `server/{state.rs, worker.rs}` | 内存队列、worker 池、fs 监控、broadcast 事件、自动清理 | 持久化、重试/取消、优先级、历史 |
+| API 域 | `server/{controller/, schema/}` | REST CRUD + GraphQL + OPDS + `/resource` 静态资源 | REST/GraphQL 收敛、认证、schema 导出 |
+| 运行时域 | `server/{startup, listener, telemetry, shutdown_signal, configuration}`、`core/{graceful, config}` | 配置加载、多监听（TCP/UDS）、优雅停机、日志 | 配置目录与 cwd 耦合（迁移期处理） |
+
+### 2.2 目标结构（两步走）
+
+**Step 1（M1 执行）—— 模块归位 + 任务域独立成 crate**
+
+```
+crates/
+├── telegrab-model      # 不变：实体 + DTO
+├── telegrab-db         # 不变 + 新增 task 仓储（持久化）
+├── telegrab-core       # 内部按域分模块：fetch/ · archive/ · service/ · runtime/
+├── telegrab-task       # 新增：QueueState、worker、fs watcher、事件广播（从 server 拆出）
+├── telegrab            # 瘦身：REST + GraphQL + OPDS + 装配/启动
+└── telegrabber         # CLI（不变）
+```
+
+**Step 2（M2+ 可选）—— fetch / archive 升格独立 crate**
+
+动机：telegrabber 声称"无需数据库"，但经 core 传递依赖了 telegrab-db。把抓取与归档升为 `telegrab-fetch` / `telegrab-archive` 后，CLI 只依赖二者 + model，彻底摆脱 db 传递依赖；未来批量导入工具也可独立复用抓取/归档能力。
+
+### 2.3 移位明细
+
+| 现位置 | 去向 | 说明 |
+|---|---|---|
+| `telegrab/src/state.rs`（QueueState 部分） | `telegrab-task/src/queue.rs` | AppState 保留在 server crate |
+| `telegrab/src/worker.rs`（640 行） | `telegrab-task/src/{worker.rs, watcher.rs, events.rs}` | 按"循环 / fs 监控 / 事件"三拆 |
+| `telegrab-core/src/http_client.rs` | `telegrab-core/src/fetch/http.rs` | 连接池与请求封装 |
+| `service/doc.rs` 页面解析逻辑 | `telegrab-core/src/fetch/parser.rs` | 解析与存储解耦 |
+| `telegrab-core/src/archiver.rs` | `telegrab-core/src/archive/` | 含 ComicInfo 生成 |
+| `telegrab-core/src/service/` | 原地保留 | 业务编排层（doc/pic/cbz/tag/tag_suggestion） |
+| `telegrab/src/{model/, repository/}` | 删除 | 纯 re-export shim，历史遗留 |
+| `controller/{doc,pic,cbz,task}.rs` | 评估收敛 | CRUD 以 GraphQL 为唯一来源；REST 保留 health / resource / opds（见 2.5 P0） |
+
+### 2.4 目标依赖关系
+
+```mermaid
+graph TD
+  server["telegrab（server 二进制）<br/>REST + GraphQL + OPDS + 装配"] --> task["telegrab-task<br/>队列 + worker + fs 监控"]
+  server --> core["telegrab-core<br/>fetch + archive + service"]
+  server --> db["telegrab-db<br/>仓储 + 迁移"]
+  task --> core
+  task --> db
+  core --> db
+  db --> model["telegrab-model<br/>实体 + DTO"]
+  core --> model
+  cli["telegrabber CLI"] --> core
+  cli --> model
+```
+
+### 2.5 后端功能增强清单
+
+**P0 —— 随 M1 重构落地**
+
+| 功能 | 内容 | 验收 |
+|---|---|---|
+| 任务持久化 | db 新增 task 表 + 仓储；入队即落库，状态变更写回；启动时 PENDING 重新入队、PROCESSING 复位为 PENDING 重跑（幂等：已存在的下载文件跳过）；COMPLETED/FAILED 保留为历史，受既有清理策略约束 | `kill -9` 后重启任务自动续跑；GraphQL `tasks` 可查历史 |
+| schema 导出 | `telegrab --export-schema`（async-graphql SDL）输出 `server/schema.graphql`；配套脚本同步到 `web/` | 导出结果与前端现有 schema.graphql 一致（API 冻结验证） |
+| 重复导入检测 | `doc.url` 唯一索引；`addAlbum` 幂等：已存在则返回既有图集并标记 duplicated | 同 URL 二次导入不产生重复图集 |
+| REST 收敛 | REST 仅保留 `/api/health`、`/resource/*`、OPDS；doc/pic/cbz/task CRUD 由 GraphQL 独占 | 前端无 REST CRUD 依赖（已确认前端全走 GraphQL） |
+| 遗留清理 | 确认 garnet/redis 零引用后，移除 systemd `garnet.service` 依赖与 `scripts/init_redis.sh` | 无 Redis 依赖服务全功能 |
+| 测试基线 | parser（HTML 样本 fixture）、archiver（CBZ/ComicInfo 结构）、tag_suggestion 单测；GraphQL 冒烟测试 | `cargo nextest run` 全绿，可挂 CI |
+
+**P1 —— M2 管理核心（配合前端管理功能）**
+
+| 功能 | 内容 |
+|---|---|
+| 任务管理 API | `retryTask(id)`、`cancelTask(id)`；Task 增加 `retryCount` / `maxRetries` / `failedReason` 字段 |
+| 批量 mutation | `addAlbums(urls)`、`deleteAlbums(ids)`、`batchTagAlbums(albumIds, tagIds, add/remove)` |
+| 抓取健壮性 | 请求级指数退避；telegra.ph 域名限速；图片下载校验（Content-Type / 最小大小） |
+| 统计 API | `stats { albumCount, imageCount, tagCount, cbzCount, storageBytes, failedTaskCount }` |
+| 重复检测 | `findDuplicateAlbums`：按 URL 精确 + 标题归一化近似分组，返回 `DuplicateGroup` |
+
+**P2 —— M3+**
+
+| 功能 | 内容 |
+|---|---|
+| 组合过滤 | `albums` 查询新增（additive）：`status`、`tagIds`、`dateFrom/dateTo`、`minCount/maxCount` |
+| AlbumStatus enum | 暴露语义化状态枚举（现 `status: Int!`），兼容期与 Int 并存 |
+| 图片完整性 | 图片按内容 hash 存储/去重；缺图自动补抓任务 |
+| 认证 | 读公开；全部 mutation + 任务 API + `/resource` 写操作支持 `X-Admin-Token`（env 配置，可关闭） |
+| 定时任务 | fs 周期扫描、失败任务自动重试上限策略 |
+| OPDS 完善 | 分页、按最新排序、可选认证 |
+
+### 2.6 API 演进原则
+
+- **全部 additive**：不删既有字段/mutation，前端零破坏升级
+- 每次后端 schema 变更走固定流程：`--export-schema` → 同步脚本更新 `web/schema.graphql` → `pnpm relay` 重编译 → CI 校验（M1 建立机制）
+- REST 只减不增（收敛到 health / resource / opds）
+
+---
+
+## 3. 前端功能规划
+
+### 3.1 浏览体验（M3 为主）
+
+| 功能 | 说明 | 依赖 |
+|---|---|---|
+| 画廊排序/筛选 | 排序下拉（最新/最旧/标题，`albums.order` 已有）+ 状态/标签筛选面板 | P2 过滤参数 |
+| 视图密度 | 网格列数 / 紧凑列表切换，localStorage 持久 | 纯前端 |
+| 阅读器 · 缩放 | 点击 lightbox：缩放/平移/双击复位 | 纯前端 |
+| 阅读器 · 键盘 | ←/→ 翻页、空格滚动、Home/End、Esc 关闭 | 纯前端 |
+| 阅读器 · 导航条 | 底部缩略图快速跳转 + 页码指示 | 纯前端 |
+| 阅读器 · 预加载 | 预取后续 N 张（fetchpriority） | 纯前端 |
+| 阅读器 · 双页模式 | 宽屏双页（漫画式阅读） | 纯前端 |
+| 搜索增强 | 标签组合过滤、搜索历史（localStorage）、命中高亮 | P2 `tagIds` |
+| 标签浏览 | 使用量排序/标签云、共现"相关标签"推荐 | `tag.albumCount` 已有；共现需小查询 |
+| 随机漫步 | `randomAlbum` 已有 → "再来一个"链式随机 + 快捷键 | 已有 API |
+| 收藏/历史 | IndexedDB 本地收藏夹 + 最近浏览（无后端依赖） | 纯前端 |
+| 统计页 | stats API → 图集/图片/标签/存储/失败任务，纯 CSS 条形图 | P1 `stats` |
+
+### 3.2 管理功能（M2 为主）
+
+| 功能 | 说明 | 依赖 |
+|---|---|---|
+| 批量操作 | 画廊多选（复选）→ 批量打标/移除标签/删除/重新入队；确认对话框 + 结果汇总 toast | P1 batch mutations |
+| 任务中心独立页 | `/tasks`：活动任务（重试/取消）+ 历史记录（持久化后重启可见）+ 清理已完成（`cleanupCompleted` 已有） | P1 任务管理 |
+| 元数据编辑器 | AlbumEditSidebar 升级为分组表单：基本信息 + ComicInfo 全字段（`UpdateAlbumInput` 已支持 36 个字段，UI 补全）+ 标签管理；react-hook-form + zod 校验 | 已有 API |
+| 批量导入 | `/import`：URL 列表粘贴 → `addAlbums`，subscription 实时逐条进度 | P1 `addAlbums` |
+| 重复处理 | 检测结果 → 逐组合并标签/删除重复 | P1 重复检测 |
+| 设置页 | `/settings`：主题、默认阅读方向、管理 Token（启用认证后填写） | 纯前端 + M4 认证 |
+| 资源体检 | 列出缺图/无 CBZ 图集 → 一键入队修复 | P0 任务持久化 |
+
+### 3.3 路由演进
+
+| 路由 | 现状 | 计划 |
+|---|---|---|
+| `/` | 画廊 | + 排序/筛选/多选/密度 |
+| `/search` | 搜索 | + 组合过滤/历史 |
+| `/album/$id` | 阅读 | + lightbox/键盘/缩略图条/预加载/双页 |
+| `/tag/$id` | 标签图集 | + 排序 |
+| `/tags` | 标签管理 | + 使用量视图 |
+| `/tasks` | （Header 面板） | 独立页：活动 + 历史 |
+| `/import` | — | 批量导入 |
+| `/stats` | — | 统计 |
+| `/settings` | — | 设置 |
+
+新页面沿用既有文件路由与组件共置约定；纯 CSR 下数据获取直接用客户端 Relay hooks（`useLazyLoadQuery` / `useFragment`），无服务端边界与 `'use client'` 标记，加载态用 Suspense/skeleton 即可（`web/agent.md` 的 SSR 约定随迁移 Phase 3 更新）。
+
+---
+
+## 4. 里程碑与排期
+
+| 里程碑 | 内容 | 前置 | 预估 | 验收 |
+|---|---|---|---|---|
+| M0 迁移 | monorepo 合仓（见 migration-plan.md） | — | 4–5d | 双端在 monorepo 下可开发、可构建 |
+| M1 后端重构 | 2.2 Step 1 + P0 清单 | M0 | 3–4d | API 冻结（schema 导出一致）、任务持久化、测试基线绿 |
+| M2 管理核心 | 后端 P1 + 前端 3.2 | M1 | 4–5d | 批量/导入/任务管理全链路可用 |
+| M3 浏览体验 | 后端 P2 过滤 + 前端 3.1 | M1 | 5–6d | 阅读器与画廊增强上线 |
+| M4 进阶 | 认证、OPDS、定时、图片 hash | M2/M3 | 3–4d | 管理面启用 token 保护 |
+
+> M2/M3 中纯前端项（阅读器增强等）可在后端开发间隙插入推进；单人开发建议整体按序执行。
+
+---
+
+## 5. 关键决策与风险
+
+**决策建议**
+
+| 决策点 | 建议 | 备注 |
+|---|---|---|
+| 批量删除是否软删除 | 先硬删除 + 二次确认（数据可从 telegra.ph 重抓兜底） | 需要回收站时再引入 `deleted_at` |
+| 任务持久化表结构 | 复用 `entity/task.rs` + 新增 `retry_count` / `failed_reason` 列 | 迁移脚本随 `telegrab-db/migrations` |
+| 认证方案 | 单管理 token（header），不做用户体系 | 自托管单用户场景够用 |
+| 统计图表 | 纯 CSS/SVG 条形，不引图表库 | 保持 bundle 体积小 |
+| REST 收敛 | CRUD 下线前保留一个版本观察 | health / resource / opds 长期保留 |
+
+**风险与缓解**
+
+| 风险 | 缓解 |
+|---|---|
+| 重构引入行为回归 | M1 冻结 API + schema 导出 diff + 重构前后冒烟对照（tasks/albums 行为一致） |
+| 任务持久化改变队列语义 | "PROCESSING 重启复位为 PENDING + 幂等跳过"写入文档与测试 |
+| schema 漂移导致 relay 编译失败 | 同步脚本 + CI 校验（M1 建立） |
+| 批量操作误伤 | 二次确认 + 结果回执 + 可重抓兜底 |
+| M1 与业务开发冲突 | 迁移与重构期冻结功能（见 migration-plan 约束） |
+
+> AI生成
