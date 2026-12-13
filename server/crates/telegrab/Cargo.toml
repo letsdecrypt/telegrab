@@ -15,6 +15,10 @@ path = "src/lib.rs"
 path = "src/main.rs"
 name = "telegrab"
 
+[[bin]]
+path = "src/bin/export_schema.rs"
+name = "export-schema"
+
 [dependencies]
 telegrab-model = { path = "../telegrab-model" }
 telegrab-db = { path = "../telegrab-db" }
