@@ -7,6 +7,7 @@
 use sqlx_postgres::{PgConnectOptions, PgPoolOptions};
 use std::sync::Arc;
 use telegrab::schema::create_schema;
+use telegrab::schema::helper::StoragePaths;
 use telegrab_task::QueueState;
 
 #[tokio::main]
@@ -17,6 +18,13 @@ async fn main() {
     let pool = PgPoolOptions::new()
         .acquire_timeout(std::time::Duration::from_secs(1))
         .connect_lazy_with(options);
-    let schema = create_schema(pool, Arc::new(QueueState::default()));
+    let schema = create_schema(
+        pool,
+        Arc::new(QueueState::default()),
+        Arc::new(StoragePaths {
+            pic_dir: String::new(),
+            cbz_dir: String::new(),
+        }),
+    );
     println!("{}", schema.sdl());
 }

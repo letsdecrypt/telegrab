@@ -1,9 +1,10 @@
 mod album_mutation;
 mod album_query;
-mod helper;
+pub mod helper;
 mod image_query;
 mod node_query;
 mod root_schema;
+mod stats_query;
 mod tag_mutation;
 mod tag_query;
 mod task_mutation;

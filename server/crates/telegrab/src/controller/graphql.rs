@@ -1,3 +1,4 @@
+use crate::schema::helper::StoragePaths;
 use crate::schema::{GallerySchema, create_schema};
 use crate::state::AppState;
 use async_graphql::http::GraphiQLSource;
@@ -11,7 +12,14 @@ use axum::{
 };
 
 pub fn routers(state: &AppState) -> Router<AppState> {
-    let schema = create_schema(state.db_pool.clone(), state.queue_state.clone());
+    let schema = create_schema(
+        state.db_pool.clone(),
+        state.queue_state.clone(),
+        std::sync::Arc::new(StoragePaths {
+            pic_dir: state.pic_dir.as_ref().clone(),
+            cbz_dir: state.cbz_dir.as_ref().clone(),
+        }),
+    );
     let graphql_service = GraphQL::new(schema.clone());
     let subscription_service = GraphQLSubscription::new(schema.clone());
     Router::new()

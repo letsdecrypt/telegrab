@@ -16,6 +16,15 @@ pub type ArcPgPool = PgPool;
 /// Shared task queue state type
 pub type ArcStates = Arc<QueueState>;
 
+/// Storage locations, used by the stats query for on-disk size accounting
+#[derive(Debug, Clone)]
+pub struct StoragePaths {
+    pub pic_dir: String,
+    pub cbz_dir: String,
+}
+
+pub type ArcStoragePaths = Arc<StoragePaths>;
+
 /// Relay-style Node interface for polymorphic ID-based lookups
 #[derive(Interface)]
 #[graphql(
