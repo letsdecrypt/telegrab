@@ -1,18 +1,10 @@
-import { graphql, useFragment } from "react-relay";
+import { useFragment } from "react-relay";
 import { useState } from "react";
 import { generatePicUrl } from "../utils";
 import type { AlbumImageFragment$key } from "./__generated__/AlbumImageFragment.graphql";
+import { AlbumImageFragment } from "@/graphql/fragments";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useEnqueueTask } from "@/hooks/useEnqueueTask";
-
-export const AlbumImageFragment = graphql`
-  fragment AlbumImageFragment on Image {
-    id
-    status
-    seq
-    url
-  }
-`;
 
 type Props = {
   emptyHeight?: number;

@@ -3,7 +3,7 @@ import { useEffect, useRef } from "react";
 import type { AlbumImageFragment$key } from "./__generated__/AlbumImageFragment.graphql";
 import { generatePicUrl } from "@/utils";
 import { cn } from "@/lib/utils";
-import { AlbumImageFragment } from "./AlbumImage";
+import { AlbumImageFragment } from "@/graphql/fragments";
 
 type Edge = { node: AlbumImageFragment$key | null };
 

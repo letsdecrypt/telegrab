@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, type RefObject } from "react";
 import type { VirtualItem } from "@tanstack/react-virtual";
 
 export function useBidirectionalLoad(
@@ -10,10 +10,10 @@ export function useBidirectionalLoad(
   isLoadingPrevious: boolean,
   loadNext: (count: number) => void,
   loadPrevious: (count: number) => void,
-  isRestoring: boolean,
+  isRestoring: RefObject<boolean>,
 ) {
   const onEndReached = useCallback(() => {
-    if (hasNext && !isLoadingNext && !isRestoring) {
+    if (hasNext && !isLoadingNext && !isRestoring.current) {
       loadNext(10);
     }
   }, [hasNext, isLoadingNext, loadNext, isRestoring]);
@@ -25,7 +25,7 @@ export function useBidirectionalLoad(
   }, [hasPrevious, isLoadingPrevious, loadPrevious]);
 
   useEffect(() => {
-    if (imageEdgesLength === 0 || isRestoring) return;
+    if (imageEdgesLength === 0 || isRestoring.current) return;
 
     const firstItem = virtualItems[0];
     const lastItem = virtualItems[virtualItems.length - 1];
@@ -44,7 +44,6 @@ export function useBidirectionalLoad(
     imageEdgesLength,
     onEndReached,
     onStartReached,
-    isRestoring,
   ]);
 
   return { onEndReached, onStartReached };

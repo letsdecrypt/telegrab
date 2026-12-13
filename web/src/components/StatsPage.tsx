@@ -4,6 +4,7 @@ import type { StatsPageQuery as StatsPageQueryType } from "./__generated__/Stats
 import { Card, CardContent } from "@/components/ui/card";
 import { parentClz } from "@/constants";
 import { cn } from "@/lib/utils";
+import { formatBytes } from "@/utils";
 import { AlertTriangle, BookOpen, Boxes, HardDrive, Image, Tag } from "lucide-react";
 
 const StatsPageQuery = graphql`
@@ -24,18 +25,6 @@ const StatsPageQuery = graphql`
     }
   }
 `;
-
-export function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  const units = ["KB", "MB", "GB", "TB"];
-  let value = bytes;
-  let unit = 0;
-  while (value >= 1024 && unit < units.length - 1) {
-    value /= 1024;
-    unit += 1;
-  }
-  return `${value >= 100 ? Math.round(value) : value.toFixed(1)} ${units[unit]}`;
-}
 
 function Kpi({
   icon,

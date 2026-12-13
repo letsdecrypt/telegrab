@@ -95,6 +95,21 @@ export const GALLERY_COMPACT_ROW_HEIGHT = 240;
 export const GALLERY_LIST_ROW_HEIGHT = 96;
 
 /**
+ * Format a byte count into a human-readable string
+ */
+export function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  const units = ["KB", "MB", "GB", "TB"];
+  let value = bytes;
+  let unit = 0;
+  while (value >= 1024 && unit < units.length - 1) {
+    value /= 1024;
+    unit += 1;
+  }
+  return `${value >= 100 ? Math.round(value) : value.toFixed(1)} ${units[unit]}`;
+}
+
+/**
  * Default number of items to load per page
  */
 export const GALLERY_PAGE_SIZE = 12;

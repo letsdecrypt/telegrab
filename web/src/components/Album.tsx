@@ -1,6 +1,6 @@
-import { graphql } from "relay-runtime";
 import type { AlbumFragment$key } from "./__generated__/AlbumFragment.graphql";
 import { useFragment } from "react-relay";
+import { AlbumFragment } from "@/graphql/fragments";
 import AlbumImage from "./AlbumImage";
 import { generateDocPath } from "../utils";
 import Timestamp from "./Timestamp";
@@ -14,27 +14,6 @@ import {
 import { Link } from "@tanstack/react-router";
 import { useEnqueueTask } from "@/hooks/useEnqueueTask";
 import { FavoriteHeart } from "./FavoriteHeart";
-
-export const AlbumFragment = graphql`
-  fragment AlbumFragment on Album {
-    id
-    url
-    status
-    pageDate
-    pageTitle
-    title
-    count
-    tags {
-      id
-      name
-    }
-    images(first: 1) {
-      nodes {
-        ...AlbumImageFragment
-      }
-    }
-  }
-`;
 
 type Props = {
   album: AlbumFragment$key;

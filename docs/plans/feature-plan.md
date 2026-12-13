@@ -143,14 +143,14 @@ graph TD
 
 **M2 前端管理功能（2026-12-13 完成）**：/tasks 独立页（重试/取消/清理 + 运行中卡片）、/import 批量导入（URL 解析 + 分域反馈 + 自动入队选项）、/duplicates 重复处理（保留建议 + 勾选删除）、画廊选择模式（批量入队/打标/删标/删除浮动操作栏）、全局导航。遗留：元数据编辑器 ComicInfo 全字段表单、资源体检页。
 
-**P2 —— M3+**
+**P2 —— M3+**（✅ 组合过滤已实现 2026-12-13；其余 P2 项归 M4）
 
 | 功能 | 内容 |
 |---|---|
-| 组合过滤 | `albums` 查询新增（additive）：`status`、`tagIds`、`dateFrom/dateTo`、`minCount/maxCount` |
-| AlbumStatus enum | 暴露语义化状态枚举（现 `status: Int!`），兼容期与 Int 并存 |
-| 图片完整性 | 图片按内容 hash 存储/去重；缺图自动补抓任务 |
-| 认证 | 读公开；全部 mutation + 任务 API + `/resource` 写操作支持 `X-Admin-Token`（env 配置，可关闭） |
+| 组合过滤 | ✅ 已完成：`albums` 查询新增（additive）：`status`、`tagIds`（Tag 全局 id，ALL 语义）、`dateFrom/dateTo`（page_date 闭区间）、`minCount/maxCount`（page_count）、`sortBy`（ID/TITLE/PAGE_DATE/PAGE_COUNT）。无过滤/排序走原 id-seek 路径，行为不变；带过滤切换为 offset 分页（cursor 为行偏移，doc.id 稳定 tiebreaker）；SQL 全部 QueryBuilder 绑定 |
+| AlbumStatus enum | 暴露语义化状态枚举（现 `status: Int!`），兼容期与 Int 并存（M4） |
+| 图片完整性 | 图片按内容 hash 存储/去重；缺图自动补抓任务（M4） |
+| 认证 | 读公开；全部 mutation + 任务 API + `/resource` 写操作支持 `X-Admin-Token`（env 配置，可关闭）（M4） |
 | 定时任务 | fs 周期扫描、失败任务自动重试上限策略 |
 | OPDS 完善 | 分页、按最新排序、可选认证 |
 
@@ -166,20 +166,22 @@ graph TD
 
 ### 3.1 浏览体验（M3 为主）
 
+**✅ M3 浏览体验已完成（2026-12-13）**：画廊排序下拉（最新/最旧/标题）、筛选面板（状态/标签/页数/日期）、三档视图密度（舒适/紧凑/列表，localStorage 持久）；阅读器五项增强（←/→/Home/End 键盘翻页、双页模式 + 合并页码、底部缩略图导航条、缩放/平移/双击复位 lightbox、后续 2 页 fetchpriority 预加载 + 长跳二次瞄準）；/stats 统计页（KPI + 存储/标签纯 CSS 条形图）；/favorites 本地收藏与历史（IndexedDB，画廊卡片与阅读页心形切换，nodes(ids) 批量取数，历史 200 条上限/可清除）。未实施：搜索增强、标签云/共现、随机漫步链式快捷键（见遗留）。
+
 | 功能 | 说明 | 依赖 |
 |---|---|---|
-| 画廊排序/筛选 | 排序下拉（最新/最旧/标题，`albums.order` 已有）+ 状态/标签筛选面板 | P2 过滤参数 |
-| 视图密度 | 网格列数 / 紧凑列表切换，localStorage 持久 | 纯前端 |
-| 阅读器 · 缩放 | 点击 lightbox：缩放/平移/双击复位 | 纯前端 |
-| 阅读器 · 键盘 | ←/→ 翻页、空格滚动、Home/End、Esc 关闭 | 纯前端 |
-| 阅读器 · 导航条 | 底部缩略图快速跳转 + 页码指示 | 纯前端 |
-| 阅读器 · 预加载 | 预取后续 N 张（fetchpriority） | 纯前端 |
-| 阅读器 · 双页模式 | 宽屏双页（漫画式阅读） | 纯前端 |
-| 搜索增强 | 标签组合过滤、搜索历史（localStorage）、命中高亮 | P2 `tagIds` |
-| 标签浏览 | 使用量排序/标签云、共现"相关标签"推荐 | `tag.albumCount` 已有；共现需小查询 |
-| 随机漫步 | `randomAlbum` 已有 → "再来一个"链式随机 + 快捷键 | 已有 API |
-| 收藏/历史 | IndexedDB 本地收藏夹 + 最近浏览（无后端依赖） | 纯前端 |
-| 统计页 | stats API → 图集/图片/标签/存储/失败任务，纯 CSS 条形图 | P1 `stats` |
+| 画廊排序/筛选 | ✅ 已完成：排序下拉（最新/最旧/标题，走 `sortBy`）+ 状态/标签/页数/日期筛选面板 | P2 过滤参数 |
+| 视图密度 | ✅ 已完成：舒适/紧凑/列表三档切换，localStorage 持久；密度切换时 virtualizer 重測 | 纯前端 |
+| 阅读器 · 缩放 | ✅ 已完成：点击进 lightbox，滚轮缩放/拖拽平移/双击复位，Esc/←→ 关闭与翻页 | 纯前端 |
+| 阅读器 · 键盘 | ✅ 已完成：←/→ 翻页（双页模式跨跨页）、Home/End、Esc 关闭 lightbox；输入框聚焦时跳过 | 纯前端 |
+| 阅读器 · 导航条 | ✅ 已完成：底部缩略图条（Images 开关）+ 当前页高亮 + 点击跳转；行高动态測量下长跳二次瞄準收敛 | 纯前端 |
+| 阅读器 · 预加载 | ✅ 已完成：后续 2 页 eager + fetchpriority=high | 纯前端 |
+| 阅读器 · 双页模式 | ✅ 已完成：竖读双页（BookOpen 开关，存入 layoutConfig），合并页码（3-4/52）、进度恢复跨页感知 | 纯前端 |
+| 搜索增强 | 标签组合过滤、搜索历史（localStorage）、命中高亮（M3+ 遗留） | P2 `tagIds` 已就绪 |
+| 标签浏览 | 使用量排序/标签云、共现“相关标签”推荐（遗留） | `tag.albumCount` 已有；共现需小查询 |
+| 随机漫步 | `randomAlbum` 已有 → “再来一个”链式随机 + 快捷键（遗留） | 已有 API |
+| 收藏/历史 | ✅ 已完成：IndexedDB 本地收藏夹 + 最近浏览（200 条上限，可清除），无后端依赖 | 纯前端 |
+| 统计页 | ✅ 已完成：stats API KPI + 存储组成/Top 标签纯 CSS 条形图 | P1 `stats` |
 
 ### 3.2 管理功能（M2 为主）
 

@@ -90,6 +90,10 @@ export function AlbumHeader({
     );
   }, [
     titleInfo,
+    title,
+    pageTitle,
+    albumId,
+    count,
     pageDate,
     layoutConfig?.layoutMode,
     layoutConfig?.directionMode,

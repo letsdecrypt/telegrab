@@ -27,9 +27,8 @@ export function Lightbox({ src, alt, onClose, onNext, onPrev }: Props) {
     setOffset({ x: 0, y: 0 });
   }, []);
 
-  useEffect(() => {
-    reset();
-  }, [src, reset]);
+  // State resets between pages because callers remount via `key`; no
+  // effect-based reset is needed here.
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

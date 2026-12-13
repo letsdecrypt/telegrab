@@ -1,50 +1,9 @@
-import { graphql, useLazyLoadQuery } from "react-relay";
-import type {
-  GalleryFilterTagsQuery as GalleryFilterTagsQueryType,
-} from "./__generated__/GalleryFilterTagsQuery.graphql";
+import { useLazyLoadQuery } from "react-relay";
+import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { cn } from "@/lib/utils";
-import { X } from "lucide-react";
-
-export const GalleryFilterTagsQuery = graphql`
-  query GalleryFilterTagsQuery {
-    tags {
-      id
-      name
-      albumCount
-    }
-  }
-`;
-
-export type GalleryFilters = {
-  status: number | null;
-  tagIds: string[];
-  dateFrom: string | null;
-  dateTo: string | null;
-  minCount: number | null;
-  maxCount: number | null;
-};
-
-export const EMPTY_GALLERY_FILTERS: GalleryFilters = {
-  status: null,
-  tagIds: [],
-  dateFrom: null,
-  dateTo: null,
-  minCount: null,
-  maxCount: null,
-};
-
-export function hasActiveFilters(f: GalleryFilters): boolean {
-  return (
-    f.status !== null ||
-    f.tagIds.length > 0 ||
-    f.dateFrom !== null ||
-    f.dateTo !== null ||
-    f.minCount !== null ||
-    f.maxCount !== null
-  );
-}
+import type { GalleryFilterPanelTagsQuery as GalleryFilterPanelTagsQueryType } from "./__generated__/GalleryFilterPanelTagsQuery.graphql";
+import { GalleryFilterPanelTagsQuery, EMPTY_GALLERY_FILTERS, type GalleryFilters } from "./galleryFilters";
 
 const STATUS_OPTIONS: ReadonlyArray<{ value: number; label: string }> = [
   { value: 0, label: "Imported" },
@@ -58,8 +17,8 @@ type Props = {
 };
 
 export function GalleryFilterPanel({ filters, onChange }: Props) {
-  const data = useLazyLoadQuery<GalleryFilterTagsQueryType>(
-    GalleryFilterTagsQuery,
+  const data = useLazyLoadQuery<GalleryFilterPanelTagsQueryType>(
+    GalleryFilterPanelTagsQuery,
     {},
   );
   const tags = data.tags;
@@ -121,7 +80,7 @@ export function GalleryFilterPanel({ filters, onChange }: Props) {
               key={tag.id}
               variant={filters.tagIds.includes(tag.id) ? "secondary" : "ghost"}
               size="sm"
-              className={cn("h-7 px-2 text-xs")}
+              className="h-7 px-2 text-xs"
               onClick={() => toggleTag(tag.id)}
             >
               {tag.name}

@@ -5,7 +5,8 @@ import type { GalleryQuery as GalleryQueryType } from "./__generated__/GalleryQu
 import type { GalleryAlbumsRefetchQuery } from "./__generated__/GalleryAlbumsRefetchQuery.graphql";
 import type { GalleryAlbumsFragment$key } from "./__generated__/GalleryAlbumsFragment.graphql";
 import type { AlbumFragment$key } from "./__generated__/AlbumFragment.graphql";
-import Album, { AlbumFragment } from "./Album";
+import Album from "./Album";
+import { AlbumFragment } from "@/graphql/fragments";
 import AlbumImage from "./AlbumImage";
 import Timestamp from "./Timestamp";
 import { useWindowVirtualizer } from "@tanstack/react-virtual";
@@ -44,12 +45,12 @@ import {
   type GalleryDensity,
 } from "@/utils";
 import { GalleryBulkActions } from "./GalleryBulkActions";
+import { GalleryFilterPanel } from "./GalleryFilterPanel";
 import {
-  GalleryFilterPanel,
   EMPTY_GALLERY_FILTERS,
   hasActiveFilters,
   type GalleryFilters,
-} from "./GalleryFilterPanel";
+} from "./galleryFilters";
 
 export type GallerySort = "newest" | "oldest" | "title";
 

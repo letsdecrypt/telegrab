@@ -5,7 +5,8 @@ import type { AlbumBrowseFragment$data } from "./__generated__/AlbumBrowseFragme
 import type { AlbumImagesRefetchQuery } from "./__generated__/AlbumImagesRefetchQuery.graphql";
 import type { AlbumBrowseFragment$key } from "./__generated__/AlbumBrowseFragment.graphql";
 import { generateDocPath, generatePicUrl } from "@/utils";
-import AlbumImage, { AlbumImageFragment } from "./AlbumImage";
+import AlbumImage from "./AlbumImage";
+import { AlbumImageFragment } from "@/graphql/fragments";
 import type { AlbumImageFragment$key } from "./__generated__/AlbumImageFragment.graphql";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useFragment } from "react-relay";
@@ -255,7 +256,7 @@ function AlbumBrowseVirtualized({
     isLoadingPrevious,
     loadNext,
     loadPrevious,
-    isRestoringRef.current,
+    isRestoringRef,
   );
 
   const { showUp, showDown } = useScrollButtons(availableHeight, totalCount);
