@@ -1,5 +1,7 @@
 # TeleGrab Relay — SSR + RSC 迁移计划
 
+> **归档说明（2026-12-13）**：本文档是 SSR + RSC 渐进式改造计划，Phase 1–4 已实施；随后因内网自用场景（无 SEO/公网首屏诉求）正式弃用 SSR，前端收敛为纯 CSR SPA（决策见 `docs/plans/migration-plan.md`）。本文档保留作历史参考。
+
 > **目标**: 将纯 CSR SPA 改造为支持 React SSR（流式渲染 + Hydration）和 RSC（React Server Components）的应用
 > **策略**: 先 SSR 后 RSC，保留 Relay 数据层，分 5 步渐进推进
 

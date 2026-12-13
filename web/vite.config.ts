@@ -5,6 +5,10 @@ import tailwindcss from "@tailwindcss/vite";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import path from "path";
 
+// Dev-only proxy target for the local telegrab backend.
+// Override with TELEGRAB_API when the backend runs elsewhere.
+const apiTarget = process.env.TELEGRAB_API ?? "http://127.0.0.1:9000";
+
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [
@@ -19,25 +23,17 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
-      // ESM wrappers for CJS packages. These use createRequire() to load
-      // the CJS modules natively via Node, then re-export as ESM named + default.
-      // This avoids Vite 8's ESM-only module runner choking on CJS require().
-      "relay-runtime": path.resolve(__dirname, "src/relay/relay-runtime-ssr.ts"),
-      "react-relay": path.resolve(__dirname, "src/relay/react-relay-ssr.ts"),
     },
   },
   server: {
     proxy: {
       "/graphql": {
-        target: "https://telegrab.o0x0o.cn",
+        target: apiTarget,
         changeOrigin: true,
         secure: false,
         ws: true,
       },
-      "/resource": "https://telegrab.o0x0o.cn",
+      "/resource": apiTarget,
     },
-  },
-  ssr: {
-    external: ["graphql", "graphql-ws", "graphql-tag"],
   },
 });

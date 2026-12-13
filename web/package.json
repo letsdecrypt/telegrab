@@ -1,5 +1,5 @@
 {
-  "name": "hello-relay",
+  "name": "telegrab-web",
   "private": true,
   "version": "0.1.0",
   "type": "module",
@@ -12,10 +12,8 @@
     }
   },
   "scripts": {
-    "dev": "node --experimental-require-module server.mts",
-    "dev:csr": "vite",
+    "dev": "vite",
     "build": "relay-compiler --validate && tsc -b && vite build",
-    "build:ssr": "relay-compiler --validate && tsc -b && vite build && vite build --ssr src/entry-server.tsx --outDir dist/server",
     "lint": "eslint .",
     "lint:fix": "prettier -w src",
     "preview": "vite preview",
@@ -24,7 +22,6 @@
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.2.9",
-    "@hono/node-server": "^2.0.3",
     "@hookform/resolvers": "^5.2.2",
     "@tanstack/react-router": "^1.170.4",
     "@tanstack/react-router-devtools": "^1.167.0",
@@ -36,7 +33,6 @@
     "es-toolkit": "^1.46.1",
     "graphql": "^16.14.0",
     "graphql-ws": "^6.0.8",
-    "hono": "^4.12.21",
     "idb": "^8.0.3",
     "immer": "^11.1.8",
     "lucide-react": "^1.16.0",

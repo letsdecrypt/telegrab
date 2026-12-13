@@ -1,16 +1,18 @@
 # TeleGrab Relay — 项目规格说明
 
+> **归档说明（2026-12-13）**：本文档描述 SSR 时期的前端规格。SSR 已废弃，前端为纯 CSR SPA；文中 SSR/RSC 相关章节仅作历史参考，当前实现以根 README、`web/README.md` 与 `web/agent.md` 为准。
+
 ## 概述
 
 TeleGrab Relay 是一个基于 Web 的 telegra.ph 图集浏览器客户端。用户可以浏览、搜索、导入图集，管理标签，并以虚拟化方式逐页查看图集中的图片。后端负责解析 telegra.ph 页面、下载图片、生成 CBZ 归档，前端通过 GraphQL 订阅实时跟踪后台任务进度。
 
-项目采用 **SSR + RSC 渐进式架构**：服务端渲染首屏 HTML 以提升 FCP/LCP 和 SEO，客户端 Hydration 后接管交互；纯展示组件逐步下沉为 React Server Components 以减少客户端 JS 体积。
+项目采用**纯 CSR SPA 架构**（2026-12-13 决策，SSR/RSC 已移除）：Vite 构建静态产物，浏览器直连同源 GraphQL（HTTP + WebSocket），开发期经 Vite 代理本地后端。
 
 ## 技术栈
 
 | 层级 | 技术 | 版本 |
 |------|------|------|
-| 框架 | React (SSR + RSC) | 19.x |
+| 框架 | React (CSR/SPA) | 19.x |
 | 语言 | TypeScript | ~6.0 |
 | 构建 | Vite (rolldown) + SSR | 8.x |
 | 数据层 | Relay (react-relay / relay-runtime) | 20.1.1 |
@@ -231,10 +233,8 @@ src/
 ## 开发命令
 
 ```bash
-pnpm dev              # 启动 SSR 开发服务器（Express + Vite）
-pnpm dev:csr          # 启动纯 CSR 开发服务器（Vite，后备模式）
-pnpm build            # Relay 编译 → tsc 类型检查 → Vite 构建
-pnpm build:ssr        # 完整 SSR 构建（客户端 + 服务端 bundle）
+pnpm dev              # 启动 Vite 开发服务器（代理本地后端）
+pnpm build            # Relay 编译 → tsc 类型检查 → Vite 构建（静态产物）
 pnpm lint             # ESLint 检查
 pnpm lint:fix         # Prettier 格式化
 pnpm relay            # Relay 编译（单次）
@@ -244,7 +244,7 @@ pnpm preview          # 预览生产构建
 
 ## 代理配置
 
-开发环境通过 Hono 服务器代理 `/graphql` 和 `/resource` 请求至 `https://telegrab.o0x0o.cn`。服务端 Relay Environment 直接请求远端 GraphQL 端点。
+开发环境由 Vite 代理 `/graphql` 与 `/resource` 至本地后端（默认 `http://127.0.0.1:9000`，可用 `TELEGRAB_API` 覆盖）。生产环境同源部署，无需代理。
 
 ## 性能目标
 

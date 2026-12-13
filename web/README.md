@@ -1,73 +1,33 @@
-# React + TypeScript + Vite
+# telegrab-web
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+TeleGrab 的浏览器前端：**纯 CSR SPA**（2026-12-13 决策，SSR 设施已移除），提供图集画廊、虚拟化阅读器、搜索、标签管理与任务中心。
 
-Currently, two official plugins are available:
+- 技术栈：React 19 · Relay 21 · TanStack Router · Tailwind CSS v4 + shadcn/ui · Vite
+- 仓库位置：monorepo 下 `web/`，后端（Rust）在 `../server/`
+- 项目总览与快速开始：见 [根 README](../README.md)
+- 开发协同约定：见 [agent.md](./agent.md)
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+## 开发
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+pnpm install    # 安装依赖
+pnpm relay      # 编译 GraphQL 文档（首次必须）
+pnpm dev        # Vite 开发服务器；/graphql 与 /resource 代理到本地后端
+pnpm build      # 生产构建（静态产物 dist/）
+pnpm preview    # 本地预览构建产物
+pnpm lint       # ESLint
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+开发代理默认指向 `http://127.0.0.1:9000`（本机后端），可用 `TELEGRAB_API` 环境变量覆盖：
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+TELEGRAB_API=http://192.168.1.10:9000 pnpm dev
 ```
+
+## 部署
+
+构建产物为纯静态文件（`dist/`），由 Caddy/Nginx 托管并配置 SPA fallback（`try_files {path} /index.html`），无需 Node 运行时进程。
+
+`schema.graphql` 是后端 schema 的同步拷贝，由后端（M1 起提供 `--export-schema`）生成后同步到本目录，勿手改。
+
+> AI生成
