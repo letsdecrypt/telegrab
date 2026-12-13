@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<8d0b87780a647383a0a05d6fa3d840ee>>
+ * @generated SignedSource<<597fb398d0d09e2222680fe25c813c48>>
  * @lightSyntaxTransform
  */
 
@@ -8,8 +8,10 @@
 // @ts-nocheck
 
 import { ReaderFragment } from 'relay-runtime';
+export type AlbumStatus = "COMPLETE" | "IMPORTED" | "PROCESSING" | "%future added value";
 import { FragmentRefs } from "relay-runtime";
 export type AlbumFragment$data = {
+  readonly albumStatus: AlbumStatus;
   readonly count: number;
   readonly id: string;
   readonly images: {
@@ -60,6 +62,13 @@ return {
       "args": null,
       "kind": "ScalarField",
       "name": "status",
+      "storageKey": null
+    },
+    {
+      "alias": null,
+      "args": null,
+      "kind": "ScalarField",
+      "name": "albumStatus",
       "storageKey": null
     },
     {
@@ -148,6 +157,6 @@ return {
 };
 })();
 
-(node as any).hash = "ea97d7e2391001a1adaf93a4d3e7a03d";
+(node as any).hash = "bc8ce59d40746f3164626f0f60627a8c";
 
 export default node;

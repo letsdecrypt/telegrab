@@ -2,6 +2,31 @@ use async_graphql::Enum;
 use serde::Deserialize;
 use time::OffsetDateTime;
 
+/// Semantic album status, derived from the raw `doc.status` integer column.
+///
+/// Kept alongside the raw `status: Int!` field during the compatibility
+/// window; new clients should prefer this enum.
+#[derive(Debug, Copy, Clone, Eq, PartialEq, Enum)]
+pub enum AlbumStatus {
+    /// Imported, not parsed yet
+    Imported,
+    /// Parsing / downloading in progress
+    Processing,
+    /// Complete
+    Complete,
+}
+
+impl AlbumStatus {
+    /// Map the raw integer status column to the semantic enum
+    pub fn from_raw(raw: i16) -> Self {
+        match raw {
+            0 => Self::Imported,
+            1 => Self::Processing,
+            _ => Self::Complete,
+        }
+    }
+}
+
 /// Sort field for album listings
 #[derive(Debug, Copy, Clone, Eq, PartialEq, Enum)]
 pub enum AlbumSortBy {

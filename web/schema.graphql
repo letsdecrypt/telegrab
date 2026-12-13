@@ -111,9 +111,13 @@ type Album implements Node {
 	"""
 	pageDate: DateTime
 	"""
-	Album status (e.g., active, archived)
+	Album status (raw integer, 0=imported, 1=processing, 2=complete)
 	"""
 	status: Int!
+	"""
+	Semantic album status enum (compatibility window; prefer this)
+	"""
+	albumStatus: AlbumStatus!
 	"""
 	Number of images in the album
 	"""
@@ -357,6 +361,27 @@ enum AlbumSortBy {
 	Number of images
 	"""
 	PAGE_COUNT
+}
+
+"""
+Semantic album status, derived from the raw `doc.status` integer column.
+
+Kept alongside the raw `status: Int!` field during the compatibility
+window; new clients should prefer this enum.
+"""
+enum AlbumStatus {
+	"""
+	Imported, not parsed yet
+	"""
+	IMPORTED
+	"""
+	Parsing / downloading in progress
+	"""
+	PROCESSING
+	"""
+	Complete
+	"""
+	COMPLETE
 }
 
 type AlbumsConnection {

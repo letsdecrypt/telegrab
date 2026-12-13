@@ -13,7 +13,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 use telegrab_model::Direction;
 use telegrab_model::SortOrder;
-use telegrab_model::dto::doc::AlbumSortBy;
+use telegrab_model::dto::doc::{AlbumSortBy, AlbumStatus};
 use telegrab_model::dto::pagination::CursorBasedPaginationResponse;
 use telegrab_model::entity::doc::Doc;
 use time::OffsetDateTime;
@@ -96,8 +96,10 @@ pub struct Album {
     pub page_title: Option<String>,
     /// Publication or creation date
     pub page_date: Option<OffsetDateTime>,
-    /// Album status (e.g., active, archived)
+    /// Album status (raw integer, 0=imported, 1=processing, 2=complete)
     pub status: i16,
+    /// Semantic album status enum (compatibility window; prefer this)
+    pub album_status: AlbumStatus,
     /// Number of images in the album
     pub count: usize,
     /// URL to the album source or cover
@@ -180,6 +182,7 @@ impl From<Doc> for Album {
             page_title: value.page_title,
             page_date: value.page_date,
             status: value.status,
+            album_status: AlbumStatus::from_raw(value.status),
             count: value.page_count.map(|s| s as usize).unwrap_or(0),
             url: value.url,
             series: value.series,

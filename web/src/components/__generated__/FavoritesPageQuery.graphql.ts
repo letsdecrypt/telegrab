@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<422590e1b8af3b874ad7d38dcc85007c>>
+ * @generated SignedSource<<0d957e9ad1f74e8fcb7e475254e1298f>>
  * @lightSyntaxTransform
  */
 
@@ -136,6 +136,13 @@ return {
                 "alias": null,
                 "args": null,
                 "kind": "ScalarField",
+                "name": "albumStatus",
+                "storageKey": null
+              },
+              {
+                "alias": null,
+                "args": null,
+                "kind": "ScalarField",
                 "name": "pageDate",
                 "storageKey": null
               },
@@ -227,12 +234,12 @@ return {
     ]
   },
   "params": {
-    "cacheID": "7b6054e40ce92824dbb1b0b5a5d5ba7e",
+    "cacheID": "c10bbc4f9822e1932b68cd83af9a1be2",
     "id": null,
     "metadata": {},
     "name": "FavoritesPageQuery",
     "operationKind": "query",
-    "text": "query FavoritesPageQuery(\n  $ids: [String!]!\n) {\n  nodes(ids: $ids) {\n    __typename\n    ... on Album {\n      ...AlbumFragment\n    }\n    __isNode: __typename\n    id\n  }\n}\n\nfragment AlbumFragment on Album {\n  id\n  url\n  status\n  pageDate\n  pageTitle\n  title\n  count\n  tags {\n    id\n    name\n  }\n  images(first: 1) {\n    nodes {\n      ...AlbumImageFragment\n    }\n  }\n}\n\nfragment AlbumImageFragment on Image {\n  id\n  status\n  seq\n  url\n}\n"
+    "text": "query FavoritesPageQuery(\n  $ids: [String!]!\n) {\n  nodes(ids: $ids) {\n    __typename\n    ... on Album {\n      ...AlbumFragment\n    }\n    __isNode: __typename\n    id\n  }\n}\n\nfragment AlbumFragment on Album {\n  id\n  url\n  status\n  albumStatus\n  pageDate\n  pageTitle\n  title\n  count\n  tags {\n    id\n    name\n  }\n  images(first: 1) {\n    nodes {\n      ...AlbumImageFragment\n    }\n  }\n}\n\nfragment AlbumImageFragment on Image {\n  id\n  status\n  seq\n  url\n}\n"
   }
 };
 })();

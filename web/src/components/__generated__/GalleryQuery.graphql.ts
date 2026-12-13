@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<d5f28eb36c2b9e1f09cb1f5a42c6f768>>
+ * @generated SignedSource<<a1a047e333b4ad0e730e814e43eba6a2>>
  * @lightSyntaxTransform
  */
 
@@ -265,6 +265,13 @@ return {
                     "alias": null,
                     "args": null,
                     "kind": "ScalarField",
+                    "name": "albumStatus",
+                    "storageKey": null
+                  },
+                  {
+                    "alias": null,
+                    "args": null,
+                    "kind": "ScalarField",
                     "name": "pageDate",
                     "storageKey": null
                   },
@@ -390,12 +397,12 @@ return {
     ]
   },
   "params": {
-    "cacheID": "07634597e79614ae24c5b7773e889bc4",
+    "cacheID": "da8607022ca8a832bb1d592f46b15a6d",
     "id": null,
     "metadata": {},
     "name": "GalleryQuery",
     "operationKind": "query",
-    "text": "query GalleryQuery(\n  $order: SortOrder\n  $sortBy: AlbumSortBy\n  $status: Int\n  $tagIds: [ID!]\n  $dateFrom: DateTime\n  $dateTo: DateTime\n  $minCount: Int\n  $maxCount: Int\n) {\n  ...GalleryAlbumsFragment_20SudI\n}\n\nfragment AlbumFragment on Album {\n  id\n  url\n  status\n  pageDate\n  pageTitle\n  title\n  count\n  tags {\n    id\n    name\n  }\n  images(first: 1) {\n    nodes {\n      ...AlbumImageFragment\n    }\n  }\n}\n\nfragment AlbumImageFragment on Image {\n  id\n  status\n  seq\n  url\n}\n\nfragment GalleryAlbumsFragment_20SudI on QueryRoot {\n  albums(first: 12, order: $order, sortBy: $sortBy, status: $status, tagIds: $tagIds, dateFrom: $dateFrom, dateTo: $dateTo, minCount: $minCount, maxCount: $maxCount) {\n    pageInfo {\n      hasPreviousPage\n      hasNextPage\n      startCursor\n      endCursor\n    }\n    edges {\n      node {\n        id\n        ...AlbumFragment\n        __typename\n      }\n      cursor\n    }\n  }\n}\n"
+    "text": "query GalleryQuery(\n  $order: SortOrder\n  $sortBy: AlbumSortBy\n  $status: Int\n  $tagIds: [ID!]\n  $dateFrom: DateTime\n  $dateTo: DateTime\n  $minCount: Int\n  $maxCount: Int\n) {\n  ...GalleryAlbumsFragment_20SudI\n}\n\nfragment AlbumFragment on Album {\n  id\n  url\n  status\n  albumStatus\n  pageDate\n  pageTitle\n  title\n  count\n  tags {\n    id\n    name\n  }\n  images(first: 1) {\n    nodes {\n      ...AlbumImageFragment\n    }\n  }\n}\n\nfragment AlbumImageFragment on Image {\n  id\n  status\n  seq\n  url\n}\n\nfragment GalleryAlbumsFragment_20SudI on QueryRoot {\n  albums(first: 12, order: $order, sortBy: $sortBy, status: $status, tagIds: $tagIds, dateFrom: $dateFrom, dateTo: $dateTo, minCount: $minCount, maxCount: $maxCount) {\n    pageInfo {\n      hasPreviousPage\n      hasNextPage\n      startCursor\n      endCursor\n    }\n    edges {\n      node {\n        id\n        ...AlbumFragment\n        __typename\n      }\n      cursor\n    }\n  }\n}\n"
   }
 };
 })();

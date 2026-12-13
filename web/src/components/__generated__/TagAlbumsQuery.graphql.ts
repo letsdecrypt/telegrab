@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<2f64a54a352dc92e2bae83158e68e063>>
+ * @generated SignedSource<<c952fc19aeb29f56e071fee8aec73f27>>
  * @lightSyntaxTransform
  */
 
@@ -194,6 +194,13 @@ return {
                         "alias": null,
                         "args": null,
                         "kind": "ScalarField",
+                        "name": "albumStatus",
+                        "storageKey": null
+                      },
+                      {
+                        "alias": null,
+                        "args": null,
+                        "kind": "ScalarField",
                         "name": "pageDate",
                         "storageKey": null
                       },
@@ -284,12 +291,12 @@ return {
     ]
   },
   "params": {
-    "cacheID": "5dae78307b85c1dcaccd88f874f182bb",
+    "cacheID": "0a28cb731d0e35733a685bc6ddee4423",
     "id": null,
     "metadata": {},
     "name": "TagAlbumsQuery",
     "operationKind": "query",
-    "text": "query TagAlbumsQuery(\n  $tagId: ID!\n) {\n  tag(id: $tagId) {\n    id\n    name\n    description\n    albums {\n      edges {\n        node {\n          id\n          ...AlbumFragment\n        }\n      }\n    }\n  }\n}\n\nfragment AlbumFragment on Album {\n  id\n  url\n  status\n  pageDate\n  pageTitle\n  title\n  count\n  tags {\n    id\n    name\n  }\n  images(first: 1) {\n    nodes {\n      ...AlbumImageFragment\n    }\n  }\n}\n\nfragment AlbumImageFragment on Image {\n  id\n  status\n  seq\n  url\n}\n"
+    "text": "query TagAlbumsQuery(\n  $tagId: ID!\n) {\n  tag(id: $tagId) {\n    id\n    name\n    description\n    albums {\n      edges {\n        node {\n          id\n          ...AlbumFragment\n        }\n      }\n    }\n  }\n}\n\nfragment AlbumFragment on Album {\n  id\n  url\n  status\n  albumStatus\n  pageDate\n  pageTitle\n  title\n  count\n  tags {\n    id\n    name\n  }\n  images(first: 1) {\n    nodes {\n      ...AlbumImageFragment\n    }\n  }\n}\n\nfragment AlbumImageFragment on Image {\n  id\n  status\n  seq\n  url\n}\n"
   }
 };
 })();

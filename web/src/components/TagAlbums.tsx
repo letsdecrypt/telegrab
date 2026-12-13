@@ -9,7 +9,7 @@ import { Route } from "../routes/tag/$id";
 import { TagPageSkeleton } from "./SkeletonFallbacks";
 import Album from "./Album";
 import type { TagAlbumsQuery } from "./__generated__/TagAlbumsQuery.graphql";
-import type { AlbumFragment$key } from "./__generated__/AlbumFragment.graphql";
+import type { AlbumFragment$key } from "@/graphql/__generated__/AlbumFragment.graphql";
 
 const TagAlbumsQuery = graphql`
   query TagAlbumsQuery($tagId: ID!) {

@@ -1,4 +1,4 @@
-import type { AlbumFragment$key } from "./__generated__/AlbumFragment.graphql";
+import type { AlbumFragment$key } from "@/graphql/__generated__/AlbumFragment.graphql";
 import { useFragment } from "react-relay";
 import { AlbumFragment } from "@/graphql/fragments";
 import AlbumImage from "./AlbumImage";
@@ -28,7 +28,7 @@ function Album({ album, selectionMode, isSelected, onToggleSelect }: Props) {
   const image = data.images.nodes[0];
   const docPath = generateDocPath({ url: data.url })!;
 
-  if (data.status === 0) {
+  if (data.albumStatus === "IMPORTED") {
     return (
       <Card className="overflow-hidden h-full">
         <CardHeader className="p-3">

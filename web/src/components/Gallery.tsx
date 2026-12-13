@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import type { GalleryQuery as GalleryQueryType } from "./__generated__/GalleryQuery.graphql";
 import type { GalleryAlbumsRefetchQuery } from "./__generated__/GalleryAlbumsRefetchQuery.graphql";
 import type { GalleryAlbumsFragment$key } from "./__generated__/GalleryAlbumsFragment.graphql";
-import type { AlbumFragment$key } from "./__generated__/AlbumFragment.graphql";
+import type { AlbumFragment$key } from "@/graphql/__generated__/AlbumFragment.graphql";
 import Album from "./Album";
 import { AlbumFragment } from "@/graphql/fragments";
 import AlbumImage from "./AlbumImage";
@@ -176,7 +176,7 @@ function AlbumThumb({ item }: { item: AlbumFragment$key & { id: string } }) {
   const docPath = generateDocPath({ url: data.url })!;
   return (
     <div className="h-20 w-16 shrink-0 overflow-hidden rounded bg-muted flex items-center justify-center">
-      {data.status === 0 ? (
+      {data.albumStatus === "IMPORTED" ? (
         <span className="text-[10px] text-muted-foreground">pending</span>
       ) : (
         <AlbumImage

@@ -10,6 +10,7 @@ export const AlbumFragment = graphql`
     id
     url
     status
+    albumStatus
     pageDate
     pageTitle
     title

@@ -1,7 +1,7 @@
 import { graphql, useLazyLoadQuery } from "react-relay";
 import { useEffect, useState, type ReactNode } from "react";
 import type { FavoritesPageQuery as FavoritesPageQueryType } from "./__generated__/FavoritesPageQuery.graphql";
-import type { AlbumFragment$key } from "./__generated__/AlbumFragment.graphql";
+import type { AlbumFragment$key } from "@/graphql/__generated__/AlbumFragment.graphql";
 import Album from "./Album";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";

@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<6ed6c34fb683c921a09f4712dd2c6734>>
+ * @generated SignedSource<<7dcef2959f8609b5d934f0128b9834e8>>
  * @lightSyntaxTransform
  */
 
@@ -169,6 +169,13 @@ return {
                 "alias": null,
                 "args": null,
                 "kind": "ScalarField",
+                "name": "albumStatus",
+                "storageKey": null
+              },
+              {
+                "alias": null,
+                "args": null,
+                "kind": "ScalarField",
                 "name": "pageDate",
                 "storageKey": null
               },
@@ -261,12 +268,12 @@ return {
     ]
   },
   "params": {
-    "cacheID": "fa9af900fa0510157c1184dd9af59e97",
+    "cacheID": "bf27094c5c99bcf4829f2314b47207aa",
     "id": null,
     "metadata": {},
     "name": "AlbumSearchQuery",
     "operationKind": "query",
-    "text": "query AlbumSearchQuery(\n  $keyword: String!\n  $page: Int = 1\n  $pageSize: Int = 10\n) {\n  albumSearch(keyword: $keyword, page: $page, pageSize: $pageSize) {\n    albums {\n      id\n      ...AlbumFragment\n    }\n    total\n    totalPages\n  }\n}\n\nfragment AlbumFragment on Album {\n  id\n  url\n  status\n  pageDate\n  pageTitle\n  title\n  count\n  tags {\n    id\n    name\n  }\n  images(first: 1) {\n    nodes {\n      ...AlbumImageFragment\n    }\n  }\n}\n\nfragment AlbumImageFragment on Image {\n  id\n  status\n  seq\n  url\n}\n"
+    "text": "query AlbumSearchQuery(\n  $keyword: String!\n  $page: Int = 1\n  $pageSize: Int = 10\n) {\n  albumSearch(keyword: $keyword, page: $page, pageSize: $pageSize) {\n    albums {\n      id\n      ...AlbumFragment\n    }\n    total\n    totalPages\n  }\n}\n\nfragment AlbumFragment on Album {\n  id\n  url\n  status\n  albumStatus\n  pageDate\n  pageTitle\n  title\n  count\n  tags {\n    id\n    name\n  }\n  images(first: 1) {\n    nodes {\n      ...AlbumImageFragment\n    }\n  }\n}\n\nfragment AlbumImageFragment on Image {\n  id\n  status\n  seq\n  url\n}\n"
   }
 };
 })();
