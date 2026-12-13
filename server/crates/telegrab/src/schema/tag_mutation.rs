@@ -1,6 +1,6 @@
 use crate::schema::album_query::TagsForAlbumLoader;
 use crate::schema::tag_query::{AlbumsForTagLoader, Tag};
-use crate::schema::{ArcPgPool, from_global_id};
+use crate::schema::{AdminAuth, ArcPgPool, from_global_id};
 use crate::service;
 use async_graphql::dataloader::{DataLoader, LruCache};
 use async_graphql::{Context, ID, InputObject, Object, SimpleObject};
@@ -117,6 +117,7 @@ impl TagMutation {
         ctx: &Context<'_>,
         #[graphql(desc = "Input for creating a new tag")] input: CreateTagInput,
     ) -> async_graphql::Result<CreateTagPayload> {
+        AdminAuth::require(ctx)?;
         let pool = ctx.data::<ArcPgPool>()?;
         let client_mutation_id = input.client_mutation_id.clone();
 
@@ -144,6 +145,7 @@ impl TagMutation {
         ctx: &Context<'_>,
         #[graphql(desc = "Input for updating a tag")] input: UpdateTagInput,
     ) -> async_graphql::Result<UpdateTagPayload> {
+        AdminAuth::require(ctx)?;
         let pool = ctx.data::<ArcPgPool>()?;
         let client_mutation_id = input.client_mutation_id.clone();
         let (_, id) = from_global_id(input.id.as_str())?;
@@ -179,6 +181,7 @@ impl TagMutation {
         ctx: &Context<'_>,
         #[graphql(desc = "Input for deleting a tag")] input: DeleteTagInput,
     ) -> async_graphql::Result<DeleteTagPayload> {
+        AdminAuth::require(ctx)?;
         let pool = ctx.data::<ArcPgPool>()?;
         let input_id = input.id.clone();
         let client_mutation_id = input.client_mutation_id.clone();
@@ -204,6 +207,7 @@ impl TagMutation {
         ctx: &Context<'_>,
         #[graphql(desc = "Input for adding a tag to an album")] input: AddTagToAlbumInput,
     ) -> async_graphql::Result<AddTagToAlbumPayload> {
+        AdminAuth::require(ctx)?;
         let pool = ctx.data::<ArcPgPool>()?;
         let client_mutation_id = input.client_mutation_id.clone();
         let (_, album_id) = from_global_id(input.album_id.as_str())?;
@@ -246,6 +250,7 @@ impl TagMutation {
         ctx: &Context<'_>,
         #[graphql(desc = "Input for removing a tag from an album")] input: RemoveTagFromAlbumInput,
     ) -> async_graphql::Result<RemoveTagFromAlbumPayload> {
+        AdminAuth::require(ctx)?;
         let pool = ctx.data::<ArcPgPool>()?;
         let input_tag_id = input.tag_id.clone();
         let client_mutation_id = input.client_mutation_id.clone();
@@ -287,6 +292,7 @@ impl TagMutation {
             String,
         >,
     ) -> async_graphql::Result<BatchAddTagsPayload> {
+        AdminAuth::require(ctx)?;
         let pool = ctx.data::<ArcPgPool>()?;
         let (_, album_id) = from_global_id(album_id.as_str())?;
         let album_id = album_id as i32;
@@ -369,6 +375,7 @@ impl TagMutation {
             String,
         >,
     ) -> async_graphql::Result<BatchTagAlbumsPayload> {
+        AdminAuth::require(ctx)?;
         let pool = ctx.data::<ArcPgPool>()?;
         let mut album_ids_num = Vec::with_capacity(album_ids.len());
         for id in &album_ids {

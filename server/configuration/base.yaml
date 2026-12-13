@@ -33,3 +33,9 @@ logger:
   level: info
   # Define the logging format. options: compact, pretty or json
   format: pretty
+
+# Admin token authentication. When set (non-empty), all GraphQL mutations
+# require the same value in the X-Admin-Token request header. Queries and
+# subscriptions stay public. Leave empty/omitted to disable.
+auth:
+  admin_token: ""

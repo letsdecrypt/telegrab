@@ -1,4 +1,5 @@
 use crate::schema::helper::{ArcStates, RelayTy, from_global_id};
+use crate::schema::AdminAuth;
 use crate::schema::task_query::GTask;
 use async_graphql::{Context, InputObject, Object, Result, SimpleObject};
 use telegrab_model::entity::task::{Task, TaskStatus};
@@ -89,6 +90,7 @@ impl TaskMutation {
         ctx: &Context<'_>,
         #[graphql(desc = "Input for enqueuing a task")] input: EnqueueTaskInput,
     ) -> Result<EnqueueTaskPayload> {
+        AdminAuth::require(ctx)?;
         let states = ctx.data::<ArcStates>()?;
         let client_mutation_id = input.client_mutation_id.clone();
         let (ty, id) = from_global_id(input.id.as_str())?;
@@ -133,6 +135,7 @@ impl TaskMutation {
         ctx: &Context<'_>,
         #[graphql(desc = "Input for cleaning up completed tasks")] input: CleanUpInput,
     ) -> Result<CleanUpPayload> {
+        AdminAuth::require(ctx)?;
         let states = ctx.data::<ArcStates>()?;
         let client_mutation_id = input.client_mutation_id.clone();
         let removed_count = states.cleanup_completed_tasks(input.keep_recent).await;
@@ -154,6 +157,7 @@ impl TaskMutation {
         ctx: &Context<'_>,
         #[graphql(desc = "Input for retrying a task")] input: RetryTaskInput,
     ) -> Result<RetryTaskPayload> {
+        AdminAuth::require(ctx)?;
         let states = ctx.data::<ArcStates>()?;
         let client_mutation_id = input.client_mutation_id.clone();
         let task = states
@@ -172,6 +176,7 @@ impl TaskMutation {
         ctx: &Context<'_>,
         #[graphql(desc = "Input for cancelling a task")] input: CancelTaskInput,
     ) -> Result<CancelTaskPayload> {
+        AdminAuth::require(ctx)?;
         let states = ctx.data::<ArcStates>()?;
         let client_mutation_id = input.client_mutation_id.clone();
         let task = states

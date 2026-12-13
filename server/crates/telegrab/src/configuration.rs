@@ -64,8 +64,30 @@ pub struct Settings {
     pub http_client: HttpClientSettings,
     pub worker: WorkerSettings,
     pub logger: LoggerSettings,
+    #[serde(default)]
+    pub auth: AuthSettings,
     pub pic_dir: String,
     pub cbz_dir: String,
+}
+
+/// Optional admin-token authentication.
+///
+/// When `admin_token` is set, all GraphQL mutations require the same value in
+/// the `X-Admin-Token` request header; queries and subscriptions stay public.
+/// `None` (or an empty string) disables authentication entirely.
+#[derive(Deserialize, Debug, Clone, Default)]
+pub struct AuthSettings {
+    pub admin_token: Option<String>,
+}
+
+impl AuthSettings {
+    /// The effective token; empty strings count as "disabled"
+    pub fn effective_token(&self) -> Option<&str> {
+        self.admin_token
+            .as_deref()
+            .map(str::trim)
+            .filter(|t| !t.is_empty())
+    }
 }
 
 #[derive(Deserialize, Debug, Clone)]

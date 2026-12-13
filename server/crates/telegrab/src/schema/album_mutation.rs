@@ -1,6 +1,6 @@
 use crate::schema::album_query::Album;
 use crate::schema::helper::ArcStates;
-use crate::schema::{ArcPgPool, from_global_id};
+use crate::schema::{AdminAuth, ArcPgPool, from_global_id};
 use crate::service;
 use async_graphql::{Context, InputObject, Object, SimpleObject};
 use telegrab_model::dto::doc::{CreateDocReq, UpdateDocReq};
@@ -199,6 +199,7 @@ impl AlbumMutation {
         ctx: &Context<'_>,
         #[graphql(desc = "Input for creating a new album")] input: CreateAlbumInput,
     ) -> async_graphql::Result<CreateAlbumPayload> {
+        AdminAuth::require(ctx)?;
         let pool = ctx.data::<ArcPgPool>()?;
         let client_mutation_id = input.client_mutation_id.clone();
         let new_doc: CreateDocReq = input.into();
@@ -216,6 +217,7 @@ impl AlbumMutation {
         ctx: &Context<'_>,
         #[graphql(desc = "Input for updating an album")] input: UpdateAlbumInput,
     ) -> async_graphql::Result<UpdateAlbumPayload> {
+        AdminAuth::require(ctx)?;
         let pool = ctx.data::<ArcPgPool>()?;
         let (_, id) = from_global_id(input.id.as_str())?;
         let client_mutation_id = input.client_mutation_id.clone();
@@ -233,6 +235,7 @@ impl AlbumMutation {
         ctx: &Context<'_>,
         #[graphql(desc = "Input for deleting an album")] input: DeleteAlbumInput,
     ) -> async_graphql::Result<DeleteAlbumPayload> {
+        AdminAuth::require(ctx)?;
         let pool = ctx.data::<ArcPgPool>()?;
         let input_id = input.id.clone();
         let (_, id) = from_global_id(input_id.as_str())?;
@@ -259,6 +262,7 @@ impl AlbumMutation {
             String,
         >,
     ) -> async_graphql::Result<AddAlbumsPayload> {
+        AdminAuth::require(ctx)?;
         let pool = ctx.data::<ArcPgPool>()?;
         let states = ctx.data::<ArcStates>()?;
         let mut added: Vec<Album> = Vec::new();
@@ -306,6 +310,7 @@ impl AlbumMutation {
             String,
         >,
     ) -> async_graphql::Result<DeleteAlbumsPayload> {
+        AdminAuth::require(ctx)?;
         let pool = ctx.data::<ArcPgPool>()?;
         let mut deleted_ids = Vec::new();
         let mut missing_ids = Vec::new();
@@ -335,6 +340,7 @@ impl AlbumMutation {
             String,
         >,
     ) -> async_graphql::Result<EnqueueAlbumsPayload> {
+        AdminAuth::require(ctx)?;
         let pool = ctx.data::<ArcPgPool>()?;
         let states = ctx.data::<ArcStates>()?;
         let mut enqueued = Vec::new();

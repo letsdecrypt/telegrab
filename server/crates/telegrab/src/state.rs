@@ -15,6 +15,8 @@ pub struct AppState {
     pub base_url: String,
     pub pic_dir: Arc<String>,
     pub cbz_dir: Arc<String>,
+    /// Effective admin token; None means authentication is disabled
+    pub admin_token: Option<String>,
 }
 
 impl AppState {
@@ -48,6 +50,10 @@ impl AppState {
             base_url: configuration.application.base_url.clone(),
             pic_dir: Arc::new(configuration.pic_dir.clone()),
             cbz_dir: Arc::new(configuration.cbz_dir.clone()),
+            admin_token: configuration
+                .auth
+                .effective_token()
+                .map(str::to_string),
         })
     }
 }
