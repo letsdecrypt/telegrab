@@ -164,6 +164,11 @@ pub async fn update_doc_status(pool: &PgPool, id: i32, status: i16) -> Result<u6
     repository::doc::update_status(pool, id, status).await
 }
 
+/// All docs ordered by id (integrity scans; personal-scale libraries)
+pub async fn get_all_docs(pool: &PgPool) -> Result<Vec<Doc>, sqlx::Error> {
+    repository::doc::find_page(pool, " ORDER BY doc.id", "").await
+}
+
 pub async fn get_cursor_based_pagination_docs(
     pool: &PgPool,
     pagination_args: PaginationArgs,

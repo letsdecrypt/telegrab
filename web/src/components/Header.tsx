@@ -29,6 +29,7 @@ const NAV_LINKS = [
   { to: "/import", label: "Import" },
   { to: "/tasks", label: "Tasks" },
   { to: "/duplicates", label: "Duplicates" },
+  { to: "/health", label: "Health" },
   { to: "/stats", label: "Stats" },
   { to: "/tags", label: "Tags" },
   { to: "/favorites", label: "Favorites" },

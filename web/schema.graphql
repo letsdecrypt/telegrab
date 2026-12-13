@@ -150,6 +150,36 @@ type Album implements Node {
 }
 
 """
+Per-album integrity summary
+"""
+type AlbumIntegrity {
+	"""
+	Global Album id
+	"""
+	id: ID!
+	"""
+	Album title (fallback to page title or URL)
+	"""
+	title: String
+	"""
+	Images whose files are absent from disk
+	"""
+	missing: Int!
+	"""
+	Images whose content hash does not match the recorded hash
+	"""
+	corrupt: Int!
+	"""
+	Images present on disk but without a hash sidecar (pre-hashing downloads)
+	"""
+	unverified: Int!
+	"""
+	Total images known for the album
+	"""
+	total: Int!
+}
+
+"""
 Paginated search result for albums
 """
 type AlbumSearchResult {
@@ -605,6 +635,28 @@ type ImagesEdge {
 	cursor: String!
 }
 
+"""
+Library-wide integrity report
+"""
+type IntegrityReport {
+	"""
+	Albums that have at least one problem (missing or corrupt images)
+	"""
+	problemAlbums: [AlbumIntegrity!]!
+	"""
+	Albums scanned
+	"""
+	checkedAlbums: Int!
+	"""
+	Total missing images across the library
+	"""
+	missingImages: Int!
+	"""
+	Total corrupt images across the library
+	"""
+	corruptImages: Int!
+}
+
 type MutationRoot {
 	"""
 	Create a new album from a URL
@@ -803,6 +855,10 @@ type MutationRoot {
 		"""
 		clientMutationId: String
 	): BatchTagAlbumsPayload!
+	"""
+	Enqueue re-downloads for an album's missing and corrupt images
+	"""
+	repairAlbumIntegrity(input: RepairAlbumInput!): RepairAlbumPayload!
 }
 
 """
@@ -1040,6 +1096,12 @@ type QueryRoot {
 	constraint) — this catches re-uploads under different URLs.
 	"""
 	duplicateAlbums: [DuplicateGroup!]!
+	"""
+	Scan the library for missing / corrupt / unverified images.
+	
+	Filesystem-bound: verifies hashes only where a sidecar exists.
+	"""
+	integrityReport: IntegrityReport!
 }
 
 """
@@ -1080,6 +1142,38 @@ type RemoveTagFromAlbumPayload {
 	removedTagId: String!
 	"""
 	Client mutation ID echoed back for Relay support
+	"""
+	clientMutationId: String
+}
+
+"""
+Input for repairing an album's missing/corrupt images
+"""
+input RepairAlbumInput {
+	"""
+	Global Album id
+	"""
+	albumId: ID!
+	"""
+	Client mutation id for Relay
+	"""
+	clientMutationId: String
+}
+
+"""
+Result of a repair request
+"""
+type RepairAlbumPayload {
+	"""
+	Number of download tasks enqueued
+	"""
+	enqueuedTasks: Int!
+	"""
+	Images reset to pending for re-download
+	"""
+	resetPics: Int!
+	"""
+	Client mutation id echoed back
 	"""
 	clientMutationId: String
 }

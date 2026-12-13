@@ -3,6 +3,7 @@ use crate::schema::album_mutation::AlbumMutation;
 use crate::schema::album_query::{AlbumLoader, AlbumQuery, TagsForAlbumLoader};
 use crate::schema::helper::{ArcStates, ArcStoragePaths};
 use crate::schema::image_query::{ImageLoader, ImageQuery};
+use crate::schema::integrity_query::{IntegrityMutation, IntegrityQuery};
 use crate::schema::node_query::NodeQuery;
 use crate::schema::stats_query::StatsQuery;
 use crate::schema::tag_mutation::TagMutation;
@@ -23,9 +24,15 @@ pub struct QueryRoot(
     NodeQuery,
     TagQuery,
     StatsQuery,
+    IntegrityQuery,
 );
 #[derive(MergedObject, Default)]
-pub struct MutationRoot(AlbumMutation, TaskMutation, TagMutation);
+pub struct MutationRoot(
+    AlbumMutation,
+    TaskMutation,
+    TagMutation,
+    IntegrityMutation,
+);
 #[derive(MergedSubscription, Default)]
 pub struct SubscriptionRoot(TaskSubscription);
 

@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as DuplicatesRouteImport } from './routes/duplicates'
 import { Route as FavoritesRouteImport } from './routes/favorites'
+import { Route as HealthRouteImport } from './routes/health'
 import { Route as ImportRouteImport } from './routes/import'
 import { Route as SearchRouteImport } from './routes/search'
 import { Route as SettingsRouteImport } from './routes/settings'
@@ -34,6 +35,11 @@ const DuplicatesRoute = DuplicatesRouteImport.update({
 const FavoritesRoute = FavoritesRouteImport.update({
   id: '/favorites',
   path: '/favorites',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HealthRoute = HealthRouteImport.update({
+  id: '/health',
+  path: '/health',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ImportRoute = ImportRouteImport.update({
@@ -81,6 +87,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/duplicates': typeof DuplicatesRoute
   '/favorites': typeof FavoritesRoute
+  '/health': typeof HealthRoute
   '/import': typeof ImportRoute
   '/search': typeof SearchRoute
   '/settings': typeof SettingsRoute
@@ -94,6 +101,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/duplicates': typeof DuplicatesRoute
   '/favorites': typeof FavoritesRoute
+  '/health': typeof HealthRoute
   '/import': typeof ImportRoute
   '/search': typeof SearchRoute
   '/settings': typeof SettingsRoute
@@ -108,6 +116,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/duplicates': typeof DuplicatesRoute
   '/favorites': typeof FavoritesRoute
+  '/health': typeof HealthRoute
   '/import': typeof ImportRoute
   '/search': typeof SearchRoute
   '/settings': typeof SettingsRoute
@@ -123,6 +132,7 @@ export interface FileRouteTypes {
     | '/'
     | '/duplicates'
     | '/favorites'
+    | '/health'
     | '/import'
     | '/search'
     | '/settings'
@@ -136,6 +146,7 @@ export interface FileRouteTypes {
     | '/'
     | '/duplicates'
     | '/favorites'
+    | '/health'
     | '/import'
     | '/search'
     | '/settings'
@@ -149,6 +160,7 @@ export interface FileRouteTypes {
     | '/'
     | '/duplicates'
     | '/favorites'
+    | '/health'
     | '/import'
     | '/search'
     | '/settings'
@@ -163,6 +175,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   DuplicatesRoute: typeof DuplicatesRoute
   FavoritesRoute: typeof FavoritesRoute
+  HealthRoute: typeof HealthRoute
   ImportRoute: typeof ImportRoute
   SearchRoute: typeof SearchRoute
   SettingsRoute: typeof SettingsRoute
@@ -194,6 +207,13 @@ declare module '@tanstack/react-router' {
       path: '/favorites'
       fullPath: '/favorites'
       preLoaderRoute: typeof FavoritesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/health': {
+      id: '/health'
+      path: '/health'
+      fullPath: '/health'
+      preLoaderRoute: typeof HealthRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/import': {
@@ -259,6 +279,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   DuplicatesRoute: DuplicatesRoute,
   FavoritesRoute: FavoritesRoute,
+  HealthRoute: HealthRoute,
   ImportRoute: ImportRoute,
   SearchRoute: SearchRoute,
   SettingsRoute: SettingsRoute,

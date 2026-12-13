@@ -1,3 +1,4 @@
+use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
 
 /// 确保目录存在，不存在则创建
@@ -13,6 +14,40 @@ pub async fn ensure_dir_exists<P: AsRef<Path>>(p: P) -> std::io::Result<()> {
 pub fn format_page_filename(page_idx: usize, total_pages: usize, ext: &str) -> String {
     let num_digits = ((total_pages as f64).log10().floor() as usize + 1).max(3);
     format!("{:0width$}.{}", page_idx, ext, width = num_digits)
+}
+
+/// 计算文件内容的 SHA-256 hex 摘要
+pub async fn content_hash(path: &Path) -> std::io::Result<String> {
+    let bytes = tokio::fs::read(path).await?;
+    let digest = Sha256::digest(&bytes);
+    Ok(hex::encode(digest))
+}
+
+/// 内容 hash sidecar 路径（`<file>.sha256`）
+fn sidecar_path(path: &Path) -> PathBuf {
+    PathBuf::from(format!("{}.sha256", path.display()))
+}
+
+/// 写入内容 hash sidecar（`<file>.sha256`，hex 小写）
+pub async fn write_content_hash(path: &Path) -> std::io::Result<()> {
+    let hash = content_hash(path).await?;
+    tokio::fs::write(sidecar_path(path), hash.as_bytes()).await
+}
+
+/// 校验已有文件的内容 hash sidecar。
+///
+/// Returns:
+/// - `Some(true)` — sidecar 存在且 hash 匹配（文件完好）
+/// - `Some(false)` — sidecar 存在但 hash 不匹配（文件损坏）
+/// - `None` — sidecar 不存在（无法判定，需重新下载）
+pub async fn verify_content_hash(path: &Path) -> std::io::Result<Option<bool>> {
+    let sidecar = sidecar_path(path);
+    if !sidecar.exists() {
+        return Ok(None);
+    }
+    let recorded = tokio::fs::read_to_string(sidecar).await?;
+    let actual = content_hash(path).await?;
+    Ok(Some(recorded.trim() == actual))
 }
 
 /// 获取目录下的所有文件（排除子目录）

@@ -292,6 +292,16 @@ impl TaskWorker {
             );
             Ok(None)
         } else {
+            // Record the content hash so later integrity checks can detect
+            // corruption without re-downloading.
+            if let Err(e) = util::write_content_hash(&filepath).await {
+                tracing::warn!(
+                    "Worker {} failed to write hash sidecar for {}: {}",
+                    self.worker_id,
+                    filepath.display(),
+                    e
+                );
+            }
             service::pic::update_pic_status_by_id(&self.db_pool, pic.id, 1).await?;
             Ok(Some(format!("Download Pic {} Successful", pic.id)))
         }
