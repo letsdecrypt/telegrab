@@ -3159,6 +3159,7 @@ dependencies = [
  "sqlx-postgres",
  "telegrab-db",
  "telegrab-model",
+ "tempfile",
  "thiserror 2.0.21",
  "time",
  "tokio",
@@ -3171,10 +3172,13 @@ dependencies = [
 name = "telegrab-db"
 version = "0.2.0"
 dependencies = [
+ "serde_json",
  "sqlx",
  "sqlx-postgres",
  "telegrab-model",
  "time",
+ "tracing",
+ "uuid",
 ]
 
 [[package]]
@@ -3200,6 +3204,7 @@ dependencies = [
  "sqlx",
  "sqlx-postgres",
  "telegrab-core",
+ "telegrab-db",
  "telegrab-model",
  "thiserror 2.0.21",
  "time",

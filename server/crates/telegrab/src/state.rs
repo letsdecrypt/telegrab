@@ -19,13 +19,16 @@ pub struct AppState {
 
 impl AppState {
     pub async fn build(configuration: &Settings) -> crate::Result<Self> {
-        let queue_state = Arc::new(QueueState::new(configuration.worker.max_total_tasks));
         let db_pool = PgPoolOptions::new()
             .acquire_timeout(Duration::from_secs(5))
             .max_connections(configuration.database.max_connections)
             .min_connections(configuration.database.min_connections)
             .connect_with(configuration.database.with_db())
             .await?;
+        let queue_state = Arc::new(QueueState::with_pool(
+            configuration.worker.max_total_tasks,
+            Some(db_pool.clone()),
+        ));
         let shutdown = Arc::new(GracefulShutdown::new());
 
         let http_client = HttpClientManager::new(Some(configuration.http_client.clone()));

@@ -6,6 +6,7 @@
 //! spawn functions.
 
 pub mod error;
+pub mod persist;
 pub mod queue;
 pub mod watcher;
 pub mod worker;

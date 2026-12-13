@@ -54,6 +54,16 @@ async fn main() -> ExitCode {
         app_state.pic_dir.clone(),
         app_state.cbz_dir.clone(),
     );
+    // Bring persisted tasks back into the live queue before workers start.
+    if let Err(e) = telegrab_task::persist::rehydrate(
+        &app_state.queue_state,
+        &app_state.db_pool,
+        configuration.worker.max_completed_tasks,
+    )
+    .await
+    {
+        tracing::warn!(exit.reason = %e, "failed to rehydrate persisted tasks");
+    }
     tokio::spawn(start_background_workers(
         task_ctx.clone(),
         configuration.worker.count,

@@ -19,6 +19,9 @@ pub struct QueueState {
     pub sender: broadcast::Sender<QueueEvent>,
     pub notify: Arc<Notify>,
     pub max_total_tasks: usize,
+    /// When set, every enqueue / state transition / cleanup is persisted so
+    /// the queue survives restarts (see `rehydrate`).
+    db_pool: Option<sqlx_postgres::PgPool>,
 }
 
 impl Default for QueueState {
@@ -29,6 +32,10 @@ impl Default for QueueState {
 
 impl QueueState {
     pub fn new(max_total_tasks: usize) -> Self {
+        Self::with_pool(max_total_tasks, None)
+    }
+
+    pub fn with_pool(max_total_tasks: usize, db_pool: Option<sqlx_postgres::PgPool>) -> Self {
         let (sender, _) = broadcast::channel(1024);
         Self {
             tasks: Arc::new(RwLock::new(VecDeque::new())),
@@ -37,6 +44,20 @@ impl QueueState {
             sender,
             notify: Arc::new(Notify::new()),
             max_total_tasks,
+            db_pool,
+        }
+    }
+
+    /// Memory-only enqueue used by rehydration (rows are already in the DB).
+    pub(crate) async fn push_memory(&self, task: Task) {
+        let task_clone = task.clone();
+        let mut tasks = self.tasks.write().await;
+        tasks.push_back(task.clone());
+        self.task_store.insert(task.id.clone(), task);
+        drop(tasks);
+        self.notify.notify_one();
+        if let Err(e) = self.sender.send(QueueEvent::TaskAdded(task_clone)) {
+            tracing::warn!("send task enqueued event failed: {:?}", e);
         }
     }
     pub async fn register_active_task(&self, task: &Task, worker_id: usize) {
@@ -137,6 +158,11 @@ impl QueueState {
     pub async fn get_task(&self, task_id: &str) -> Option<Task> {
         self.task_store.get(task_id).map(|r| r.value().clone())
     }
+    /// Insert a finished task into the store without touching the pending
+    /// queue (used by restart history seeding).
+    pub async fn seed_history(&self, task: Task) {
+        self.task_store.insert(task.id.clone(), task);
+    }
     pub async fn is_scan_active(&self) -> bool {
         self.active_tasks
             .iter()
@@ -148,6 +174,11 @@ impl QueueState {
             .any(|r| matches!(r.value().task_type, TaskType::HtmlParseAll))
     }
     pub async fn update_task(&self, updated_task: Task) -> bool {
+        if let Some(pool) = &self.db_pool
+            && let Err(e) = telegrab_db::task::update_state(pool, &updated_task).await
+        {
+            tracing::warn!("persist task state {} failed: {}", updated_task.id, e);
+        }
         self.task_store
             .insert(updated_task.id.clone(), updated_task.clone());
         if let Err(e) = self.sender.send(QueueEvent::TaskUpdated(updated_task)) {
@@ -155,15 +186,15 @@ impl QueueState {
         }
         true
     }
+    /// Enqueue a task; persists the row first so a crash right after the
+    /// insert still re-runs the task on next startup.
     pub async fn enqueue(&self, task: Task) {
-        let task_clone = task.clone();
-        let mut tasks = self.tasks.write().await;
-        tasks.push_back(task.clone());
-        self.task_store.insert(task.id.clone(), task);
-        self.notify.notify_one();
-        if let Err(e) = self.sender.send(QueueEvent::TaskAdded(task_clone)) {
-            tracing::warn!("send task enqueued event failed: {:?}", e);
+        if let Some(pool) = &self.db_pool
+            && let Err(e) = telegrab_db::task::insert(pool, &task).await
+        {
+            tracing::warn!("persist new task {} failed: {}", task.id, e);
         }
+        self.push_memory(task).await;
     }
     pub async fn dequeue(&self) -> Option<Task> {
         let mut tasks = self.tasks.write().await;
@@ -209,7 +240,7 @@ impl QueueState {
                 _ => {}
             }
         }
-        let mut removed_count = 0;
+        let mut removed_ids: Vec<String> = Vec::new();
         // Prune oldest completed tasks beyond keep_recent
         if completed_tasks.len() > keep_recent {
             completed_tasks.sort_by(|a, b| {
@@ -220,7 +251,7 @@ impl QueueState {
             let to_remove = completed_tasks.len() - keep_recent;
             for id in completed_tasks.iter().take(to_remove) {
                 self.task_store.remove(id);
-                removed_count += 1;
+                removed_ids.push(id.clone());
             }
         }
         // If still over max_total_tasks, prune oldest failed tasks
@@ -233,10 +264,16 @@ impl QueueState {
             });
             for id in failed_tasks.iter().take(excess) {
                 if self.task_store.remove(id).is_some() {
-                    removed_count += 1;
+                    removed_ids.push(id.clone());
                 }
             }
         }
-        removed_count
+        if !removed_ids.is_empty()
+            && let Some(pool) = &self.db_pool
+            && let Err(e) = telegrab_db::task::delete_by_ids(pool, &removed_ids).await
+        {
+            tracing::warn!("persist task cleanup failed: {}", e);
+        }
+        removed_ids.len()
     }
 }

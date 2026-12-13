@@ -10,6 +10,9 @@ path = "src/lib.rs"
 
 [dependencies]
 telegrab-model = { path = "../telegrab-model" }
+serde_json = { workspace = true }
+tracing = { workspace = true }
 sqlx = { workspace = true, features = ["postgres", "runtime-tokio", "macros"] }
 sqlx-postgres = { workspace = true, features = ["uuid", "time"] }
 time = { workspace = true }
+uuid = { workspace = true, features = ["serde"] }

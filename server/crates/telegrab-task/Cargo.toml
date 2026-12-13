@@ -10,6 +10,7 @@ path = "src/lib.rs"
 
 [dependencies]
 telegrab-core = { path = "../telegrab-core" }
+telegrab-db = { path = "../telegrab-db" }
 telegrab-model = { path = "../telegrab-model" }
 dashmap = "6"
 notify = "8.2.0"
