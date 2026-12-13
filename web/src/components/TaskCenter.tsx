@@ -341,7 +341,7 @@ function TaskCenter() {
               <p className="text-xs text-muted-foreground">Active</p>
             </div>
             <div className="rounded-lg border p-2 text-center">
-              <p className="text-2xl font-bold text-green-600">
+              <p className="text-2xl font-bold text-green-600 dark:text-green-400">
                 {taskStats.completed}
               </p>
               <p className="text-xs text-muted-foreground">Done</p>

@@ -202,7 +202,7 @@ export default function TaskManagement() {
               ["Total", stats.total, ""],
               ["Queued", stats.pending, ""],
               ["Active", stats.processing, "text-primary"],
-              ["Done", stats.completed, "text-green-600"],
+              ["Done", stats.completed, "text-green-600 dark:text-green-400"],
               ["Failed", stats.failed, "text-destructive"],
             ] as const
           ).map(([label, value, cls]) => (

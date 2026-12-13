@@ -463,7 +463,7 @@ function AddAlbumButton({ className }: AddAlbumButtonProps) {
                       {importProgress.total}
                     </p>
                     <div className="flex justify-center gap-4 text-sm text-muted-foreground">
-                      <span className="text-green-600">
+                      <span className="text-green-600 dark:text-green-400">
                         ✓ {importProgress.completed} completed
                       </span>
                       <span className="text-destructive">

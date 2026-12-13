@@ -129,7 +129,7 @@ function AlbumEditSidebar({ album, children }: Props) {
                       href={album.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-sm text-blue-600 hover:underline break-all flex items-center gap-1"
+                      className="text-sm text-blue-600 dark:text-blue-400 hover:underline break-all flex items-center gap-1"
                     >
                       <LinkIcon className="h-3 w-3 flex-shrink-0" />
                       {album.url}

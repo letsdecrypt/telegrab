@@ -140,7 +140,7 @@ export default function BulkImport() {
           {result.added.length > 0 && (
             <section className="space-y-2">
               <h2 className="text-sm font-semibold flex items-center gap-2">
-                <CheckCircle2 className="h-4 w-4 text-green-600" />
+                <CheckCircle2 className="h-4 w-4 text-green-600 dark:text-green-400" />
                 Imported ({result.added.length})
               </h2>
               <ul className="text-xs space-y-1">
