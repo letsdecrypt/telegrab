@@ -358,8 +358,6 @@ impl TagMutation {
     }
 }
 
-/// Input for batch adding tags to an album — flattened into mutation args.
-
 /// Payload for batch tag addition
 #[derive(SimpleObject, Debug, Clone)]
 pub struct BatchAddTagsPayload {

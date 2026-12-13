@@ -19,7 +19,6 @@ name = "telegrab"
 telegrab-model = { path = "../telegrab-model" }
 telegrab-db = { path = "../telegrab-db" }
 telegrab-core = { path = "../telegrab-core" }
-anyhow = { workspace = true }
 mimalloc = { workspace = true, features = ["secure"] }
 async-graphql = { workspace = true, features = ["time", "dataloader", "apollo_persisted_queries"] }
 async-graphql-axum = { workspace = true }

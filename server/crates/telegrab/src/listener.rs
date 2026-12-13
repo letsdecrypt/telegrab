@@ -73,13 +73,13 @@ pub async fn start_tcp_listener(
     let listener = TcpListener::bind(&config_address).await.map_err(|e| {
         ListenerError(format!(
             "Failed to bind TCP listener to {}: {}",
-            &config_address, e
+            config_address, e
         ))
     })?;
     let local_address = listener.local_addr().map_err(|e| {
         ListenerError(format!(
             "Failed to get local address for {}: {}",
-            &config_address, e
+            config_address, e
         ))
     })?;
 
@@ -112,7 +112,7 @@ pub async fn start_tcp_listener(
                 );
                 Err(ListenerError(format!(
                     "TCP Server on {} failed: {}",
-                    &config_address_stop, e
+                    config_address_stop, e
                 )))
             }
         }
@@ -132,7 +132,7 @@ pub async fn start_uds_listener(
         std::fs::remove_file(&socket_path).map_err(|e| {
             ListenerError(format!(
                 "Failed to remove existing socket file {}: {}",
-                &address, e
+                address, e
             ))
         })?
     }
@@ -140,16 +140,12 @@ pub async fn start_uds_listener(
         std::fs::create_dir_all(parent_dir).map_err(|e| {
             ListenerError(format!(
                 "Failed to create parent directory for socket file {}: {}",
-                &address, e
+                address, e
             ))
         })?
     }
-    let listener = UnixListener::bind(&address).map_err(|e| {
-        ListenerError(format!(
-            "Failed to bind UDS listener to {}: {}",
-            &address, e
-        ))
-    })?;
+    let listener = UnixListener::bind(&address)
+        .map_err(|e| ListenerError(format!("Failed to bind UDS listener to {}: {}", address, e)))?;
     {
         let mut perms = std::fs::metadata(&socket_path)?.permissions();
         let desired_mode = 0o666;
@@ -200,7 +196,7 @@ pub async fn start_uds_listener(
                 );
                 Err(ListenerError(format!(
                     "UDS Server on {} failed: {}",
-                    &config_address_stop, e
+                    config_address_stop, e
                 )))
             }
         }

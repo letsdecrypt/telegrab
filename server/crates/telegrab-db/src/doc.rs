@@ -147,6 +147,7 @@ pub async fn update(pool: &PgPool, id: i32, req: UpdateDocReq) -> Result<Doc, sq
         .await
 }
 
+#[allow(clippy::too_many_arguments)]
 pub async fn update_parsed(
     pool: &PgPool,
     id: i32,

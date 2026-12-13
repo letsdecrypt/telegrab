@@ -18,7 +18,7 @@ pub fn routers() -> Router<AppState> {
         .route("/root.json", get(root_nav))
         .route("/publications.json", get(publications))
         .route("/search.json", get(search))
-        .route("/group/tag/{id}.json", get(group_by_tag))
+        .route("/group/tag/{id}", get(group_by_tag))
 }
 
 #[derive(Deserialize)]
@@ -84,7 +84,7 @@ async fn root_nav(State(state): State<AppState>) -> Result<Response> {
             },
             links: vec![OpdsLink {
                 rel: "self".into(),
-                href: format!("{}/opds/v2/group/tag/{}.json", base, tag.id),
+                href: format!("{}/opds/v2/group/tag/{}", base, tag.id),
                 link_type: "application/opds+json".into(),
                 title: Some(tag.name),
             }],
@@ -146,7 +146,7 @@ async fn group_by_tag(
     let paginated = telegrab_db::opds::fetch_by_tag(&state.db_pool, id, q.page).await?;
     let title = format!("Tag: {}", tag.name);
     let self_url = format!(
-        "{}/opds/v2/group/tag/{}.json?page={}",
+        "{}/opds/v2/group/tag/{}?page={}",
         state.base_url, id, paginated.page
     );
     build_acquisition_feed(&state, paginated, &title, &self_url).await
@@ -266,14 +266,14 @@ fn build_publication(entry: &ResolvedEntry) -> OpdsPublication {
         })
         .collect();
 
-    if subjects.is_empty() {
-        if let Some(ref genre) = doc.genre {
-            subjects.push(SubjectObj {
-                name: genre.clone(),
-                sort_as: None,
-                links: None,
-            });
-        }
+    if subjects.is_empty()
+        && let Some(ref genre) = doc.genre
+    {
+        subjects.push(SubjectObj {
+            name: genre.clone(),
+            sort_as: None,
+            links: None,
+        });
     }
 
     let mut links = Vec::new();

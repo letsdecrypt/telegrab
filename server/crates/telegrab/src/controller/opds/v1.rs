@@ -20,7 +20,7 @@ pub fn routers() -> Router<AppState> {
         .route("/root.xml", get(root_nav))
         .route("/acquisition/all.xml", get(acquisition_all))
         .route("/acquisition/recent.xml", get(acquisition_recent))
-        .route("/acquisition/tag/{id}.xml", get(acquisition_by_tag))
+        .route("/acquisition/tag/{id}", get(acquisition_by_tag))
         .route("/search.xml", get(search))
         .route("/opensearch.xml", get(opensearch_descriptor))
         .route("/cover/{doc_id}", get(cover_image))
@@ -71,7 +71,7 @@ async fn root_nav(State(state): State<AppState>) -> Result<Response> {
 
         let tags = telegrab_db::opds::fetch_all_tags(&state.db_pool).await?;
         for tag in tags {
-            let tag_url = format!("{}/opds/v1/acquisition/tag/{}.xml", base, tag.id);
+            let tag_url = format!("{}/opds/v1/acquisition/tag/{}", base, tag.id);
             nav_entry(&mut w, &tag.name, &tag.name, &tag_url);
         }
 
@@ -127,7 +127,7 @@ async fn acquisition_by_tag(
     let tag = telegrab_db::tag::find_by_id(&state.db_pool, id).await?;
     let paginated = telegrab_db::opds::fetch_by_tag(&state.db_pool, id, q.page).await?;
     let title = format!("Tag: {}", tag.name);
-    let self_url = format!("{}/opds/v1/acquisition/tag/{}.xml", state.base_url, id);
+    let self_url = format!("{}/opds/v1/acquisition/tag/{}", state.base_url, id);
     let feed_id = format!("urn:telegrab:acq:tag:{}", id);
     acquisition_feed(&state, paginated, &title, &feed_id, &self_url).await
 }

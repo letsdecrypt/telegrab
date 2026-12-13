@@ -236,6 +236,7 @@ impl AlbumQuery {
     }
 
     /// List all albums with cursor-based pagination
+    #[allow(clippy::too_many_arguments)]
     async fn albums(
         &self,
         ctx: &Context<'_>,
