@@ -29,7 +29,7 @@ pub enum RelayNode {
 }
 
 /// Enum of Relay type discriminators used in global IDs
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum RelayTy {
     Album,
     Image,
@@ -122,5 +122,44 @@ pub fn process_pagination(
             direction: Direction::Forward,
             limit: 10,
         }),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn global_id_roundtrip() {
+        for ty in [
+            RelayTy::Album,
+            RelayTy::Image,
+            RelayTy::Cbz,
+            RelayTy::Offset,
+            RelayTy::Tag,
+        ] {
+            let id = to_global_id(ty, 12345);
+            let (back_ty, back_id) = from_global_id(&id).unwrap();
+            assert_eq!(back_ty, ty);
+            assert_eq!(back_id, 12345);
+        }
+    }
+
+    #[test]
+    fn rejects_malformed_global_ids() {
+        assert!(from_global_id("not-base64!!").is_err());
+        assert!(from_global_id("").is_err());
+        // decodes but has no colon separator
+        let no_colon = base64.encode("Album");
+        assert!(from_global_id(&no_colon).is_err());
+        // unknown type tag
+        let unknown = base64.encode("\"Bogus\":1");
+        assert!(from_global_id(&unknown).is_err());
+    }
+
+    #[test]
+    fn cursor_is_an_offset() {
+        let cursor = offset_to_cursor(77);
+        assert_eq!(cursor_to_offset(&cursor).unwrap(), 77);
     }
 }

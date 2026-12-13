@@ -133,9 +133,15 @@ impl HttpClientManager {
     pub async fn parse_telegraph_post(&self, url: &str) -> Result<TelegraphPost, reqwest::Error> {
         // 获取网页内容
         let html_content = self.client.get(url).send().await?.text().await?;
+        Ok(parse_telegraph_html(&html_content, url))
+    }
+}
 
+/// Parse a telegra.ph page from its HTML (pure; unit-testable without network).
+pub fn parse_telegraph_html(html_content: &str, url: &str) -> TelegraphPost {
+    {
         // 解析HTML
-        let document = Html::parse_document(&html_content);
+        let document = Html::parse_document(html_content);
 
         // 提取标题
         let title_selector =
@@ -180,12 +186,12 @@ impl HttpClientManager {
             }
         }
 
-        Ok(TelegraphPost {
+        TelegraphPost {
             url: url.to_string(),
             title,
             date,
             image_urls,
-        })
+        }
     }
 }
 
