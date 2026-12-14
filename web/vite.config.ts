@@ -22,8 +22,15 @@ export default defineConfig({
   ],
   resolve: {
     alias: {
-      "@": path.resolve(__dirname, "./src"),
+      "@": path.resolve(import.meta.dirname, "./src"),
     },
+  },
+  // Internal self-hosted tool over LAN: the initial vendor chunk
+  // (React + Relay + router, ~740 kB raw / ~200 kB gzip) is inherent to
+  // an SPA and loads instantly on a local network, so the size warning
+  // threshold is raised instead of chasing further splitting.
+  build: {
+    chunkSizeWarningLimit: 800,
   },
   server: {
     proxy: {
