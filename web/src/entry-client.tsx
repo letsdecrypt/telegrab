@@ -22,6 +22,16 @@ declare module "@tanstack/react-router" {
   }
 }
 
+// PWA: register the app-shell service worker in production builds only
+// (dev keeps HMR semantics untouched).
+if (import.meta.env.PROD && "serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/sw.js").catch((error) => {
+      console.warn("Service worker registration failed:", error);
+    });
+  });
+}
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <App environment={RelayEnvironment}>
