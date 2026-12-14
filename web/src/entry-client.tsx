@@ -4,7 +4,7 @@ import { createRoot } from "react-dom/client";
 import {
   RouterProvider,
   createRouter,
-  createBrowserHistory,
+  createHashHistory,
 } from "@tanstack/react-router";
 import { routeTree } from "./routeTree.gen";
 import { App } from "./App";
@@ -13,8 +13,8 @@ import { RelayEnvironment } from "./relay/RelayEnvironment";
 // Enable Map and Set support for immer before any store is created
 enableMapSet();
 
-const browserHistory = createBrowserHistory();
-const router = createRouter({ routeTree, history: browserHistory });
+const hashHistory = createHashHistory();
+const router = createRouter({ routeTree, history: hashHistory });
 
 declare module "@tanstack/react-router" {
   interface Register {
