@@ -1,14 +1,15 @@
 [Unit]
 Description=Telegrab Service
 After=postgresql.service telegrab.socket
-Requires=postgresql.service telegrab.socket
+Wants=postgresql.service
 
 [Service]
-ExecStart=/usr/local/bin/telegrab
+ExecStart=/usr/bin/telegrab
 WorkingDirectory=/var/lib/telegrab
 Environment=APP_ENVIRONMENT=production
-User=peter
-Group=home
+Environment=TELEGRAB_CONFIG_DIR=/etc/telegrab/configuration
+User=telegrab
+Group=telegrab
 Restart=on-failure
 RestartSec=5
 StandardOutput=journal

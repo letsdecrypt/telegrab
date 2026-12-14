@@ -1,0 +1,17 @@
+#!/bin/sh
+set -e
+case "$1" in
+    configure)
+        if ! getent passwd telegrab >/dev/null 2>&1; then
+            adduser --system --group --home /var/lib/telegrab --gecos "telegrab" telegrab
+        fi
+        mkdir -p /var/lib/telegrab/data/pic /var/lib/telegrab/data/cbz
+        chown -R telegrab:telegrab /var/lib/telegrab
+        if command -v systemctl >/dev/null 2>&1; then
+            systemctl daemon-reload || true
+            systemctl enable --now telegrab.socket || true
+        fi
+        ;;
+esac
+#DEBHELPER#
+exit 0

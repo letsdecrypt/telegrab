@@ -3,12 +3,14 @@ name: CI
 on:
   push:
     branches: [main]
+    tags: ['v*']
   pull_request:
 
 jobs:
   server:
     name: server (rust)
     runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
     defaults:
       run:
         working-directory: server
@@ -36,6 +38,7 @@ jobs:
   web:
     name: web (react)
     runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
     defaults:
       run:
         working-directory: web
@@ -61,3 +64,35 @@ jobs:
         run: pnpm build
       # eslint 暂未纳入工作流：仓库存在历史 lint 债务（17 个 error），
       # 清理完成后在 web job 中追加 `pnpm lint`。
+
+  # Deb packaging runs only on version tag pushes and uploads the built
+  # .deb to the matching GitHub release. The build happens inside an
+  # ubuntu:20.04 container so the binary's glibc floor stays low enough
+  # to install on current Ubuntu releases.
+  deb:
+    name: deb (linux)
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build deb (ubuntu:20.04, glibc floor)
+        run: |
+          docker run --rm -v "$PWD:/src" -w /src ubuntu:20.04 bash -c '
+            set -eux
+            apt-get update
+            apt-get install -y --no-install-recommends \
+              ca-certificates curl git debhelper build-essential pkg-config libssl-dev
+            curl --proto "=https" --tlsv1.2 -sSf https://sh.rustup.rs \
+              | sh -s -- -y --profile minimal --default-toolchain stable
+            . "$HOME/.cargo/env"
+            curl -fsSL https://nodejs.org/dist/v22.14.0/node-v22.14.0-linux-x64.tar.xz -o /tmp/node.tar.xz
+            tar -xJf /tmp/node.tar.xz -C /usr/local --strip-components=1
+            corepack enable
+            cargo build --release --manifest-path server/Cargo.toml --bin telegrab
+            (cd web && pnpm install --frozen-lockfile && pnpm relay && pnpm build)
+            dpkg-buildpackage -us -uc -b
+          '
+      - name: Upload deb to release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: telegrab_*.deb

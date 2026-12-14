@@ -1,0 +1,6 @@
+telegrab (0.3.0-1) unstable; urgency=medium
+
+  * First deb packaging: backend binary, web static files, systemd
+    units and conffile configuration under /etc/telegrab.
+
+ -- Jonir Rings <i@jonirrings.com>  Sun, 14 Dec 2026 12:00:00 +0800

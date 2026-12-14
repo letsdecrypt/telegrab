@@ -1,0 +1,15 @@
+#!/bin/sh
+set -e
+case "$1" in
+    remove|purge)
+        if command -v systemctl >/dev/null 2>&1; then
+            systemctl disable --now telegrab.socket telegrab.service 2>/dev/null || true
+            systemctl daemon-reload || true
+        fi
+        ;;
+    purge)
+        rm -rf /var/lib/telegrab /etc/telegrab
+        ;;
+esac
+#DEBHELPER#
+exit 0

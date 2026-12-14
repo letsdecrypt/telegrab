@@ -6,8 +6,16 @@ use sqlx_postgres::{PgConnectOptions, PgSslMode};
 pub use telegrab_core::runtime::config::HttpClientSettings;
 
 pub fn get_configuration() -> Result<Settings, config::ConfigError> {
-    let base_path = std::env::current_dir().expect("Failed to determine the current directory");
-    let configuration_directory = base_path.join("configuration");
+    // TELEGRAB_CONFIG_DIR overrides the default <cwd>/configuration lookup;
+    // the packaged deb uses it to load /etc/telegrab/configuration.
+    let configuration_directory = match std::env::var("TELEGRAB_CONFIG_DIR") {
+        Ok(dir) => std::path::PathBuf::from(dir),
+        Err(_) => {
+            let base_path =
+                std::env::current_dir().expect("Failed to determine the current directory");
+            base_path.join("configuration")
+        }
+    };
     let environment: Environment = std::env::var("APP_ENVIRONMENT")
         .unwrap_or_else(|_| "local".into())
         .try_into()

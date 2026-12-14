@@ -1,0 +1,33 @@
+#!/usr/bin/make -f
+# debhelper rules for telegrab: the backend is built with cargo, the web
+# SPA with pnpm. Staging happens in debian/stage (dh_prep wipes
+# debian/tmp), and override_dh_auto_install copies it into place.
+
+%:
+	dh $@
+
+override_dh_auto_clean:
+	dh_auto_clean
+	rm -rf debian/stage
+
+override_dh_auto_build:
+	cd server && cargo build --release --bin telegrab
+	rm -rf debian/stage
+	mkdir -p debian/stage/usr/bin \
+	         debian/stage/usr/share/telegrab/web \
+	         debian/stage/etc/systemd/system \
+	         debian/stage/etc/telegrab/configuration
+	install -m 0755 server/target/release/telegrab debian/stage/usr/bin/telegrab
+	cp -r web/dist/. debian/stage/usr/share/telegrab/web/
+	install -m 0644 contrib/telegrab.service debian/stage/etc/systemd/system/telegrab.service
+	install -m 0644 contrib/telegrab.socket debian/stage/etc/systemd/system/telegrab.socket
+	install -m 0644 packaging/config/base.yaml debian/stage/etc/telegrab/configuration/base.yaml
+	install -m 0644 packaging/config/production.yaml debian/stage/etc/telegrab/configuration/production.yaml
+
+# Tests need a live PostgreSQL instance; the server CI job already runs
+# them, so the packaged build skips them.
+override_dh_auto_test:
+
+override_dh_auto_install:
+	dh_auto_install
+	cp -a debian/stage/. debian/tmp/

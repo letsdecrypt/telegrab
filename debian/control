@@ -1,0 +1,17 @@
+Source: telegrab
+Section: web
+Priority: optional
+Maintainer: Jonir Rings <i@jonirrings.com>
+Build-Depends: debhelper-compat (= 13), cargo, pkg-config, libssl-dev
+Standards-Version: 4.7.0
+Rules-Requires-Root: no
+
+Package: telegrab
+Architecture: any
+Depends: ${shlibs:Depends}, ${misc:Depends}, adduser
+Recommends: postgresql, caddy
+Description: telegra.ph comic downloader with a web reader
+ Telegrab fetches comics from telegra.ph pages, downloads their images,
+ archives them as CBZ files and serves a virtualized web reader (gallery,
+ lightbox, OPDS feeds for e-readers). The backend is a GraphQL + OPDS
+ service; the frontend is a static SPA served by Caddy.

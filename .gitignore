@@ -58,3 +58,12 @@ report.*.json
 /server/data/
 
 resume.sh
+# deb packaging build artifacts (dpkg-buildpackage)
+/debian/tmp/
+/debian/stage/
+/debian/telegrab/
+/debian/files
+/debian/*.debhelper.log
+/debian/*.substvars
+/debian/debhelper-build-stamp
+/debian/.debhelper/

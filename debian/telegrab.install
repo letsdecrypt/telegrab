@@ -1,0 +1,6 @@
+usr/bin/telegrab
+usr/share/telegrab/web
+etc/systemd/system/telegrab.service
+etc/systemd/system/telegrab.socket
+etc/telegrab/configuration/base.yaml
+etc/telegrab/configuration/production.yaml

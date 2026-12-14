@@ -1,0 +1,21 @@
+# Production overrides for the packaged deployment.
+#
+# 1. Set base_url to the public address readers reach (used for OPDS feed
+#    links and redirects). If Caddy terminates TLS in front, point it at
+#    http://127.0.0.1:9000 and set base_url to the https:// public URL.
+# 2. Fill in database credentials; the DB must exist before first start.
+# 3. Set admin_token to protect mutations, or leave empty for open access.
+
+application:
+  base_url: "http://YOUR-HOST.example.com"
+
+database:
+  host: "localhost"
+  port: 5432
+  database_name: "telegrab"
+  username: "telegrab"
+  password: "CHANGE-ME"
+  require_ssl: false
+
+auth:
+  admin_token: "CHANGE-ME"

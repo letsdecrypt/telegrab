@@ -1,0 +1,36 @@
+application:
+  listeners:
+    - type: "tcp"
+      address: "127.0.0.1:9000"
+    # - type: "uds"
+    #   address: "/run/telegrab/telegrab.sock"
+    # - type: "uds"
+    #   address: "/run/telegrab/telegrab2.sock"
+  base_url: "http://127.0.0.1:9000"
+database:
+  auto_migrate: true
+  max_connections: 10
+  min_connections: 2
+http_client:
+  connect_timeout_secs: 30
+  timeout_secs: 60
+  max_connections: 100
+  pool_enabled: true
+  user_agent: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/161.0.0.0 Safari/537.36 Edg/161.0.0.0"
+worker:
+  count: 0
+  max_completed_tasks: 100
+  auto_cleanup_interval_secs: 60
+  max_total_tasks: 1000
+pic_dir: "/var/lib/telegrab/data/pic"
+cbz_dir: "/var/lib/telegrab/data/cbz"
+logger:
+  pretty_backtrace: true
+  level: info
+  format: pretty
+
+# Admin token authentication. When set (non-empty), all GraphQL mutations
+# require the same value in the X-Admin-Token request header. Queries and
+# subscriptions stay public. Leave empty/omitted to disable.
+auth:
+  admin_token: ""
