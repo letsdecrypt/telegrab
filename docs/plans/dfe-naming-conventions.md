@@ -1,5 +1,7 @@
 # DFE 命名与模块组织约定
 
+> **实施状态（2026-12-28）**：crate 拆分、SQL/DB/GraphQL 命名迁移与前端 `docId → albumId` 已完成；§1–§8 的“当前/改为”对照保留为改造前记录。**例外**：`TaskType::DocDownload` 与配置键 `worker.concurrency.doc_download` 为兼容历史 task JSON 保留；`generateDocPath`/`docPath` 可选改名未执行；`web/schema.graphql` 已是 `albumId`。
+>
 > 本文档定义 telegrab DFE 改造中的函数命名、模块组织、SQL 生成约定。
 > 与 `dfe-business-model.md` 配套使用；crate 布局以业务建模 §5.1 为准：
 > `telegrab-domain`、`telegrab-model`、`telegrab-fx`、`telegrab-flows`、`telegrab-api`（二进制仍名 `telegrab`）、`telegrab-task`、`telegrabber`，迁移目录统一为 `server/migrations/`。
@@ -487,8 +489,8 @@ api/schema/ 按 GraphQL 操作类型分文件（mutation/query/subscription）�
 |---|---|
 | `GAlbum.doc_id`（GraphQL `docId`）、`GImage.doc_id` | 前端最后阶段一次性切换为 `albumId`（不保留 deprecated 别名） |
 | 前端 `Duplicates.tsx` / `BulkImport.tsx` 的 `docId` | `albumId`（`pnpm relay` 重新生成所有 `__generated__`） |
-| `web/src/utils.ts::generateDocPath` | `generateAlbumPath`（调用方 Gallery/Album/AlbumBrowse；prop 同步见前端方案） |
-| `AlbumImage.tsx`、`ThumbnailStrip.tsx`、`AlbumBrowse.tsx` 的 `docPath` prop | 若同步改名则 `albumPath`（三者全部核对） |
+| `web/src/utils.ts::generateDocPath` | 可选改 `generateAlbumPath`（**未执行**；调用方 Gallery/Album/AlbumBrowse，prop 同步见前端方案） |
+| `AlbumImage.tsx`、`ThumbnailStrip.tsx`、`AlbumBrowse.tsx` 的 `docPath` prop | 若同步改名则 `albumPath`（**未执行**，当前保留 `docPath`） |
 | OPDS 路由 `{doc_id}` | 可改 `{album_id}`（URL 外部可见，先确认阅读器链接兼容） |
 | 前端 `admin-albums.tsx` 方案 | 改为 `web/src/routes/admin/albums.tsx` 或 `admin.albums.tsx`，Route id `/admin/albums`，重新生成 `routeTree.gen.ts` |
 | 前端新增 `albumList` | 后端先加 GraphQL query + schema.graphql + `pnpm relay`；详见前端方案 |

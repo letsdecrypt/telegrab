@@ -1,5 +1,7 @@
 # DFE 前端改造方案
 
+> **实施状态（2026-12-28）**：`docId → albumId`、`albumList` + `AdminAlbums` + `/admin/albums` 路由、`schema.graphql`/Relay 同步、animal-island 全量 UI 重写均已完成；`web/src/components/ui/*` 与 shadcn/Radix/Tailwind/Geist/sonner/lucide 已移除。**未执行项**：可选的 `generateDocPath → generateAlbumPath` 改名（`utils.ts`/`docPath` 仍保留原名称）。本文档以下章节保留改造前的分析过程，实际 API 与页面实现以 `web/schema.graphql`、`web/src/components/AdminAlbums.tsx` 与 `web/agent.md` 为准。
+>
 > 本文档定义 telegrab 前端（`web/`）随 DFE 后端改造的同步调整方案。
 > 依赖后端 `dfe-business-model.md` 和 `dfe-naming-conventions.md` 完成；栈为 React 19 + Vite + Relay + TanStack Router（**不是 React Router**）。
 >
@@ -30,7 +32,7 @@
 
 ## 2. doc → album 命名
 
-### 2.1 `generateDocPath` → `generateAlbumPath`
+### 2.1 `generateDocPath` → `generateAlbumPath`（可选，未执行）
 
 ```ts
 // web/src/utils.ts
@@ -68,7 +70,7 @@ export function generateAlbumPath(album: { url: string }) {
 
 ### 2.2 GraphQL 字段 `docId` → `albumId`
 
-当前后端 `web/schema.graphql` 中 `Album.docId: Int!` 与 **`Image.docId: String!`（父 Album 的 Global ID）** 都暴露了 `docId`（`albumId` 尚不存在）。album 重命名后 schema 变为 `Album.albumId` / `Image.albumId`，Relay codegen 需重新生成所有 `__generated__` 文件。
+迁移前 `web/schema.graphql` 中 `Album.docId: Int!` 与 **`Image.docId: String!`（父 Album 的 Global ID）** 暴露 `docId`；迁移后 schema 已切换为 `Album.albumId` / `Image.albumId`（无 deprecated 别名），Relay 已重新生成所有 `__generated__` 文件。
 
 受影响文件（非生成代码）：
 - **`Duplicates.tsx`**：
@@ -144,6 +146,8 @@ type Query {
 后端实现要求（见业务建模流程 5b）：domain `normalize_pagination -> PageWindow`、`resolve_sort -> SortSpec`；fx 复用 `find_albums_filtered` / `count_albums_filtered`；api 新增 `album_admin_query.rs`，可选接入缓存；不经过 flow。需要单独测试 offset 分页、过滤/排序、空库、越界 page、`albumList` 与 `albumSearch` 的差异。
 
 ### 3.3 前端新增组件
+
+> 已实现说明：实际 `web/src/components/AdminAlbums.tsx` 使用 animal-island `Table` / `Pagination` / `Select` / `Tag` / `Title` / `Divider` / `Button`，支持 page/pageSize/status 筛选与刷新，不依赖示例中未使用的 `AlbumFragment` 导入；以下代码仅为最初的接口形状示例。
 
 **`web/src/components/AdminAlbums.tsx`**（修正生成类型导入路径）：
 
@@ -297,16 +301,16 @@ Duplicates.tsx / BulkImport.tsx 中 docId → albumId
 pnpm build（含 relay validate + tsc）通过
 ```
 
-## 5. 前端改造顺序
+## 5. 前端改造顺序（已完成）
 
 ```
-1. 后端完成 album 命名迁移 + albumList API（后端阶段保持 `docId` 字段不变，避免中途破坏当前前端）
-   → 前端阶段同一步切换 `Album.docId`/`Image.docId` → `albumId`，并导出/更新 web/schema.graphql（不保留 deprecated 别名）
-2. 前端执行 ./scripts/sync-schema.sh --relay（或 pnpm relay）
-3. 前端改 generateDocPath → generateAlbumPath（3 个直接调用方；若改 prop 再改 AlbumImage/ThumbnailStrip/AlbumBrowse）
-4. 前端改 docId → albumId（Duplicates.tsx、BulkImport.tsx）
-5. 前端新增 AdminAlbums.tsx + routes/admin/albums.tsx + 导航入口
-6. pnpm relay && pnpm build 验证；提交 schema.graphql 与生成物
+1. 后端完成 album 命名迁移 + albumList API（已完成）
+   → 前端同一步切换 Album.docId/Image.docId → albumId，并更新 web/schema.graphql（无 deprecated 别名）
+2. 前端执行 ./scripts/sync-schema.sh --relay（已完成）
+3. generateDocPath → generateAlbumPath（可选，未执行；保留原函数/prop 名称）
+4. Duplicates.tsx / BulkImport.tsx 等 docId → albumId（已完成）
+5. 新增 AdminAlbums.tsx + routes/admin/albums.tsx + Header 管理入口（已完成）
+6. pnpm relay && pnpm build 验证通过；schema.graphql 与生成物已提交
 ```
 
 **关键依赖**：前端改造必须在后端 schema 变更后执行——`pnpm relay` 依赖 `web/schema.graphql` 已更新，且后端应避免在未通知前端的情况下删除旧字段。

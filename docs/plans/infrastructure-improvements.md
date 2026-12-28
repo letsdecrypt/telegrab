@@ -1,5 +1,18 @@
 # 基础设施改进需求
 
+> **实施状态（2026-12-28）**：本文档为非 DFE 基础设施改进清单，以下 1–9 节保留实施前分析；大部分已落地：
+>
+> - ✅ 迁移集中到 `server/migrations/`、album 迁移、备份脚本 `scripts/backup_db.sh` + systemd timer + deb 打包、迁移测试
+> - ✅ systemd `Type=notify`、`READY=1`、集中 watchdog 心跳、panic 日志清理（详见 `server/README.md`、`contrib/README.md`）
+> - ✅ 健康检查 `/api/health/live`、`/api/health/ready`（DB + 可选 cache 状态）
+> - ✅ 配置文档 `docs/configuration.md`（cache/worker/auth/logger/部署/备份）
+> - ✅ 生产默认 JSON 日志（`server/configuration/production.yaml`）、request_id span 保留
+> - ✅ CI `cargo-audit`
+> - ✅ 可选缓存层（Garnet/Redis RESP，fail-open，详见 `dfe-cache-plan.md`）
+> - ✅ model/fx/domain feature gate 与 `telegrabber` 依赖裁剪
+>
+> 未完成/非阻塞：domain/flows/fx 细粒度错误类型完全统一、缓存命中指标与日志采样、日志级别热调整、进一步编译性能优化。
+>
 > 本文档列出 telegrab 项目的非 DFE 架构类基础设施改进需求。
 > 与 DFE 改造基本正交，但“迁移管理”是 crate 重命名/DB 迁移的前置条件；其余项可独立规划、独立执行。
 > 每项标注优先级和预估工作量。配套：`dfe-cache-plan.md`（可选缓存层）。
@@ -343,7 +356,7 @@ async fn ready(State(state): State<AppState>) -> Result<Json<HealthStatus>, ApiE
 
 ### 8.1 问题（修正旧文档事实）
 
-- 日志格式支持 compact/pretty/json；当前 `base.yaml` 与 `production.yaml` 未覆盖 `logger.format`，默认实际是 `pretty`（`production.yaml` 未设 json），不适合日志聚合；建议生产默认 `json`（需同步修改配置）。
+- 日志格式支持 compact/pretty/json；分析时 `base.yaml` 与 `production.yaml` 未覆盖 `logger.format`，默认是 `pretty`。**已实施**：`server/configuration/production.yaml` 已设 `logger.format: json`。
 - **request ID 已经注入 tracing span**：`telegrab/src/startup.rs::register_layer` 使用 `TraceLayer::make_span_with` 创建 `http-request` span 并从 request extension 读取 `TeleGrabRequestId`，`middleware/request_id.rs` 生成/校验 ID 并写入 response header；按 axum 层顺序 request_id middleware 位于 TraceLayer 外层，extension 在 span 创建前写入。旧文档“未注入 tracing span”判断错误。
   - 可改进点：当前使用 `error_span!`（所有请求以 ERROR 级别 span），可改为合理级别（如 `info`/`debug` 或按状态动态）并确保业务日志继承 request_id；返回体/错误响应可附带 request_id 便于排查。
 - 无日志级别动态调整机制（可选）。

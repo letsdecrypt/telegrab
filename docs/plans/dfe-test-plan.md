@@ -1,8 +1,9 @@
 # DFE 测试方案
 
+> **实施状态（2026-12-28）**：DFE 分层测试已落地。当前 `cargo test --all-features` 为 **56 passed / 0 failed / 6 ignored**；ignored 集成测试覆盖真实 PostgreSQL（迁移、album 过滤、OPDS 可见性等）与可选 Garnet/Redis（`TELEGRAB_TEST_REDIS_URL`，未设置时跳过），测试文件位于 `telegrab-domain/tests`、`telegrab-flows/tests`、`telegrab-fx/tests/{album_filter,archiver,cache_garnet,migration,opds_visibility,parser}.rs`、`telegrab-task/tests/queue.rs`。CI 已运行 `cargo test --all-features`、`cargo test --all-features -- --ignored` 与 schema sync check。以下章节保留设计阶段说明（含“38 个测试/无集成测试”等改造前基线，已过时）。
+>
 > 本文档定义 telegrab 系统的测试策略，覆盖 DFE 各层。
 > 核心约束：**不联网、不依赖外部网络、数据库用真实 PostgreSQL 临时建删；可选缓存用内存 fake 单测，Garnet/Redis 集成测试按环境变量可选启用**。
-> 基线（当前仓库）：38 个测试分布在 8 个文件（含 `telegrab-core/tests/{archiver,parser,tag_suggestion}.rs`、`telegrab-task/tests/queue.rs` 等已有集成测试，但没有 DB/API 集成测试）。CI 已有 `--ignored` 集成测试步骤和 Postgres service，但当前没有 `#[ignore]` 测试。
 
 ## 1. 测试分层
 

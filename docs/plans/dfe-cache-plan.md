@@ -1,5 +1,7 @@
 # 可选缓存层（Garnet / Redis RESP）设计
 
+> **实施状态（2026-12-28）**：已实现于 `telegrab-fx/src/cache/`（`CacheClient`/`CacheSettings`），api/worker 读写失效、OPDS 短 TTL 缓存、健康检查 `cache` 字段与 ignored 集成测试（`telegrab-fx/tests/cache_garnet.rs`，需 `TELEGRAB_TEST_REDIS_URL`）均已落地。实际健康状态枚举为 `disabled / connected / degraded`（熔断属于内部状态，不在 `/api/health/ready` 暴露）；`/api/health` 与 `/api/health/live` 返回静态 `OK`，只有 `/api/health/ready` 返回 JSON 状态。
+>
 > 目标：在部署环境配置了 Garnet（RESP 兼容 Redis）地址时，启动阶段尝试接入；接入成功则启用缓存，失败/未配置则自动降级为无缓存（Noop），**不影响启动与业务正确性**。
 > 缓存只是性能优化与可选能力，不是业务事实源；flow/domain 不感知缓存存在。
 
@@ -42,7 +44,7 @@ cache:
 - **启动不阻塞过久**：连接/PING 总超时 ≤ `connect_timeout_ms`（默认 500ms）；失败只记录 warn（含脱敏地址和错误类型），不阻止服务启动。
 - **动态启用**：配置了 URL 但启动时 Garnet 尚未就绪，后台可按间隔重试；一旦接入成功则启用缓存（满足“尝试接入，接入成功则启用”）。若不想引入后台重连，可先做启动一次性探测；建议保留重连，因为生产重启顺序不保证依赖就绪。
 - **运行时 fail-open**：任何缓存操作失败（超时、连接断开、序列化错误）都记录限频 warn/debug，业务请求回退数据库/直接跳过写入，不返回 500。
-- **健康检查**：`/api/health` 和 `/api/health/ready` 报告 cache 状态（`disabled/connected/degraded/circuit_open`），但 readiness 只依赖 DB；cache 故障不触发 systemd 重启。
+- **健康检查**：`/api/health/ready` 返回 `database` 与 `cache`（`disabled/connected/degraded`）状态；`/api/health` 与 `/api/health/live` 保持静态 `OK`。readiness 只依赖 DB；cache 故障不触发 systemd 重启。
 - **配置校验**：`url` 为空或合法 `redis://`/`rediss://` URL；超时 > 0；非法配置 fail-fast 或明确降级（建议启动时报错提示配置格式错误，而不是静默禁用 - 只有为空才禁用）。Garnet 一般本地/内网可不用 TLS；若需 TLS 用 `rediss://` 并按 redis crate TLS feature 配置。
 
 ## 2. DFE 分层中的缓存位置

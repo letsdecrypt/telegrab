@@ -26,7 +26,7 @@ database:
   username: "telegrab"
   password: "CHANGE-ME"
   require_ssl: false
-  auto_migrate: true         # 生产建议 false，由部署脚本显式执行 sqlx migrate run
+  auto_migrate: true         # 默认启动自动迁移；设 false 时改为手动 sqlx migrate run
   max_connections: 10
   min_connections: 2
 pic_dir: "/var/lib/telegrab/data/pic"
@@ -57,7 +57,7 @@ worker:
   concurrency:
     html_parse: 2
     html_parse_all: 1
-    doc_download: 2
+    doc_download: 2          # 历史配置键名：对应 TaskType::DocDownload（GraphQL ALBUM_DOWNLOAD），暂保留以兼容 task JSON
     pic_download: 10
     cbz_archive: 1
     scan_dir: 1
@@ -111,4 +111,4 @@ logger:
   - 复制 `contrib/backup.env.example` 为 `/etc/telegrab/backup.env`，填写 `DATABASE_URL`（权限 600）
   - 备份目录默认 `/var/backups/telegrab`，保留 14 天/14 份，可调 `BACKUP_DIR`、`BACKUP_RETENTION_DAYS`、`BACKUP_RETENTION_COUNT`
   - 建议把备份同步到另一块盘/另一台机器并定期恢复演练
-- 健康检查：`/api/health`、`/api/health/live`、`/api/health/ready`
+- 健康检查：`/api/health` 与 `/api/health/live` 返回 `OK`；`/api/health/ready` 检查 PostgreSQL 并返回 JSON（`status`、`database`、`cache`，cache 状态为 `disabled` / `connected` / `degraded`），DB 不可用时返回 503，cache 故障不影响 readiness

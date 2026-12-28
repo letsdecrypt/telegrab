@@ -1,5 +1,7 @@
 # DFE 业务建模文档
 
+> **实施状态（2026-12-28）**：本文档描述的 DFE 分层、9 个业务流程、album 状态机、双分页（`albums` 游标 + `albumList` offset）、OPDS `status >= 2`、缓存与 worker 改进均已实现；文中的“新增/待迁移/当前缺失”等表述属于设计阶段上下文，实现结果见 `design-decisions.md` §5。
+>
 > 本文档定义 telegrab 系统的业务流程模型，作为 DFE（Domain–Flow–Effects）架构改造的业务基础。
 > 代码重组前必须基于本文档确认流程边界，避免“换个目录放混乱”。
 >
@@ -42,7 +44,7 @@ DFE（Domain–Flow–Effects）是 Rust 后端服务架构提案，核心原则
 
 | 概念 | 说明 | 数据库实体 | 备注 |
 |---|---|---|---|
-| **Album** | 一本漫画/图集 | `album`（原 `doc`，待迁移） | 代码、DB、GraphQL 统一为 album |
+| **Album** | 一本漫画/图集 | `album`（原 `doc`，迁移已完成） | 代码、DB、GraphQL 统一为 album |
 | **Pic** | Album 下的单张图片 | `pic`（`album_id` 列） | 有 URL、seq、status（0=未下载, 1=已下载, 2=错误） |
 | **Tag** | 用户自定义分类标签 | `tag` / `album_tag` | Album 的附属属性，多对多 |
 | **Task** | 任务队列中的执行单元 | `task` | 异步操作载体，持久化于 DB + 内存队列 |
@@ -575,7 +577,7 @@ OPDS handler → fx::db::album::find_albums_filtered(pool, filter{status >= 2}, 
 | `telegrab-task` | `telegrab-task`（保留） | 队列、worker、persist、watcher；属于 **api/worker 适配层** | model、domain、fx、flows |
 | `telegrabber` | `telegrabber`（保留） | 独立 CLI | model、domain/fx/flows（按需） |
 
-> 当前 6 crate + 新增 domain/flows = 8 个 workspace crate；若希望减少 crate 数量，可接受的最小变体是 `flow` 与 `api` 同 crate，但不得再把 domain 规则放回 `telegrab-core` 与基础设施耦合。**选定本方案后所有文档以本表为准。**
+> 旧 6 crate（model/db/core/telegrab/task/telegrabber）经 `db → fx`、`telegrab → api`、撤销 `core` 并新增 `domain`/`flows` 后，实际为 **7 个 workspace crate**（model/domain/fx/flows/api/task/telegrabber）。若希望减少 crate 数量，可接受的最小变体是 `flow` 与 `api` 同 crate，但不得再把 domain 规则放回 `telegrab-core` 与基础设施耦合。**当前已按本表实施。**
 > `domain` 不得直接依赖 `telegrab-model`（因为 model 带 sqlx/async-graphql derive）；需要实体数据时使用 domain 自有输入结构/原始字段，由 flow/api 做映射。
 
 ### 5.2 模块结构
@@ -674,10 +676,10 @@ ALTER SEQUENCE doc_id_seq RENAME TO album_id_seq;
 - `telegrab-model/src/entity/doc.rs` → `entity/album.rs`，`Doc` → `Album`，`ShimDoc` → `ShimAlbum`
 - `telegrab-model/src/dto/doc.rs` → `dto/album.rs`，`CreateDocReq` → `CreateAlbumReq` 等（`AlbumFilter` 已是 album 命名）
 - `telegrab-db`（新 fx）`src/doc.rs` → `db/album.rs`
-- GraphQL `Album.docId` → `Album.albumId`，同时 **`Image.docId`（父 Album Global ID）→ `Image.albumId`**（当前 `web/schema.graphql` 确实暴露 `Album.docId: Int!` 与 `Image.docId: String!`，必须改）
-  - **前端最后一步直接切换**：不保留 `docId` deprecated 别名/兼容窗口；后端开发阶段保持当前 GraphQL 字段不变，等前端重写阶段一次性同步后端 schema、`web/schema.graphql`、Relay 生成物和前端组件（`Album.docId`/`Image.docId` → `albumId`）。
-- 前端受影响：`Duplicates.tsx`、`BulkImport.tsx` 中的 `docId`（及所有 Relay `__generated__` 重新生成）
-- `generateDocPath` → `generateAlbumPath`（或保留函数名仅改内部语义；若改，调用方为 `Gallery.tsx`、`Album.tsx`、`AlbumBrowse.tsx`；prop `docPath` 在 `AlbumImage.tsx`、`ThumbnailStrip.tsx`、`AlbumBrowse.tsx` 中传递，按是否重命名 prop 决定同步范围）
+- GraphQL `Album.docId` → `Album.albumId`，同时 **`Image.docId`（父 Album Global ID）→ `Image.albumId`**（迁移前 `web/schema.graphql` 暴露 `Album.docId: Int!` 与 `Image.docId: String!`；迁移后已全部切换为 `albumId`）
+  - **前端最后一步直接切换**：不保留 `docId` deprecated 别名/兼容窗口；已在前后端同一步同步后端 schema、`web/schema.graphql`、Relay 生成物和前端组件（`Album.docId`/`Image.docId` → `albumId`）。
+- 前端受影响：`Duplicates.tsx`、`BulkImport.tsx` 中的 `docId`（及所有 Relay `__generated__` 重新生成）——迁移已完成；`generateDocPath` 可选改名未执行，当前仍保留原名称
+- `generateDocPath` → `generateAlbumPath`（可选，**未执行**；当前保留函数名与 `docPath` prop）
 - 检查 `controller/opds` 的 `{doc_id}` 路由参数命名、测试 fixture、脚本 SQL
 
 ### 6.3 迁移原则
@@ -700,15 +702,17 @@ ALTER SEQUENCE doc_id_seq RENAME TO album_id_seq;
 | `album` 重命名影响测试数据/脚本 | fixture、SQL、种子脚本遗漏 | 用 `rg 'doc|doc_id|Doc'` 生成清单逐项核对 |
 | 可选缓存故障 | Garnet/Redis 不可用不应影响主业务 | fail-open 降级 NoopCache；启动/运行时超时、熔断、后台重连；缓存不存唯一状态；详见 `dfe-cache-plan.md` |
 
-## 8. 执行顺序
+## 8. 执行顺序（已完成）
 
 ```
-1. 文档评审确认（当前版本）
-2. 基础设施前置：迁移目录集中到 server/migrations + backup/rollback 演练
-3. album 命名迁移（DB 迁移 + SQL/代码/GraphQL/前端）→ cargo test + 迁移测试 + 前端 relay/build
-4. DFE crate/目录重组（domain/fx/flows/api/model/task 边界）→ cargo build + test 验证
-5. 逐流程迁移（先只读流程 5/5b/8，再 4/6/7，最后 1a→1b→2a→2b→3）→ 每步集成测试
-6. 可选缓存层接入（配置后尝试连接 Garnet，成功才启用；失败自动降级）
-7. 基础设施其余项（systemd/错误处理/健康检查/CI/日志）→ 独立分支推进
-8. Worker 第二批改进（并发/持久化重试/死信/缓存失效钩子）→ 与 flow 迁移解耦后的独立分支
+1. 文档评审确认（已完成）
+2. 基础设施前置：迁移目录集中到 server/migrations + backup/rollback 演练（已完成）
+3. album 命名迁移（DB 迁移 + SQL/代码/GraphQL/前端）→ cargo test + 迁移测试 + 前端 relay/build（已完成）
+4. DFE crate/目录重组（domain/fx/flows/api/model/task 边界）→ cargo build + test 验证（已完成）
+5. 逐流程迁移（先只读流程 5/5b/8，再 4/6/7，最后 1a→1b→2a→2b→3）→ 每步集成测试（已完成）
+6. 可选缓存层接入（配置后尝试连接 Garnet，成功才启用；失败自动降级）（已完成）
+7. 基础设施其余项（systemd/错误处理/健康检查/CI/日志）→ 独立分支推进（已完成）
+8. Worker 第二批改进（并发/持久化重试/死信/缓存失效钩子）→ 与 flow 迁移解耦后的独立分支（已完成；Dead 前端暴露暂缓）
 ```
+
+> 非阻塞遗留：`TaskType::DocDownload` 内部名保留以兼容历史 task JSON；GraphQL Dead 暂映射 `FAILED`，前端尚未暴露 `DEAD`；`generateDocPath` 可选改名未执行。

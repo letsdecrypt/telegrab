@@ -1,5 +1,7 @@
-# 文档交叉验证请求
+# 文档交叉验证请求（历史快照）
 
+> **历史文档（2026-12-28 标注）**：本文是 DFE 改造前向另一个 AI 发出的交叉验证请求，文中“6 crate workspace”“38 个测试/无 DB/API 集成测试”“当前无缓存”“Doc 命名待迁移”等均为当时状态，现已过时。当前实现与验证结果见根 README、`docs/plans/design-decisions.md` §5 与 `docs/plans/dfe-test-plan.md`；本文仅保留作历史参考。
+>
 > 本文档用于向另一个 AI 提出请求，对 telegrab DFE 改造方案文档集进行交叉验证。
 > 将本文档连同 `docs/plans/` 下的全部文档一起提供给另一个 AI。
 

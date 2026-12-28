@@ -4,6 +4,7 @@
 > `@animal-island/styles@1.0.0-alpha.0`（`web/package.json` 精确锁定）。
 > 场景：telegrab `web/` 全量 UI 重写（React 19 + Relay + TanStack Router）。
 > 日期：2026-12-28。
+> 上游记录：animal-island `docs/ADOPTION-FEEDBACK.md`（2026-12-28 已提交）。
 
 ## 1. 已使用组件清单
 

@@ -1,5 +1,7 @@
 # 前端 UI 重写方案：使用 animal-island 组件库
 
+> **实施状态（2026-12-28）**：Phase 0–5 已完成，全部页面迁移到 animal-island，旧 UI 依赖与 `web/src/components/ui/` 已删除；组件库验证记录与缺口见 [`animal-island-verification.md`](./animal-island-verification.md)，上游反馈见 animal-island 仓库 `docs/ADOPTION-FEEDBACK.md`。下文保留迁移前基线、组件映射与阶段方案作为历史记录。
+>
 > 目标：在保持业务逻辑（Relay、TanStack Router、Zustand、hooks）不变的前提下，使用自研组件库
 > `/mnt/hitachi/Study/Components-Porting/animal-island` 重写 `web/` 的 UI 层，并系统性验证组件库能力。
 > 本文档与 `dfe-frontend-plan.md` 配套；`dfe-frontend-plan.md` 中的 album 命名与 `albumList` 改造仍然有效。

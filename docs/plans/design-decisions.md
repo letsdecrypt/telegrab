@@ -1,5 +1,6 @@
 # DFE 改造设计决策与差异说明
 
+> **实施状态（2026-12-28）**：DFE 后端改造、album 命名迁移、可选缓存、worker/基础设施改进与 animal-island 前端重写均已落地；本文档保留设计决策与差异说明，当前运行事实以代码、根 README、`web/agent.md`、`server/README.md` 为准。前端组件库缺口与验证见 `animal-island-verification.md`，上游反馈见 animal-island 仓库 `docs/ADOPTION-FEEDBACK.md`。
 > 本文档集中记录本轮对 telegrab DFE 方案的设计取舍、相对旧版文档的变化，以及新增可选缓存层的设计定位。
 > 具体细节分别落在 `dfe-business-model.md`、`dfe-naming-conventions.md`、`dfe-test-plan.md`、`dfe-frontend-plan.md`、`infrastructure-improvements.md`、`worker-improvements.md`、`dfe-cache-plan.md`。
 
@@ -103,9 +104,18 @@
 
 ## 5. 文档与实现状态
 
-本轮仅更新设计文档，尚未修改 Rust/TypeScript 代码。后续实现顺序见 `dfe-business-model.md` §8 与 `infrastructure-improvements.md` 优先级总览：
+**已实施（2026-12-28）**，提交顺序对应 `dfe-business-model.md` §8：
 
-```
-迁移准备/备份 → album 重命名 → DFE crate/目录重组 → 逐流程迁移（先只读再写入）
-→ 可选缓存层 → 基础设施其余项 → worker 第二批
-```
+| 阶段 | 状态 | 落点 |
+|---|---|---|
+| 迁移准备/备份 | 已完成 | `server/migrations/` 集中；`scripts/backup_db.sh` + systemd timer + deb 打包 |
+| album 命名迁移 | 已完成 | DB 迁移 `20261228000000_rename_doc_to_album.sql`；GraphQL `docId → albumId`（无 deprecated 别名）；前端一次性切换 |
+| DFE crate/目录重组 | 已完成 | `telegrab-model/domain/fx/flows/api/task/telegrabber`；`telegrabber` feature gate 去除 DB/GraphQL/cache/hash 依赖 |
+| 逐流程迁移 | 已完成 | flows 严格只读/计划；写操作在 api/worker/fx；`parse_flow` / 只读 album flows |
+| 可选缓存层 | 已完成 | `telegrab-fx::cache`（Garnet/Redis RESP，fail-open）+ api/worker 失效 + OPDS 缓存 + ignored 集成测试 |
+| 基础设施其余项 | 已完成 | systemd notify/watchdog、health live/ready、JSON 生产日志、panic 清理、CI cargo audit、配置文档 |
+| Worker 第二批改进 | 已完成（前端 Dead 暴露除外） | 并发上限、持久化退避重试、Dead（GraphQL 暂映射 `FAILED`）、CAS、服务端去重、超时/原子写 |
+| 前端 animal-island 重写 | 已完成 | `albumId`/`albumList`/AdminAlbums、全部路由 UI 迁移、移除 shadcn/Radix/Tailwind/Geist 等旧依赖 |
+| 组件库缺口 | 已记录，未上游修复 | 见 `animal-island-verification.md`；telegrab 保留最小本地 token wrapper |
+
+剩余非阻塞项：`generateDocPath` 可选改名未执行；前端 Dead 状态未暴露（GraphQL 暂映射 `FAILED`）；`pnpm lint` 历史债务；运行态视觉/交互验收与组件库上游缺口（Textarea/Label/深色主题等）。

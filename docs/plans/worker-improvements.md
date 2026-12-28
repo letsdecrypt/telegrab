@@ -1,5 +1,9 @@
 # Worker 任务队列改进方案
 
+> **实施状态（2026-12-28）**：以下多为改造前差距分析；已落地的核心项包括：任务超时 + 临时文件原子写入、按类型并发上限与优先级调度、持久化指数退避重试（`next_run_at` 迁移）、Dead 状态、CAS 状态转换、服务端（TaskType+目标）去重、`broadcast Lagged` 处理、进程重启 rehydrate、缓存失效钩子、队列单元测试。
+>
+> **未完成项**：GraphQL 暂把 Dead 映射为 `FAILED`，前端 `TaskStatus` 尚未暴露 `DEAD`；`taskStore` 的 `setTasks` 仅新增不更新、`cleanupCompleted` 删除 `FAILED`（`worker-improvements.md` §8 的前端低风险修复未执行）；worker 健康摘要接入心跳与更细指标仍为可选增强。
+>
 > 本文档分析 telegrab 当前 worker 任务队列实现与业界主流方案的差距，给出改进路径。
 > 与 DFE 改造基本正交，可独立执行第一批修复；第二批（并发/重试/死信/缓存失效）在 DFE flow/fx 迁移后进行，避免与 worker 调用点重写冲突。
 > 配套：`dfe-business-model.md`（流程/TaskType 映射/状态机）、`dfe-cache-plan.md`（缓存失效钩子）、`dfe-test-plan.md`、`infrastructure-improvements.md`。

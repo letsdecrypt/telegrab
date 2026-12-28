@@ -34,6 +34,8 @@ telegrab.example.com {
 }
 ```
 
+安装时会启用 `telegrab-backup.timer`（每日数据库备份）；复制 `contrib/backup.env.example` 为 `/etc/telegrab/backup.env` 并填写 `DATABASE_URL`（权限 600），详见 `docs/configuration.md`。
+
 升级：`dpkg -i` 新 deb 即可；`/etc/telegrab` 配置为 conffile（改动会被保留并提示冲突），`/var/lib/telegrab` 数据不动。
 
 ## 2. 手动布局（无 deb 时）
