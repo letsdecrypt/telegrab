@@ -1,6 +1,7 @@
 use crate::schema::helper::{ArcPgPool, ArcStates, ArcStoragePaths};
 use crate::schema::{AdminAuth, RelayTy, from_global_id, to_global_id};
 use async_graphql::{Context, ID, InputObject, Object, Result, SimpleObject};
+use telegrab_fx::cache::CacheClient;
 use telegrab_model::entity::task::Task;
 
 /// Per-album integrity summary
@@ -167,6 +168,9 @@ impl IntegrityMutation {
             }
         }
 
+        if let Ok(cache) = ctx.data::<CacheClient>() {
+            cache.bump_versions(&["albums", "opds", "stats"]).await;
+        }
         Ok(RepairAlbumPayload {
             enqueued_tasks: enqueued,
             reset_pics: reset,

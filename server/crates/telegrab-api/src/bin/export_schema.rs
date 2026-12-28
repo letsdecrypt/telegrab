@@ -8,6 +8,7 @@ use sqlx_postgres::{PgConnectOptions, PgPoolOptions};
 use std::sync::Arc;
 use telegrab_api::schema::create_schema;
 use telegrab_api::schema::helper::StoragePaths;
+use telegrab_fx::cache::CacheClient;
 use telegrab_task::QueueState;
 
 #[tokio::main]
@@ -25,6 +26,7 @@ async fn main() {
             pic_dir: String::new(),
             cbz_dir: String::new(),
         }),
+        CacheClient::disabled(),
     );
     println!("{}", schema.sdl());
 }

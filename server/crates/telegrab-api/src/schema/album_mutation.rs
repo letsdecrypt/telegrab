@@ -2,6 +2,7 @@ use crate::schema::album_query::Album;
 use crate::schema::helper::ArcStates;
 use crate::schema::{AdminAuth, ArcPgPool, from_global_id};
 use async_graphql::{Context, InputObject, Object, SimpleObject};
+use telegrab_fx::cache::CacheClient;
 use telegrab_model::dto::album::{CreateAlbumReq, UpdateAlbumReq};
 use telegrab_model::entity::album::Album as AlbumRow;
 use telegrab_model::entity::task::Task;
@@ -208,6 +209,18 @@ async fn import_album_or_existing(
     }
 }
 
+async fn invalidate_album_cache(ctx: &Context<'_>, include_tags: bool) {
+    if let Ok(cache) = ctx.data::<CacheClient>() {
+        if include_tags {
+            cache
+                .bump_versions(&["albums", "opds", "stats", "tags"])
+                .await;
+        } else {
+            cache.bump_versions(&["albums", "opds", "stats"]).await;
+        }
+    }
+}
+
 /// Mutations for album CRUD operations
 #[derive(Default)]
 pub struct AlbumMutation;
@@ -225,6 +238,9 @@ impl AlbumMutation {
         let client_mutation_id = input.client_mutation_id.clone();
         let new_album: CreateAlbumReq = input.into();
         let (album, duplicated) = import_album_or_existing(pool, &new_album.url).await?;
+        if !duplicated {
+            invalidate_album_cache(ctx, false).await;
+        }
         Ok(CreateAlbumPayload {
             album: album.into(),
             duplicated,
@@ -244,6 +260,7 @@ impl AlbumMutation {
         let client_mutation_id = input.client_mutation_id.clone();
         let new_doc: UpdateAlbumReq = input.into();
         let album = telegrab_fx::db::album::update_album_by_id(pool, id as i32, new_doc).await?;
+        invalidate_album_cache(ctx, false).await;
         Ok(UpdateAlbumPayload {
             album: album.into(),
             client_mutation_id,
@@ -265,6 +282,7 @@ impl AlbumMutation {
         if count == 0 {
             return Err(async_graphql::Error::new("No Album found"));
         }
+        invalidate_album_cache(ctx, true).await;
         Ok(DeleteAlbumPayload {
             deleted_id: input_id,
             client_mutation_id,
@@ -314,6 +332,9 @@ impl AlbumMutation {
             }
         }
 
+        if !added.is_empty() {
+            invalidate_album_cache(ctx, false).await;
+        }
         Ok(AddAlbumsPayload {
             added,
             duplicated,
@@ -343,6 +364,9 @@ impl AlbumMutation {
             } else {
                 deleted_ids.push(id_str);
             }
+        }
+        if !deleted_ids.is_empty() {
+            invalidate_album_cache(ctx, true).await;
         }
         Ok(DeleteAlbumsPayload {
             deleted_ids,

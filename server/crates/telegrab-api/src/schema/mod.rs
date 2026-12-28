@@ -1,6 +1,7 @@
 mod album_admin_query;
 mod album_mutation;
 mod album_query;
+mod cache_models;
 pub mod helper;
 mod image_query;
 mod integrity_query;

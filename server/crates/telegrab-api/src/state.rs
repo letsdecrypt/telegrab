@@ -2,6 +2,7 @@ use crate::configuration::Settings;
 use sqlx_postgres::{PgPool, PgPoolOptions};
 use std::sync::Arc;
 use std::time::Duration;
+use telegrab_fx::cache::CacheClient;
 use telegrab_fx::fetch::HttpClientManager;
 use telegrab_task::QueueState;
 use telegrab_task::graceful::GracefulShutdown;
@@ -12,6 +13,7 @@ pub struct AppState {
     pub shutdown: Arc<GracefulShutdown>,
     pub db_pool: PgPool,
     pub http_client: HttpClientManager,
+    pub cache: CacheClient,
     pub base_url: String,
     pub pic_dir: Arc<String>,
     pub cbz_dir: Arc<String>,
@@ -27,13 +29,14 @@ impl AppState {
             .min_connections(configuration.database.min_connections)
             .connect_with(configuration.database.with_db())
             .await?;
-        let queue_state = Arc::new(QueueState::with_pool(
-            configuration.worker.max_total_tasks,
-            Some(db_pool.clone()),
-        ));
+        let queue_state = Arc::new(
+            QueueState::with_pool(configuration.worker.max_total_tasks, Some(db_pool.clone()))
+                .with_concurrency_limits(configuration.worker.concurrency.to_limits()),
+        );
         let shutdown = Arc::new(GracefulShutdown::new());
 
         let http_client = HttpClientManager::new(Some(configuration.http_client.clone()));
+        let cache = CacheClient::new(configuration.cache.clone()).await;
 
         if configuration.database.auto_migrate {
             sqlx::migrate!("../../migrations")
@@ -47,6 +50,7 @@ impl AppState {
             shutdown,
             db_pool,
             http_client,
+            cache,
             base_url: configuration.application.base_url.clone(),
             pic_dir: Arc::new(configuration.pic_dir.clone()),
             cbz_dir: Arc::new(configuration.cbz_dir.clone()),

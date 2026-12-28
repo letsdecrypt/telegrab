@@ -20,6 +20,8 @@ pub fn app(state: AppState) -> Router {
         .nest("/resource", assets::routers(&state))
         .nest("/graphql", graphql::routers(&state))
         .route("/api/health", get(health_check::health))
+        .route("/api/health/live", get(health_check::live))
+        .route("/api/health/ready", get(health_check::ready))
         .nest("/opds", opds::routers())
         .with_state(state)
 }

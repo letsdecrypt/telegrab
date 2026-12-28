@@ -24,6 +24,7 @@ pub enum TaskStatus {
     Completed,
     Failed,
     Cancelled,
+    Dead,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -41,6 +42,9 @@ pub struct Task {
     pub retry_count: u32,
     /// Manual retries are unlimited; kept for the upcoming auto-retry policy
     pub max_retries: u32,
+    /// When set, a Pending task is scheduled for delayed retry at this time.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub next_run_at: Option<OffsetDateTime>,
 }
 
 impl Task {
@@ -56,6 +60,7 @@ impl Task {
             error: None,
             retry_count: 0,
             max_retries: 3,
+            next_run_at: None,
         }
     }
     pub fn new_html_parse_task(album_id: i32) -> Self {
@@ -88,20 +93,30 @@ impl Task {
     pub fn mark_processing(&mut self) {
         self.status = TaskStatus::Processing;
         self.started_at = Some(OffsetDateTime::now_utc());
+        self.next_run_at = None;
     }
     pub fn mark_completed(&mut self, result: Option<String>) {
         self.status = TaskStatus::Completed;
         self.completed_at = Some(OffsetDateTime::now_utc());
         self.result = result;
+        self.next_run_at = None;
     }
     pub fn mark_failed(&mut self, error: String) {
         self.status = TaskStatus::Failed;
         self.completed_at = Some(OffsetDateTime::now_utc());
         self.error = Some(error);
+        self.next_run_at = None;
+    }
+    pub fn mark_dead(&mut self, error: String) {
+        self.status = TaskStatus::Dead;
+        self.completed_at = Some(OffsetDateTime::now_utc());
+        self.error = Some(error);
+        self.next_run_at = None;
     }
     pub fn mark_cancelled(&mut self) {
         self.status = TaskStatus::Cancelled;
         self.completed_at = Some(OffsetDateTime::now_utc());
+        self.next_run_at = None;
     }
     /// Reset to Pending, counting one more retry. Only meaningful for
     /// Failed / Cancelled tasks.
@@ -111,6 +126,7 @@ impl Task {
         self.completed_at = None;
         self.result = None;
         self.error = None;
+        self.next_run_at = None;
         self.retry_count += 1;
     }
     pub fn description(&self) -> String {

@@ -1,8 +1,7 @@
 use std::string;
 
-use crate::{Result, backtrace};
+use crate::Result;
 use axum::{extract::FromRequest, http::StatusCode, response::IntoResponse};
-use colored::Colorize;
 use hyper::header::InvalidHeaderValue;
 use serde::Serialize;
 
@@ -169,8 +168,11 @@ impl IntoResponse for Error {
             ),
 
             Self::WithBacktrace { inner, backtrace } => {
-                println!("\n{}", inner.to_string().red().underline());
-                backtrace::print_backtrace(&backtrace).unwrap();
+                tracing::error!(
+                    error.msg = %inner,
+                    error.backtrace = %backtrace,
+                    "controller_error_with_backtrace"
+                );
                 (
                     StatusCode::BAD_REQUEST,
                     ErrorDetail::with_reason("Bad Request"),

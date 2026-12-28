@@ -42,6 +42,12 @@ jobs:
         run: cargo check --all
       - name: Clippy
         run: cargo clippy --all-targets --all-features --tests --benches -- -D warnings
+      - name: Security audit
+        run: |
+          if ! command -v cargo-audit >/dev/null 2>&1; then
+            cargo install cargo-audit --locked
+          fi
+          cargo audit --manifest-path Cargo.toml
       - name: Test (unit)
         run: cargo test --all-features
       - name: Test (integration)

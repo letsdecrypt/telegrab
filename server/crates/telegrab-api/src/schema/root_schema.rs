@@ -15,6 +15,7 @@ use crate::schema::task_subscription::TaskSubscription;
 use async_graphql::dataloader::{DataLoader, LruCache};
 use async_graphql::runtime::{TokioSpawner, TokioTimer};
 use async_graphql::{MergedObject, MergedSubscription, Request, Schema};
+use telegrab_fx::cache::CacheClient;
 
 pub type GallerySchema = Schema<QueryRoot, MutationRoot, SubscriptionRoot>;
 #[derive(MergedObject, Default)]
@@ -33,7 +34,12 @@ pub struct MutationRoot(AlbumMutation, TaskMutation, TagMutation, IntegrityMutat
 #[derive(MergedSubscription, Default)]
 pub struct SubscriptionRoot(TaskSubscription);
 
-pub fn create_schema(pool: ArcPgPool, states: ArcStates, paths: ArcStoragePaths) -> GallerySchema {
+pub fn create_schema(
+    pool: ArcPgPool,
+    states: ArcStates,
+    paths: ArcStoragePaths,
+    cache: CacheClient,
+) -> GallerySchema {
     // DataLoaders are NOT attached here: a schema-level loader would cache
     // across requests, and mutations would leave stale entries behind (reads
     // after an update kept returning old rows). The HTTP handler attaches a
@@ -46,6 +52,7 @@ pub fn create_schema(pool: ArcPgPool, states: ArcStates, paths: ArcStoragePaths)
     .data(pool)
     .data(states)
     .data(paths)
+    .data(cache)
     .finish()
 }
 

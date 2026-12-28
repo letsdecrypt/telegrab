@@ -8,6 +8,7 @@ use async_graphql::dataloader::{DataLoader, Loader, LruCache};
 use async_graphql::{ComplexObject, Context, ID, Object, SimpleObject};
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
+use telegrab_fx::cache::CacheClient;
 use telegrab_model::entity::tag::{Tag as TagEntity, TagWithAlbumCount};
 
 /// DataLoader for batch loading tags by their IDs
@@ -216,9 +217,19 @@ impl TagQuery {
     /// Get all tags
     async fn tags(&self, ctx: &Context<'_>) -> async_graphql::Result<Vec<Tag>> {
         let pool = ctx.data::<ArcPgPool>()?;
+        let cache = ctx.data::<CacheClient>()?;
+        if let Some(cached) = cache
+            .get_versioned_json::<Vec<TagWithAlbumCount>>("tags", "list")
+            .await
+        {
+            return Ok(cached.into_iter().map(Into::into).collect());
+        }
         let tags = telegrab_flows::tag_flow::get_all_tags(pool)
             .await
             .map_err(|e| async_graphql::Error::new(format!("{}", e)))?;
+        cache
+            .set_versioned_json("tags", "list", &tags, Some(300))
+            .await;
         let tag_gqls: Vec<Tag> = tags.into_iter().map(|t| t.into()).collect();
         Ok(tag_gqls)
     }

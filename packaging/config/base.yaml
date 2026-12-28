@@ -11,6 +11,14 @@ database:
   auto_migrate: true
   max_connections: 10
   min_connections: 2
+cache:
+  url: ""
+  key_prefix: "telegrab"
+  connect_timeout_ms: 500
+  op_timeout_ms: 200
+  default_ttl_secs: 300
+  reconnect_interval_secs: 60
+  schema_version: 1
 http_client:
   connect_timeout_secs: 30
   timeout_secs: 60
@@ -22,6 +30,16 @@ worker:
   max_completed_tasks: 100
   auto_cleanup_interval_secs: 60
   max_total_tasks: 1000
+  concurrency:
+    html_parse: 2
+    html_parse_all: 1
+    doc_download: 2
+    pic_download: 10
+    cbz_archive: 1
+    scan_dir: 1
+    remove_cbz: 2
+    fs_cbz_added: 2
+    fs_cbz_removed: 2
 pic_dir: "/var/lib/telegrab/data/pic"
 cbz_dir: "/var/lib/telegrab/data/cbz"
 logger:

@@ -103,7 +103,7 @@ impl TaskMutation {
                     });
                 }
                 let task = Task::new_html_parse_task(id as i32);
-                states.enqueue(task.clone()).await;
+                let task = states.enqueue(task).await;
                 let g_task = task.into();
                 Ok(EnqueueTaskPayload {
                     task: g_task,
@@ -118,7 +118,7 @@ impl TaskMutation {
                     });
                 }
                 let task = Task::new_pic_download_task(id as i32);
-                states.enqueue(task.clone()).await;
+                let task = states.enqueue(task).await;
                 let g_task = task.into();
                 Ok(EnqueueTaskPayload {
                     task: g_task,

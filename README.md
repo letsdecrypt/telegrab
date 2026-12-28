@@ -58,3 +58,5 @@ cd web && pnpm build                 # 前端静态产物（web/dist）
 见 [LICENSE](./LICENSE)。
 
 > AI生成
+
+配置项、环境变量、缓存与生产部署说明见 [docs/configuration.md](docs/configuration.md)。

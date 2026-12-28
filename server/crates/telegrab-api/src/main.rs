@@ -44,6 +44,9 @@ async fn main() -> ExitCode {
         }
     };
 
+    // Optional cache: if configured but unreachable, retry in the background.
+    app_state.cache.spawn_reconnect();
+
     // Task runtime (workers, cleanup loop, fs monitor) lives in telegrab-task,
     // decoupled from the HTTP server state.
     let task_ctx = TaskContext::new(
@@ -51,6 +54,7 @@ async fn main() -> ExitCode {
         app_state.shutdown.clone(),
         app_state.http_client.clone(),
         app_state.db_pool.clone(),
+        app_state.cache.clone(),
         app_state.pic_dir.clone(),
         app_state.cbz_dir.clone(),
     );

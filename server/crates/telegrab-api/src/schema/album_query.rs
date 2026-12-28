@@ -1,3 +1,4 @@
+use crate::schema::cache_models::CachedAlbumSearchResult;
 use crate::schema::image_query::Image;
 use crate::schema::image_query::{ImagesConnectionName, ImagesEdgeName};
 use crate::schema::tag_query::Tag;
@@ -10,6 +11,7 @@ use async_graphql::dataloader::{DataLoader, Loader, LruCache};
 use async_graphql::{ComplexObject, Context, ID, Object, OutputType, SimpleObject, connection};
 use std::collections::HashMap;
 use std::sync::Arc;
+use telegrab_fx::cache::CacheClient;
 use telegrab_model::Direction;
 use telegrab_model::SortOrder;
 use telegrab_model::dto::album::{AlbumSortBy, AlbumStatus};
@@ -349,13 +351,23 @@ impl AlbumQuery {
         #[graphql(desc = "Global ID of the album")] id: ID,
     ) -> async_graphql::Result<Album> {
         let (_, id) = from_global_id(id.0.as_str())?;
-        let loader = ctx.data::<DataLoader<AlbumLoader, LruCache>>()?;
-        let album = loader
-            .load_one(id as i32)
+        let id = id as i32;
+        let cache = ctx.data::<CacheClient>()?;
+        let cache_key = format!("album:{id}");
+        if let Some(row) = cache
+            .get_versioned_json::<AlbumRow>("albums", &cache_key)
             .await
-            .map_err(|e| async_graphql::Error::new(format!("{}", e)))?
-            .ok_or_else(|| async_graphql::Error::new("Album not found"))?;
-        Ok(album)
+        {
+            return Ok(row.into());
+        }
+        let pool = ctx.data::<ArcPgPool>()?;
+        let row = telegrab_flows::album_flow::get_album_by_id(pool, id)
+            .await
+            .map_err(|e| async_graphql::Error::new(format!("{}", e)))?;
+        cache
+            .set_versioned_json("albums", &cache_key, &row, Some(300))
+            .await;
+        Ok(row.into())
     }
 
     /// List all albums with cursor-based pagination.
@@ -594,6 +606,15 @@ impl AlbumQuery {
                     });
                 }
 
+                let cache = ctx.data::<CacheClient>()?;
+                let cache_key = format!("search:{kw}:{page}:{page_size}:{tag_ids:?}");
+                if let Some(cached) = cache
+                    .get_versioned_json::<CachedAlbumSearchResult>("albums", &cache_key)
+                    .await
+                {
+                    return Ok(cached.into_result());
+                }
+
                 let offset = (page - 1) * page_size;
                 let (docs, total) = if let Some(tags) = tag_ids {
                     (
@@ -621,17 +642,19 @@ impl AlbumQuery {
                     )
                 };
 
-                let albums: Vec<Album> = docs.into_iter().map(|album| album.into()).collect();
                 let total = total as i32;
                 let total_pages = (total + page_size - 1) / page_size;
-
-                Ok(AlbumSearchResult {
-                    albums,
+                let cached = CachedAlbumSearchResult {
+                    albums: docs,
                     total,
                     page,
                     page_size,
                     total_pages,
-                })
+                };
+                cache
+                    .set_versioned_json("albums", &cache_key, &cached, Some(60))
+                    .await;
+                Ok(cached.into_result())
             }
         }
     }

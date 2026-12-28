@@ -1,8 +1,10 @@
 //! Admin album list query (offset pagination, no keyword required).
 
-use crate::schema::album_query::{Album, AlbumSearchResult};
+use crate::schema::album_query::AlbumSearchResult;
+use crate::schema::cache_models::CachedAlbumSearchResult;
 use crate::schema::{ArcPgPool, RelayTy, from_global_id};
 use async_graphql::{Context, ID, Object};
+use telegrab_fx::cache::CacheClient;
 use telegrab_model::SortOrder;
 use telegrab_model::dto::album::{AlbumFilter, AlbumSortBy};
 
@@ -55,6 +57,20 @@ impl AlbumAdminQuery {
         );
         let window = telegrab_domain::pagination::normalize_pagination(page, page_size);
 
+        let page_size_out = window.limit as i32;
+        let page_out = ((window.offset / window.limit) + 1) as i32;
+        let cache = ctx.data::<CacheClient>()?;
+        let cache_key = format!(
+            "admin_list:{page}:{page_size}:{status:?}:{:?}:{sort_by:?}:{order:?}",
+            filter.tag_ids
+        );
+        if let Some(cached) = cache
+            .get_versioned_json::<CachedAlbumSearchResult>("albums", &cache_key)
+            .await
+        {
+            return Ok(cached.into_result());
+        }
+
         let total = telegrab_fx::db::album::count_albums_filtered(pool, &filter).await? as i32;
         let albums = telegrab_fx::db::album::find_albums_filtered(
             pool,
@@ -65,21 +81,21 @@ impl AlbumAdminQuery {
         )
         .await?;
 
-        let page_size_out = window.limit as i32;
-        let page_out = ((window.offset / window.limit) + 1) as i32;
         let total_pages = if total == 0 {
             0
         } else {
             (total + page_size_out - 1) / page_size_out
         };
-        let albums: Vec<Album> = albums.into_iter().map(Into::into).collect();
-
-        Ok(AlbumSearchResult {
+        let cached = CachedAlbumSearchResult {
             albums,
             total,
             page: page_out,
             page_size: page_size_out,
             total_pages,
-        })
+        };
+        cache
+            .set_versioned_json("albums", &cache_key, &cached, Some(60))
+            .await;
+        Ok(cached.into_result())
     }
 }

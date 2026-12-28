@@ -3,7 +3,10 @@ use secrecy::{ExposeSecret, SecretString};
 use serde::Deserialize;
 use serde_aux::field_attributes::deserialize_number_from_string;
 use sqlx_postgres::{PgConnectOptions, PgSslMode};
+use std::collections::HashMap;
+pub use telegrab_fx::cache::CacheSettings;
 pub use telegrab_fx::fetch::HttpClientSettings;
+use telegrab_task::TaskKind;
 
 pub fn get_configuration() -> Result<Settings, config::ConfigError> {
     // TELEGRAB_CONFIG_DIR overrides the default <cwd>/configuration lookup;
@@ -74,6 +77,8 @@ pub struct Settings {
     pub logger: LoggerSettings,
     #[serde(default)]
     pub auth: AuthSettings,
+    #[serde(default)]
+    pub cache: CacheSettings,
     pub pic_dir: String,
     pub cbz_dir: String,
 }
@@ -112,6 +117,75 @@ pub struct WorkerSettings {
     #[serde(default = "default_max_total_tasks")]
     #[serde(deserialize_with = "deserialize_number_from_string")]
     pub max_total_tasks: usize,
+    #[serde(default)]
+    pub concurrency: WorkerConcurrencySettings,
+}
+
+#[derive(Deserialize, Debug, Clone)]
+pub struct WorkerConcurrencySettings {
+    #[serde(default = "default_conc_parse")]
+    pub html_parse: usize,
+    #[serde(default = "default_conc_single")]
+    pub html_parse_all: usize,
+    #[serde(default = "default_conc_download")]
+    pub doc_download: usize,
+    #[serde(default = "default_conc_pic")]
+    pub pic_download: usize,
+    #[serde(default = "default_conc_single")]
+    pub cbz_archive: usize,
+    #[serde(default = "default_conc_single")]
+    pub scan_dir: usize,
+    #[serde(default = "default_conc_parse")]
+    pub remove_cbz: usize,
+    #[serde(default = "default_conc_parse")]
+    pub fs_cbz_added: usize,
+    #[serde(default = "default_conc_parse")]
+    pub fs_cbz_removed: usize,
+}
+
+fn default_conc_parse() -> usize {
+    2
+}
+fn default_conc_single() -> usize {
+    1
+}
+fn default_conc_download() -> usize {
+    2
+}
+fn default_conc_pic() -> usize {
+    10
+}
+
+impl Default for WorkerConcurrencySettings {
+    fn default() -> Self {
+        Self {
+            html_parse: default_conc_parse(),
+            html_parse_all: default_conc_single(),
+            doc_download: default_conc_download(),
+            pic_download: default_conc_pic(),
+            cbz_archive: default_conc_single(),
+            scan_dir: default_conc_single(),
+            remove_cbz: default_conc_parse(),
+            fs_cbz_added: default_conc_parse(),
+            fs_cbz_removed: default_conc_parse(),
+        }
+    }
+}
+
+impl WorkerConcurrencySettings {
+    pub fn to_limits(&self) -> HashMap<TaskKind, usize> {
+        HashMap::from([
+            (TaskKind::HtmlParse, self.html_parse.max(1)),
+            (TaskKind::HtmlParseAll, self.html_parse_all.max(1)),
+            (TaskKind::DocDownload, self.doc_download.max(1)),
+            (TaskKind::PicDownload, self.pic_download.max(1)),
+            (TaskKind::CbzArchive, self.cbz_archive.max(1)),
+            (TaskKind::ScanDir, self.scan_dir.max(1)),
+            (TaskKind::RemoveCbz, self.remove_cbz.max(1)),
+            (TaskKind::FSCbzAdded, self.fs_cbz_added.max(1)),
+            (TaskKind::FSCbzRemoved, self.fs_cbz_removed.max(1)),
+        ])
+    }
 }
 
 fn default_max_total_tasks() -> usize {
@@ -179,6 +253,7 @@ impl Default for WorkerSettings {
             max_completed_tasks: 100,
             auto_cleanup_interval_secs: 60,
             max_total_tasks: 1000,
+            concurrency: WorkerConcurrencySettings::default(),
         }
     }
 }

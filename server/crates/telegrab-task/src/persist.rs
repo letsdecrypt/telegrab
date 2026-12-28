@@ -26,8 +26,23 @@ pub async fn rehydrate(
 
     let open_tasks = task_repo::find_open(pool).await?;
     let requeued = open_tasks.len();
-    for task in open_tasks {
-        queue_state.push_memory(task).await;
+    let now = time::OffsetDateTime::now_utc();
+    for mut task in open_tasks {
+        if let Some(next_run_at) = task.next_run_at
+            && next_run_at > now
+        {
+            let delay =
+                std::time::Duration::from_secs((next_run_at - now).whole_seconds().max(0) as u64);
+            let queue_state = queue_state.clone();
+            tokio::spawn(async move {
+                tokio::time::sleep(delay).await;
+                task.next_run_at = None;
+                queue_state.push_memory(task).await;
+            });
+        } else {
+            task.next_run_at = None;
+            queue_state.push_memory(task).await;
+        }
     }
     if requeued > 0 {
         tracing::info!("rehydrated {} open task(s) from database", requeued);

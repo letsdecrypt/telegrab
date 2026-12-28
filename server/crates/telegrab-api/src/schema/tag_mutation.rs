@@ -3,6 +3,7 @@ use crate::schema::tag_query::{AlbumsForTagLoader, Tag};
 use crate::schema::{AdminAuth, ArcPgPool, from_global_id};
 use async_graphql::dataloader::{DataLoader, LruCache};
 use async_graphql::{Context, ID, InputObject, Object, SimpleObject};
+use telegrab_fx::cache::CacheClient;
 
 /// Input for creating a new tag
 #[derive(InputObject, Debug, Clone)]
@@ -104,6 +105,14 @@ pub struct RemoveTagFromAlbumPayload {
     pub client_mutation_id: Option<String>,
 }
 
+async fn invalidate_tag_cache(ctx: &Context<'_>) {
+    if let Ok(cache) = ctx.data::<CacheClient>() {
+        cache
+            .bump_versions(&["tags", "albums", "opds", "stats"])
+            .await;
+    }
+}
+
 /// Mutations for tag CRUD and album-tag association operations
 #[derive(Default)]
 pub struct TagMutation;
@@ -131,6 +140,7 @@ impl TagMutation {
         let tag = telegrab_fx::db::tag::create(pool, &input.name, input.description.as_deref())
             .await
             .map_err(|e| async_graphql::Error::new(format!("{}", e)))?;
+        invalidate_tag_cache(ctx).await;
 
         Ok(CreateTagPayload {
             tag: tag.into(),
@@ -167,6 +177,7 @@ impl TagMutation {
         )
         .await
         .map_err(|e| async_graphql::Error::new(format!("{}", e)))?;
+        invalidate_tag_cache(ctx).await;
 
         Ok(UpdateTagPayload {
             tag: tag.into(),
@@ -193,6 +204,7 @@ impl TagMutation {
         if count == 0 {
             return Err(async_graphql::Error::new("No tag found"));
         }
+        invalidate_tag_cache(ctx).await;
 
         Ok(DeleteTagPayload {
             deleted_id: input_id,
@@ -231,6 +243,8 @@ impl TagMutation {
             .await
             .map_err(|e| async_graphql::Error::new(format!("{}", e)))?;
 
+        invalidate_tag_cache(ctx).await;
+
         // Invalidate caches
         let tags_for_album_loader = ctx.data::<DataLoader<TagsForAlbumLoader, LruCache>>()?;
         tags_for_album_loader.clear_one(&(album_id as i32));
@@ -266,6 +280,7 @@ impl TagMutation {
                 "Tag not associated with this album",
             ));
         }
+        invalidate_tag_cache(ctx).await;
 
         // Invalidate caches
         let tag_for_album_loader = ctx.data::<DataLoader<TagsForAlbumLoader, LruCache>>()?;
@@ -357,6 +372,7 @@ impl TagMutation {
             albums_for_tag_loader.clear_one(&tag.tag_id);
         }
 
+        invalidate_tag_cache(ctx).await;
         Ok(BatchAddTagsPayload {
             added_tags,
             client_mutation_id,
@@ -422,6 +438,7 @@ impl TagMutation {
             albums_for_tag_loader.clear_one(&tag_id);
         }
 
+        invalidate_tag_cache(ctx).await;
         Ok(BatchTagAlbumsPayload {
             affected_albums: album_ids_num.len(),
             affected_tags: tag_ids_num.len(),

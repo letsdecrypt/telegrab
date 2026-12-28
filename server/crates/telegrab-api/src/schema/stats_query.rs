@@ -3,11 +3,13 @@
 use crate::schema::helper::ArcStoragePaths;
 use crate::schema::{ArcPgPool, album_query::Album};
 use async_graphql::{Context, Object, SimpleObject};
+use serde::{Deserialize, Serialize};
 use std::path::Path;
+use telegrab_fx::cache::CacheClient;
 use telegrab_model::entity::album::Album as AlbumRow;
 
 /// Aggregate library statistics
-#[derive(SimpleObject, Debug, Clone)]
+#[derive(SimpleObject, Debug, Clone, Serialize, Deserialize)]
 pub struct Stats {
     /// Total albums (docs)
     pub album_count: i64,
@@ -55,6 +57,10 @@ impl StatsQuery {
     async fn stats(&self, ctx: &Context<'_>) -> async_graphql::Result<Stats> {
         let pool = ctx.data::<ArcPgPool>()?;
         let paths = ctx.data::<ArcStoragePaths>()?;
+        let cache = ctx.data::<CacheClient>()?;
+        if let Some(cached) = cache.get_versioned_json::<Stats>("stats", "overview").await {
+            return Ok(cached);
+        }
 
         let row = sqlx::query_as::<_, (i64, i64, i64, i64, i64)>(
             "SELECT
@@ -75,7 +81,7 @@ impl StatsQuery {
         .await
         .unwrap_or((0, 0));
 
-        Ok(Stats {
+        let stats = Stats {
             album_count: row.0,
             image_count: row.1,
             tag_count: row.2,
@@ -84,7 +90,11 @@ impl StatsQuery {
             pic_bytes,
             cbz_bytes,
             storage_bytes: pic_bytes + cbz_bytes,
-        })
+        };
+        cache
+            .set_versioned_json("stats", "overview", &stats, Some(60))
+            .await;
+        Ok(stats)
     }
 
     /// Albums whose (page) titles normalize to the same string. Only groups

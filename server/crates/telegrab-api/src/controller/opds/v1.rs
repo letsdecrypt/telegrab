@@ -268,6 +268,14 @@ async fn acquisition_feed(
     id: &str,
     self_url: &str,
 ) -> Result<Response> {
+    let cache_key = format!("v1:{self_url}:{}", paginated.page);
+    if let Some(xml) = state
+        .cache
+        .get_versioned_json::<String>("opds", &cache_key)
+        .await
+    {
+        return Ok(xml_response(xml.into_bytes()));
+    }
     let mut buf = Vec::new();
     {
         let mut w = Writer::new_with_indent(Cursor::new(&mut buf), b' ', 2);
@@ -296,6 +304,11 @@ async fn acquisition_feed(
 
         w.write_event(Event::End(BytesEnd::new("feed")))?;
     }
+    let body = String::from_utf8(buf.clone()).unwrap_or_default();
+    state
+        .cache
+        .set_versioned_json("opds", &cache_key, &body, Some(60))
+        .await;
     Ok(xml_response(buf))
 }
 

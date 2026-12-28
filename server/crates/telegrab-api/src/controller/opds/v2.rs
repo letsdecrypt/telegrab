@@ -217,6 +217,15 @@ async fn build_acquisition_feed(
     title: &str,
     self_url: &str,
 ) -> Result<Response> {
+    let cache_key = format!("v2:{self_url}:{}", paginated.page);
+    if let Some(json) = state
+        .cache
+        .get_versioned_json::<String>("opds", &cache_key)
+        .await
+    {
+        let headers = [(header::CONTENT_TYPE, "application/opds+json; charset=utf-8")];
+        return Ok((headers, json).into_response());
+    }
     let entries = opds::resolve_entries(
         &state.db_pool,
         paginated.docs,
@@ -281,7 +290,13 @@ async fn build_acquisition_feed(
         facets: None,
     };
 
-    opds_json_response(&feed)
+    let json = serde_json::to_string(&feed)?;
+    state
+        .cache
+        .set_versioned_json("opds", &cache_key, &json, Some(60))
+        .await;
+    let headers = [(header::CONTENT_TYPE, "application/opds+json; charset=utf-8")];
+    Ok((headers, json).into_response())
 }
 
 // ── Publication builder ──────────────────────────────────

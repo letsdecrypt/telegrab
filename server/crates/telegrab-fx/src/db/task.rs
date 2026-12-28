@@ -15,6 +15,7 @@ fn status_to_str(status: TaskStatus) -> &'static str {
         TaskStatus::Completed => "Completed",
         TaskStatus::Failed => "Failed",
         TaskStatus::Cancelled => "Cancelled",
+        TaskStatus::Dead => "Dead",
     }
 }
 
@@ -25,6 +26,7 @@ fn status_from_str(s: &str) -> Option<TaskStatus> {
         "Completed" | "completed" => Some(TaskStatus::Completed),
         "Failed" | "failed" => Some(TaskStatus::Failed),
         "Cancelled" | "cancelled" => Some(TaskStatus::Cancelled),
+        "Dead" | "dead" => Some(TaskStatus::Dead),
         other => {
             tracing::warn!("unknown task status {other}");
             None
@@ -44,6 +46,7 @@ struct TaskRow {
     error: Option<String>,
     retry_count: i32,
     max_retries: i32,
+    next_run_at: Option<time::OffsetDateTime>,
 }
 
 impl TryFrom<TaskRow> for Task {
@@ -67,6 +70,7 @@ impl TryFrom<TaskRow> for Task {
             error: row.error,
             retry_count: row.retry_count.max(0) as u32,
             max_retries: row.max_retries.max(0) as u32,
+            next_run_at: row.next_run_at,
         })
     }
 }
@@ -75,8 +79,8 @@ impl TryFrom<TaskRow> for Task {
 pub async fn insert(pool: &PgPool, task: &Task) -> Result<(), sqlx::Error> {
     let task_type = serde_json::to_value(&task.task_type).expect("task_type serializes");
     query(
-        "INSERT INTO task (id, task_type, status, created_at, started_at, completed_at, result, error, retry_count, max_retries)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+        "INSERT INTO task (id, task_type, status, created_at, started_at, completed_at, result, error, retry_count, max_retries, next_run_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
          ON CONFLICT (id) DO NOTHING",
     )
     .bind(task.id.parse::<uuid::Uuid>().expect("task id is a uuid"))
@@ -89,6 +93,7 @@ pub async fn insert(pool: &PgPool, task: &Task) -> Result<(), sqlx::Error> {
     .bind(&task.error)
     .bind(task.retry_count as i32)
     .bind(task.max_retries as i32)
+    .bind(task.next_run_at)
     .execute(pool)
     .await?;
     Ok(())
@@ -99,7 +104,7 @@ pub async fn update_state(pool: &PgPool, task: &Task) -> Result<(), sqlx::Error>
     query(
         "UPDATE task
          SET status = $2, started_at = $3, completed_at = $4, result = $5, error = $6,
-             retry_count = $7
+             retry_count = $7, next_run_at = $8
          WHERE id = $1",
     )
     .bind(task.id.parse::<uuid::Uuid>().expect("task id is a uuid"))
@@ -109,9 +114,37 @@ pub async fn update_state(pool: &PgPool, task: &Task) -> Result<(), sqlx::Error>
     .bind(&task.result)
     .bind(&task.error)
     .bind(task.retry_count as i32)
+    .bind(task.next_run_at)
     .execute(pool)
     .await?;
     Ok(())
+}
+
+/// Persist a state transition only if the current row status equals
+/// `expected`. Returns false when another writer won the race.
+pub async fn update_state_cas(
+    pool: &PgPool,
+    task: &Task,
+    expected: TaskStatus,
+) -> Result<bool, sqlx::Error> {
+    let result = query(
+        "UPDATE task
+         SET status = $2, started_at = $3, completed_at = $4, result = $5, error = $6,
+             retry_count = $7, next_run_at = $8
+         WHERE id = $1 AND status = $9",
+    )
+    .bind(task.id.parse::<uuid::Uuid>().expect("task id is a uuid"))
+    .bind(status_to_str(task.status))
+    .bind(task.started_at)
+    .bind(task.completed_at)
+    .bind(&task.result)
+    .bind(&task.error)
+    .bind(task.retry_count as i32)
+    .bind(task.next_run_at)
+    .bind(status_to_str(expected))
+    .execute(pool)
+    .await?;
+    Ok(result.rows_affected() == 1)
 }
 
 /// Load a single task row by id.
@@ -147,7 +180,7 @@ pub async fn find_open(pool: &PgPool) -> Result<Vec<Task>, sqlx::Error> {
 /// Load the most recent finished tasks as restart history.
 pub async fn find_recent_finished(pool: &PgPool, limit: i64) -> Result<Vec<Task>, sqlx::Error> {
     let rows = query_as::<_, TaskRow>(
-        "SELECT * FROM task WHERE status IN ('Completed', 'Failed', 'Cancelled')
+        "SELECT * FROM task WHERE status IN ('Completed', 'Failed', 'Cancelled', 'Dead')
          ORDER BY completed_at DESC NULLS LAST LIMIT $1",
     )
     .bind(limit)

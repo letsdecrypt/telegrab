@@ -210,9 +210,19 @@ impl HttpClientManager {
             .bytes()
             .await
             .map_err(|e| DownloadError::IOError(format!("Failed to read response bytes: {}", e)))?;
-        tokio::fs::write(save_path_ref, &bytes)
-            .await
-            .map_err(|e| DownloadError::IOError(format!("Failed to write file: {}", e)))?;
+        // Write to a unique temp file then atomically rename so timeouts or
+        // crashes never leave a truncated final image.
+        let tmp_path = save_path_ref.with_extension(format!("part-{}", uuid::Uuid::new_v4()));
+        if let Err(e) = tokio::fs::write(&tmp_path, &bytes).await {
+            let _ = tokio::fs::remove_file(&tmp_path).await;
+            return Err(DownloadError::IOError(format!("Failed to write file: {e}")));
+        }
+        if let Err(e) = tokio::fs::rename(&tmp_path, save_path_ref).await {
+            let _ = tokio::fs::remove_file(&tmp_path).await;
+            return Err(DownloadError::IOError(format!(
+                "Failed to rename file: {e}"
+            )));
+        }
 
         let duration = start_time.elapsed();
         let speed = if duration.as_secs() > 0 {

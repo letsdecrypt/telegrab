@@ -8,3 +8,6 @@ database:
   username: "telegrab"
   password: "password"
   require_ssl: false
+
+logger:
+  format: json

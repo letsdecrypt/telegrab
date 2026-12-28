@@ -135,7 +135,10 @@ impl TaskSubscription {
                     };
                     Some(Ok(t_event))
                 }
-                Err(_) => None,
+                Err(err) => {
+                    tracing::warn!("task event subscription lagged or closed: {:?}", err);
+                    None
+                }
             }
         })
     }

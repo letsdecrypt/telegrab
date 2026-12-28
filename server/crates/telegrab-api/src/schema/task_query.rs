@@ -27,6 +27,31 @@ pub enum GTaskType {
     HtmlParseAll,
 }
 
+// GraphQL-facing task status. Keeps the published schema unchanged while
+// the backend introduces internal `Dead` (mapped to `FAILED` until frontend
+// adopts a `DEAD` value in the final frontend phase).
+#[derive(Debug, Clone, Copy, Eq, PartialEq, Enum)]
+#[graphql(name = "TaskStatus")]
+pub enum GTaskStatus {
+    Pending,
+    Processing,
+    Completed,
+    Failed,
+    Cancelled,
+}
+
+impl From<TaskStatus> for GTaskStatus {
+    fn from(status: TaskStatus) -> Self {
+        match status {
+            TaskStatus::Pending => Self::Pending,
+            TaskStatus::Processing => Self::Processing,
+            TaskStatus::Completed => Self::Completed,
+            TaskStatus::Failed | TaskStatus::Dead => Self::Failed,
+            TaskStatus::Cancelled => Self::Cancelled,
+        }
+    }
+}
+
 /// A background task record
 #[derive(Debug, Clone, SimpleObject)]
 #[graphql(name = "Task")]
@@ -38,7 +63,7 @@ pub struct GTask {
     /// Global ID of the associated entity (album or image), if applicable
     pub inner_id: Option<String>,
     /// Current status of the task
-    pub status: TaskStatus,
+    pub status: GTaskStatus,
     /// When the task was created
     pub created_at: OffsetDateTime,
     /// When the task started execution
@@ -111,7 +136,7 @@ impl From<Task> for GTask {
             id: val.id,
             task_type,
             inner_id,
-            status: val.status,
+            status: val.status.into(),
             created_at: val.created_at,
             started_at: val.started_at,
             completed_at: val.completed_at,

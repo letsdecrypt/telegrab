@@ -4,12 +4,12 @@
 //! part of M1 (see docs/plans/feature-plan.md).
 
 use dashmap::DashMap;
-use std::collections::VecDeque;
+use std::collections::{HashMap, VecDeque};
 use std::sync::Arc;
 use std::time::Duration;
 use telegrab_model::entity::task::{ActiveTaskInfo, QueueEvent, Task, TaskStatus, TaskType};
 use time::OffsetDateTime;
-use tokio::sync::{Notify, RwLock, broadcast};
+use tokio::sync::{Mutex as AsyncMutex, Notify, RwLock, broadcast};
 
 #[derive(Debug, Clone)]
 pub struct QueueState {
@@ -22,6 +22,112 @@ pub struct QueueState {
     /// When set, every enqueue / state transition / cleanup is persisted so
     /// the queue survives restarts (see `rehydrate`).
     db_pool: Option<sqlx_postgres::PgPool>,
+    /// Serializes enqueue check+insert to prevent concurrent duplicate jobs.
+    enqueue_lock: Arc<AsyncMutex<()>>,
+    concurrency_limits: Arc<HashMap<TaskKind, usize>>,
+    reserved_counts: Arc<DashMap<TaskKind, usize>>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum TaskKind {
+    HtmlParse,
+    HtmlParseAll,
+    DocDownload,
+    CbzArchive,
+    RemoveCbz,
+    ScanDir,
+    FSCbzAdded,
+    FSCbzRemoved,
+    PicDownload,
+}
+
+impl TaskKind {
+    pub fn from_type(task_type: &TaskType) -> Self {
+        match task_type {
+            TaskType::HtmlParse { .. } => Self::HtmlParse,
+            TaskType::HtmlParseAll => Self::HtmlParseAll,
+            TaskType::DocDownload { .. } => Self::DocDownload,
+            TaskType::CbzArchive { .. } => Self::CbzArchive,
+            TaskType::RemoveCbz { .. } => Self::RemoveCbz,
+            TaskType::ScanDir => Self::ScanDir,
+            TaskType::FSCbzAdded { .. } => Self::FSCbzAdded,
+            TaskType::FSCbzRemoved { .. } => Self::FSCbzRemoved,
+            TaskType::PicDownload { .. } => Self::PicDownload,
+        }
+    }
+
+    const PRIORITY: [TaskKind; 9] = [
+        TaskKind::HtmlParse,
+        TaskKind::HtmlParseAll,
+        TaskKind::DocDownload,
+        TaskKind::CbzArchive,
+        TaskKind::RemoveCbz,
+        TaskKind::FSCbzAdded,
+        TaskKind::FSCbzRemoved,
+        TaskKind::ScanDir,
+        TaskKind::PicDownload,
+    ];
+
+    fn default_limit(self) -> usize {
+        match self {
+            Self::HtmlParse => 2,
+            Self::HtmlParseAll => 1,
+            Self::DocDownload => 2,
+            Self::PicDownload => 10,
+            Self::CbzArchive => 1,
+            Self::ScanDir => 1,
+            Self::RemoveCbz => 2,
+            Self::FSCbzAdded => 2,
+            Self::FSCbzRemoved => 2,
+        }
+    }
+}
+
+fn default_concurrency_limits() -> HashMap<TaskKind, usize> {
+    [
+        TaskKind::HtmlParse,
+        TaskKind::HtmlParseAll,
+        TaskKind::DocDownload,
+        TaskKind::PicDownload,
+        TaskKind::CbzArchive,
+        TaskKind::ScanDir,
+        TaskKind::RemoveCbz,
+        TaskKind::FSCbzAdded,
+        TaskKind::FSCbzRemoved,
+    ]
+    .into_iter()
+    .map(|kind| (kind, kind.default_limit()))
+    .collect()
+}
+
+fn dedup_key(task_type: &TaskType) -> String {
+    match task_type {
+        TaskType::HtmlParse { id } => format!("html_parse:{id}"),
+        TaskType::HtmlParseAll => "html_parse_all".to_string(),
+        TaskType::DocDownload { id } => format!("doc_download:{id}"),
+        TaskType::PicDownload { id } => format!("pic_download:{id}"),
+        TaskType::CbzArchive { id } => format!("cbz_archive:{id}"),
+        TaskType::ScanDir => "scan_dir".to_string(),
+        TaskType::RemoveCbz { id } => format!("remove_cbz:{id}"),
+        TaskType::FSCbzAdded { path } => format!("fs_cbz_added:{path}"),
+        TaskType::FSCbzRemoved { path } => format!("fs_cbz_removed:{path}"),
+    }
+}
+
+fn allowed_transition(from: TaskStatus, to: TaskStatus) -> bool {
+    if from == to {
+        return true;
+    }
+    matches!(
+        (from, to),
+        (TaskStatus::Pending, TaskStatus::Processing)
+            | (TaskStatus::Pending, TaskStatus::Cancelled)
+            | (TaskStatus::Processing, TaskStatus::Completed)
+            | (TaskStatus::Processing, TaskStatus::Failed)
+            | (TaskStatus::Processing, TaskStatus::Pending)
+            | (TaskStatus::Failed, TaskStatus::Pending)
+            | (TaskStatus::Cancelled, TaskStatus::Pending)
+    )
 }
 
 impl Default for QueueState {
@@ -45,6 +151,20 @@ impl QueueState {
             notify: Arc::new(Notify::new()),
             max_total_tasks,
             db_pool,
+            enqueue_lock: Arc::new(AsyncMutex::new(())),
+            concurrency_limits: Arc::new(default_concurrency_limits()),
+            reserved_counts: Arc::new(DashMap::new()),
+        }
+    }
+
+    pub fn with_concurrency_limits(mut self, limits: HashMap<TaskKind, usize>) -> Self {
+        self.concurrency_limits = Arc::new(limits);
+        self
+    }
+
+    pub fn release_task_kind(&self, kind: TaskKind) {
+        if let Some(mut entry) = self.reserved_counts.get_mut(&kind) {
+            *entry = entry.saturating_sub(1);
         }
     }
 
@@ -158,7 +278,7 @@ impl QueueState {
             return Err(format!("task {task_id} not found"));
         };
         match task.status {
-            TaskStatus::Failed | TaskStatus::Cancelled => {}
+            TaskStatus::Failed | TaskStatus::Cancelled | TaskStatus::Dead => {}
             status => {
                 return Err(format!(
                     "task {task_id} is {:?}; only failed or cancelled tasks can be retried",
@@ -249,10 +369,49 @@ impl QueueState {
             .any(|r| matches!(r.value().task_type, TaskType::HtmlParseAll))
     }
     pub async fn update_task(&self, updated_task: Task) -> bool {
-        if let Some(pool) = &self.db_pool
-            && let Err(e) = telegrab_fx::db::task::update_state(pool, &updated_task).await
+        let previous = self.task_store.get(&updated_task.id).map(|r| r.status);
+        if let Some(from) = previous
+            && !allowed_transition(from, updated_task.status)
         {
-            tracing::warn!("persist task state {} failed: {}", updated_task.id, e);
+            tracing::warn!(
+                task_id = %updated_task.id,
+                from = ?from,
+                to = ?updated_task.status,
+                "rejected invalid task state transition"
+            );
+            return false;
+        }
+        if let Some(pool) = &self.db_pool {
+            let persisted = match previous {
+                Some(expected) => {
+                    match telegrab_fx::db::task::update_state_cas(pool, &updated_task, expected)
+                        .await
+                    {
+                        Ok(true) => true,
+                        Ok(false) => {
+                            tracing::warn!(
+                                "persist task state {} rejected by CAS (stale state)",
+                                updated_task.id
+                            );
+                            false
+                        }
+                        Err(e) => {
+                            tracing::warn!("persist task state {} failed: {}", updated_task.id, e);
+                            true
+                        }
+                    }
+                }
+                None => match telegrab_fx::db::task::update_state(pool, &updated_task).await {
+                    Ok(()) => true,
+                    Err(e) => {
+                        tracing::warn!("persist task state {} failed: {}", updated_task.id, e);
+                        true
+                    }
+                },
+            };
+            if !persisted {
+                return false;
+            }
         }
         self.task_store
             .insert(updated_task.id.clone(), updated_task.clone());
@@ -261,19 +420,68 @@ impl QueueState {
         }
         true
     }
-    /// Enqueue a task; persists the row first so a crash right after the
-    /// insert still re-runs the task on next startup.
-    pub async fn enqueue(&self, task: Task) {
+
+    async fn find_duplicate(&self, task: &Task) -> Option<Task> {
+        let key = dedup_key(&task.task_type);
+        {
+            let tasks = self.tasks.read().await;
+            if let Some(existing) = tasks.iter().find(|t| {
+                matches!(t.status, TaskStatus::Pending | TaskStatus::Processing)
+                    && dedup_key(&t.task_type) == key
+            }) {
+                return Some(existing.clone());
+            }
+        }
+        self.task_store.iter().find_map(|r| {
+            let t = r.value();
+            (matches!(t.status, TaskStatus::Pending | TaskStatus::Processing)
+                && dedup_key(&t.task_type) == key)
+                .then(|| t.clone())
+        })
+    }
+    /// Enqueue a task; returns an existing Pending/Processing task with the
+    /// same dedup key instead of creating a duplicate. Persists the row first
+    /// so a crash right after the insert still re-runs on next startup.
+    pub async fn enqueue(&self, task: Task) -> Task {
+        let _guard = self.enqueue_lock.lock().await;
+        if let Some(existing) = self.find_duplicate(&task).await {
+            tracing::debug!(
+                existing_id = %existing.id,
+                duplicate_id = %task.id,
+                "deduplicated enqueue request"
+            );
+            return existing;
+        }
         if let Some(pool) = &self.db_pool
             && let Err(e) = telegrab_fx::db::task::insert(pool, &task).await
         {
             tracing::warn!("persist new task {} failed: {}", task.id, e);
         }
-        self.push_memory(task).await;
+        self.push_memory(task.clone()).await;
+        task
     }
     pub async fn dequeue(&self) -> Option<Task> {
         let mut tasks = self.tasks.write().await;
-        tasks.pop_front()
+        for kind in TaskKind::PRIORITY {
+            let limit = self
+                .concurrency_limits
+                .get(&kind)
+                .copied()
+                .unwrap_or(usize::MAX);
+            let reserved = self.reserved_counts.get(&kind).map(|v| *v).unwrap_or(0);
+            if reserved >= limit {
+                continue;
+            }
+            if let Some(idx) = tasks
+                .iter()
+                .position(|t| TaskKind::from_type(&t.task_type) == kind)
+            {
+                let task = tasks.remove(idx)?;
+                *self.reserved_counts.entry(kind).or_insert(0) += 1;
+                return Some(task);
+            }
+        }
+        None
     }
     pub async fn wait_for_task(&self, timeout: Option<Duration>) -> bool {
         {
@@ -311,7 +519,9 @@ impl QueueState {
         for r in self.task_store.iter() {
             match r.value().status {
                 TaskStatus::Completed => completed_tasks.push(r.key().clone()),
-                TaskStatus::Failed => failed_tasks.push(r.key().clone()),
+                TaskStatus::Failed | TaskStatus::Cancelled | TaskStatus::Dead => {
+                    failed_tasks.push(r.key().clone())
+                }
                 _ => {}
             }
         }

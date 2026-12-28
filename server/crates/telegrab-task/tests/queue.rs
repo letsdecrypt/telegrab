@@ -4,7 +4,7 @@ use telegrab_model::entity::task::{Task, TaskStatus};
 use telegrab_task::QueueState;
 
 #[tokio::test]
-async fn enqueue_then_dequeue_preserves_fifo_order() {
+async fn enqueue_then_dequeue_honors_type_priority() {
     let q = QueueState::new(100);
     q.enqueue(Task::new_scan_dir_task()).await;
     q.enqueue(Task::new_html_parse_task(7)).await;
@@ -12,13 +12,14 @@ async fn enqueue_then_dequeue_preserves_fifo_order() {
     assert_eq!(q.size().await, 2);
     let first = q.dequeue().await.unwrap();
     let second = q.dequeue().await.unwrap();
+    // Higher-priority task types are dequeued first.
     assert!(matches!(
         first.task_type,
-        telegrab_model::entity::task::TaskType::ScanDir
+        telegrab_model::entity::task::TaskType::HtmlParse { id: 7 }
     ));
     assert!(matches!(
         second.task_type,
-        telegrab_model::entity::task::TaskType::HtmlParse { id: 7 }
+        telegrab_model::entity::task::TaskType::ScanDir
     ));
     assert!(q.dequeue().await.is_none());
 }
@@ -142,4 +143,79 @@ async fn retry_failed_task_requeues_and_counts_retries() {
 
     // retrying a Pending task is rejected
     assert!(q.retry_task(&task.id).await.is_err());
+}
+
+#[tokio::test]
+async fn enqueue_deduplicates_by_type_and_target() {
+    let q = QueueState::new(100);
+    let first = q.enqueue(Task::new_html_parse_task(7)).await;
+    let second = q.enqueue(Task::new_html_parse_task(7)).await;
+    assert_eq!(first.id, second.id);
+    assert_eq!(q.size().await, 1);
+
+    // Different task type for the same album is NOT a duplicate.
+    let download = q.enqueue(Task::new_doc_download_task(7)).await;
+    assert_ne!(first.id, download.id);
+    assert_eq!(q.size().await, 2);
+
+    // Global singleton task type deduplicates even without an id.
+    let scan1 = q.enqueue(Task::new_scan_dir_task()).await;
+    let scan2 = q.enqueue(Task::new_scan_dir_task()).await;
+    assert_eq!(scan1.id, scan2.id);
+    assert_eq!(q.size().await, 3);
+}
+
+#[tokio::test]
+async fn enqueue_deduplicates_against_processing_tasks() {
+    let q = QueueState::new(100);
+    let mut task = Task::new_pic_download_task(42);
+    let first = q.enqueue(task.clone()).await;
+    let dequeued = q.dequeue().await.unwrap();
+    assert_eq!(dequeued.id, first.id);
+    task.mark_processing();
+    assert!(q.update_task(task.clone()).await);
+
+    let duplicate = q.enqueue(Task::new_pic_download_task(42)).await;
+    assert_eq!(duplicate.id, task.id);
+    assert_eq!(q.size().await, 0);
+}
+
+#[tokio::test]
+async fn update_task_rejects_invalid_state_transitions() {
+    let q = QueueState::new(100);
+    let mut task = Task::new_scan_dir_task();
+    task.mark_completed(None);
+    q.seed_history(task.clone()).await;
+
+    task.mark_processing();
+    assert!(!q.update_task(task).await);
+}
+
+#[tokio::test]
+async fn priority_and_per_type_concurrency_limits() {
+    use std::collections::HashMap;
+    use telegrab_task::TaskKind;
+
+    let limits = HashMap::from([
+        (TaskKind::PicDownload, 1usize),
+        (TaskKind::HtmlParse, 1usize),
+    ]);
+    let q = QueueState::new(100).with_concurrency_limits(limits);
+    let _pic1 = q.enqueue(Task::new_pic_download_task(1)).await;
+    let pic2 = q.enqueue(Task::new_pic_download_task(2)).await;
+    let html = q.enqueue(Task::new_html_parse_task(9)).await;
+
+    // Higher-priority type is dequeued first despite being enqueued later.
+    let first = q.dequeue().await.unwrap();
+    assert_eq!(first.id, html.id);
+
+    // Only one PicDownload may run at a time.
+    let second = q.dequeue().await.unwrap();
+    assert_ne!(second.id, pic2.id);
+    assert!(q.dequeue().await.is_none());
+
+    // Releasing the slot allows the next PicDownload to start.
+    q.release_task_kind(TaskKind::PicDownload);
+    let third = q.dequeue().await.unwrap();
+    assert_eq!(third.id, pic2.id);
 }

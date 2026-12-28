@@ -5,6 +5,7 @@
 //! Depends on `telegrab-model` and `telegrab-domain`, never on flows/api.
 
 pub mod archive;
+pub mod cache;
 pub mod db;
 pub mod fetch;
 pub mod integrity;

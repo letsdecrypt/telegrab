@@ -1,7 +1,7 @@
 use crate::Result;
 use crate::TaskContext;
 use crate::graceful::{GracefulShutdown, TaskGuard};
-use crate::queue::QueueState;
+use crate::queue::{QueueState, TaskKind};
 use crate::watcher::scan_dir_recursive;
 use sqlx_postgres::PgPool;
 use std::collections::HashSet;
@@ -9,6 +9,7 @@ use std::io::{BufReader, Write};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
+use telegrab_fx::cache::CacheClient;
 use telegrab_fx::fetch::HttpClientManager;
 use telegrab_fx::util;
 use telegrab_model::entity::album::{Album, ComicInfo};
@@ -16,16 +17,28 @@ use telegrab_model::entity::pic::Pic;
 use telegrab_model::entity::task::{QueueEvent, Task, TaskStatus, TaskType};
 use zip::write::SimpleFileOptions;
 
+fn task_timeout(task_type: &TaskType) -> Duration {
+    match task_type {
+        TaskType::CbzArchive { .. } => Duration::from_secs(600),
+        TaskType::DocDownload { .. } => Duration::from_secs(300),
+        TaskType::HtmlParseAll => Duration::from_secs(600),
+        TaskType::ScanDir => Duration::from_secs(300),
+        _ => Duration::from_secs(120),
+    }
+}
+
 /// RAII guard that removes the active-task entry on drop,
 /// ensuring cleanup even if the worker panics mid-task.
 struct ActiveTaskGuard {
     queue_state: Arc<QueueState>,
     task_id: String,
+    kind: TaskKind,
 }
 
 impl Drop for ActiveTaskGuard {
     fn drop(&mut self) {
         self.queue_state.active_tasks.remove(&self.task_id);
+        self.queue_state.release_task_kind(self.kind);
         tracing::debug!("active task {} cleaned up by guard", self.task_id);
     }
 }
@@ -36,6 +49,7 @@ pub struct TaskWorker {
     shutdown: Arc<GracefulShutdown>,
     http_client: HttpClientManager,
     db_pool: PgPool,
+    cache: CacheClient,
     worker_id: usize,
     pic_dir: Arc<String>,
     cbz_dir: Arc<String>,
@@ -48,6 +62,7 @@ impl TaskWorker {
             shutdown: ctx.shutdown.clone(),
             http_client: ctx.http_client.clone(),
             db_pool: ctx.db_pool.clone(),
+            cache: ctx.cache.clone(),
             pic_dir: ctx.pic_dir.clone(),
             cbz_dir: ctx.cbz_dir.clone(),
             worker_id,
@@ -81,7 +96,8 @@ impl TaskWorker {
                             tracing::info!("Worker {} processed a task", self.worker_id);
                         }
                         Ok(Some(false)) => {
-                            // empty queue, wait for next task
+                            // Queue empty or all task types at concurrency limit.
+                            tokio::time::sleep(Duration::from_millis(100)).await;
                         }
                         Ok(None) => {
                             tracing::info!("Worker {} is shutting down, no more new tasks", self.worker_id);
@@ -112,7 +128,16 @@ impl TaskWorker {
             Some(mut task) => {
                 tracing::info!("Worker {} processing task: {:?}", self.worker_id, task);
                 task.mark_processing();
-
+                // Register active task + guard before the CAS so any early
+                // return (or panic) always cleans up active_tasks.
+                self.queue_state
+                    .register_active_task(&task, self.worker_id)
+                    .await;
+                let _active_guard = ActiveTaskGuard {
+                    queue_state: self.queue_state.clone(),
+                    task_id: task.id.clone(),
+                    kind: TaskKind::from_type(&task.task_type),
+                };
                 if !self.queue_state.update_task(task.clone()).await {
                     tracing::warn!(
                         "Worker {} can not update task {}, it may be processed by other worker",
@@ -121,36 +146,42 @@ impl TaskWorker {
                     );
                     return Ok(Some(false));
                 }
-                self.queue_state
-                    .register_active_task(&task, self.worker_id)
-                    .await;
-                // Cleanup active_tasks on panic; no-op double-remove if we unregister normally.
-                let _active_guard = ActiveTaskGuard {
-                    queue_state: self.queue_state.clone(),
-                    task_id: task.id.clone(),
-                };
-                let result = match &task.task_type {
-                    TaskType::HtmlParse { id: album_id } => {
-                        self.process_html_parse_task(album_id).await
+                let timeout_dur = task_timeout(&task.task_type);
+                let result = match tokio::time::timeout(timeout_dur, async {
+                    match &task.task_type {
+                        TaskType::HtmlParse { id: album_id } => {
+                            self.process_html_parse_task(album_id).await
+                        }
+                        TaskType::DocDownload { id: album_id } => {
+                            self.process_doc_download_task(album_id, &task.id).await
+                        }
+                        TaskType::PicDownload { id: pic_id } => {
+                            self.process_pic_download_task(pic_id).await
+                        }
+                        TaskType::CbzArchive { id: album_id } => {
+                            self.process_cbz_archive_task(album_id, &task.id).await
+                        }
+                        TaskType::ScanDir => self.process_scan_dir_task().await,
+                        TaskType::RemoveCbz { id: cbz_id } => {
+                            self.process_remove_cbz_task(cbz_id).await
+                        }
+                        TaskType::FSCbzAdded { path } => self.process_fs_cbz_added_task(path).await,
+                        TaskType::FSCbzRemoved { path } => {
+                            self.process_fs_cbz_removed_task(path).await
+                        }
+                        TaskType::HtmlParseAll => self.process_html_parse_all_task(&task.id).await,
                     }
-                    TaskType::DocDownload { id: album_id } => {
-                        self.process_doc_download_task(album_id, &task.id).await
-                    }
-                    TaskType::PicDownload { id: pic_id } => {
-                        self.process_pic_download_task(pic_id).await
-                    }
-                    TaskType::CbzArchive { id: album_id } => {
-                        self.process_cbz_archive_task(album_id).await
-                    }
-                    TaskType::ScanDir => self.process_scan_dir_task().await,
-                    TaskType::RemoveCbz { id: cbz_id } => {
-                        self.process_remove_cbz_task(cbz_id).await
-                    }
-                    TaskType::FSCbzAdded { path } => self.process_fs_cbz_added_task(path).await,
-                    TaskType::FSCbzRemoved { path } => self.process_fs_cbz_removed_task(path).await,
-                    TaskType::HtmlParseAll => self.process_html_parse_all_task(&task.id).await,
+                })
+                .await
+                {
+                    Ok(result) => result,
+                    Err(_) => Err(crate::Error::Message(format!(
+                        "task timed out after {}s",
+                        timeout_dur.as_secs()
+                    ))),
                 };
                 self.queue_state.unregister_active_task(&task.id).await;
+                let mut retry_delay: Option<u64> = None;
                 match result {
                     Ok(task_result) => {
                         task.mark_completed(task_result);
@@ -161,13 +192,48 @@ impl TaskWorker {
                         );
                     }
                     Err(err) => {
-                        task.mark_failed(err.to_string());
-                        tracing::warn!(
-                            "Worker {} processed task {} failed: {}",
-                            self.worker_id,
-                            task.id,
-                            err
+                        let message = err.to_string();
+                        let can_retry = telegrab_flows::task_flow::can_auto_retry(
+                            task.retry_count,
+                            task.max_retries,
                         );
+                        if can_retry && telegrab_flows::task_flow::is_transient_error(&message) {
+                            task.mark_requeued();
+                            task.error = Some(message.clone());
+                            let delay_secs =
+                                telegrab_flows::task_flow::retry_backoff_secs(task.retry_count);
+                            task.next_run_at = Some(
+                                time::OffsetDateTime::now_utc()
+                                    + time::Duration::seconds(delay_secs as i64),
+                            );
+                            retry_delay = Some(delay_secs);
+                            tracing::warn!(
+                                "Worker {} task {} failed transiently: {}; retry {}/{} in {}s",
+                                self.worker_id,
+                                task.id,
+                                message,
+                                task.retry_count,
+                                task.max_retries,
+                                delay_secs
+                            );
+                        } else if can_retry {
+                            task.mark_failed(message.clone());
+                            tracing::warn!(
+                                "Worker {} task {} failed permanently: {}",
+                                self.worker_id,
+                                task.id,
+                                message
+                            );
+                        } else {
+                            task.mark_dead(message.clone());
+                            tracing::error!(
+                                "Worker {} task {} exhausted retries ({}): {}",
+                                self.worker_id,
+                                task.id,
+                                task.max_retries,
+                                message
+                            );
+                        }
                     }
                 }
                 if !self.queue_state.update_task(task.clone()).await {
@@ -177,7 +243,19 @@ impl TaskWorker {
                         task.id
                     );
                 }
-                if let Err(err) = self
+                if let Some(delay_secs) = retry_delay {
+                    let queue_state = self.queue_state.clone();
+                    let mut delayed_task = task.clone();
+                    tokio::spawn(async move {
+                        tokio::time::sleep(Duration::from_secs(delay_secs)).await;
+                        if let Some(current) = queue_state.get_task(&delayed_task.id).await
+                            && current.status == TaskStatus::Pending
+                        {
+                            delayed_task.next_run_at = None;
+                            queue_state.push_memory(delayed_task).await;
+                        }
+                    });
+                } else if let Err(err) = self
                     .queue_state
                     .sender
                     .send(QueueEvent::TaskRemoved(task.id.clone()))
@@ -210,6 +288,7 @@ impl TaskWorker {
             &seqs,
         )
         .await?;
+        self.cache.bump_versions(&["albums", "opds", "stats"]).await;
         let cover_pic =
             telegrab_flows::download_flow::get_cover_pic_by_album_id(&self.db_pool, album.id)
                 .await?;
@@ -278,6 +357,7 @@ impl TaskWorker {
         {
             let _ = telegrab_fx::db::album::update_album_status(&self.db_pool, album.id, 2).await;
         }
+        self.cache.bump_versions(&["albums", "opds", "stats"]).await;
         Ok(None)
     }
     async fn inner_process_pic_download(
@@ -363,6 +443,7 @@ impl TaskWorker {
         self.queue_state
             .update_task_progress(task_id, progress)
             .await;
+        self.cache.bump_versions(&["albums", "opds", "stats"]).await;
         Ok(Some(format!(
             "{},{}/{}",
             save_dir.display(),
@@ -370,7 +451,7 @@ impl TaskWorker {
             total
         )))
     }
-    async fn process_cbz_archive_task(&self, id: &i32) -> Result<Option<String>> {
+    async fn process_cbz_archive_task(&self, id: &i32, task_id: &str) -> Result<Option<String>> {
         let mut album = telegrab_flows::album_flow::get_album_by_id(&self.db_pool, *id).await?;
         let pics = telegrab_flows::download_flow::get_pics_by_album_id(&self.db_pool, *id).await?;
         album.page_count = Some(pics.len() as i16);
@@ -395,6 +476,8 @@ impl TaskWorker {
         let zip_file_path = PathBuf::from(self.cbz_dir.as_ref()).join(cbz_full_filename.clone());
 
         let zip_file_path_clone = zip_file_path.clone();
+        let tmp_zip_path = zip_file_path.with_extension(format!("tmp-{task_id}"));
+        let tmp_zip_path_clone = tmp_zip_path.clone();
         let pic_dir_clone = pic_dir.clone();
         let xml_with_decl_clone = xml_with_decl.clone();
         let worker_id = self.worker_id;
@@ -412,7 +495,7 @@ impl TaskWorker {
                     return Ok(());
                 }
             };
-            let zip_file = std::fs::File::create(&zip_file_path_clone)?;
+            let zip_file = std::fs::File::create(&tmp_zip_path_clone)?;
             let mut zip_writer = zip::ZipWriter::new(zip_file);
             let simple_options = SimpleFileOptions::default();
 
@@ -439,7 +522,12 @@ impl TaskWorker {
                 std::io::copy(&mut reader, &mut zip_writer)?;
             }
 
-            zip_writer.finish().map_err(crate::Error::msg)?;
+            let zip_file = zip_writer.finish().map_err(crate::Error::msg)?;
+            drop(zip_file);
+            if let Err(e) = std::fs::rename(&tmp_zip_path_clone, &zip_file_path_clone) {
+                let _ = std::fs::remove_file(&tmp_zip_path_clone);
+                return Err(crate::Error::msg(e));
+            }
             Ok(())
         })
         .await
@@ -456,6 +544,7 @@ impl TaskWorker {
         } else {
             telegrab_fx::db::cbz::insert_cbz_with_album_id(&self.db_pool, *id, cbz_path).await?;
         }
+        self.cache.bump_versions(&["albums", "opds", "stats"]).await;
         Ok(None)
     }
     async fn process_scan_dir_task(&self) -> Result<Option<String>> {
@@ -474,6 +563,7 @@ impl TaskWorker {
                 telegrab_fx::db::cbz::insert_cbz(&self.db_pool, filename).await?;
             }
         }
+        self.cache.bump_versions(&["albums", "opds", "stats"]).await;
         Ok(None)
     }
     async fn process_remove_cbz_task(&self, cbz_id: &i32) -> Result<Option<String>> {
@@ -483,6 +573,7 @@ impl TaskWorker {
             tracing::warn!("Remove cbz {} failed: {}", cbz_id, err);
         }
         telegrab_fx::db::cbz::delete_cbz_by_id(&self.db_pool, *cbz_id).await?;
+        self.cache.bump_versions(&["albums", "opds", "stats"]).await;
         Ok(None)
     }
     async fn process_fs_cbz_added_task(&self, path: &str) -> Result<Option<String>> {
@@ -491,6 +582,7 @@ impl TaskWorker {
         if cbz_in_db.is_none() {
             telegrab_fx::db::cbz::insert_cbz(&self.db_pool, path.to_string()).await?;
         }
+        self.cache.bump_versions(&["albums", "opds", "stats"]).await;
         Ok(None)
     }
     async fn process_fs_cbz_removed_task(&self, path: &str) -> Result<Option<String>> {
@@ -499,6 +591,7 @@ impl TaskWorker {
         if let Some(cbz) = cbz_in_db {
             telegrab_fx::db::cbz::delete_cbz_by_id(&self.db_pool, cbz.id).await?;
         }
+        self.cache.bump_versions(&["albums", "opds", "stats"]).await;
         Ok(None)
     }
     async fn wait_for_current_tasks(&self) {

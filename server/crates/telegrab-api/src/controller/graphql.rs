@@ -23,6 +23,7 @@ pub fn routers(state: &AppState) -> Router<AppState> {
             pic_dir: state.pic_dir.as_ref().clone(),
             cbz_dir: state.cbz_dir.as_ref().clone(),
         }),
+        state.cache.clone(),
     ));
     // Subscriptions are read-only (GraphQL-over-WS only allows subscription
     // operations), so the WS service needs no admin authentication.
