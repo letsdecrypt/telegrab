@@ -51,7 +51,6 @@ const AlbumSearchTagsQuery = graphql`
     tags {
       id
       name
-      albumCount
     }
   }
 `;

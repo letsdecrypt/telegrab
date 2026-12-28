@@ -28,10 +28,8 @@ const TasksQuery = graphql`
     tasks {
       id
       taskType
-      innerId
       status
       createdAt
-      completedAt
       result
       error
       retryCount

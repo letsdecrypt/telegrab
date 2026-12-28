@@ -1,3 +1,4 @@
+/* eslint-disable react-hooks/incompatible-library -- @tanstack/react-virtual is incompatible with the React Compiler lint pass */
 import { graphql } from "relay-runtime";
 import { useLazyLoadQuery, usePaginationFragment } from "react-relay";
 import type { AlbumBrowseQuery as AlbumBrowseQueryType } from "./__generated__/AlbumBrowseQuery.graphql";

@@ -1,8 +1,18 @@
-import { useLazyLoadQuery } from "react-relay";
+import { graphql, useLazyLoadQuery } from "react-relay";
 import { X } from "@/lib/icons";
 import { Button, Input } from "@animal-island/react";
 import type { GalleryFilterPanelTagsQuery as GalleryFilterPanelTagsQueryType } from "./__generated__/GalleryFilterPanelTagsQuery.graphql";
-import { GalleryFilterPanelTagsQuery, EMPTY_GALLERY_FILTERS, type GalleryFilters } from "./galleryFilters";
+import { EMPTY_GALLERY_FILTERS, type GalleryFilters } from "./galleryFilters";
+
+const GalleryFilterPanelTagsQuery = graphql`
+  query GalleryFilterPanelTagsQuery {
+    tags {
+      id
+      name
+      albumCount
+    }
+  }
+`;
 
 const STATUS_OPTIONS: ReadonlyArray<{ value: number; label: string }> = [
   { value: 0, label: "Imported" },

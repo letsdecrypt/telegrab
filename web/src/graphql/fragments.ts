@@ -1,3 +1,4 @@
+/* eslint-disable relay/unused-fields -- shared fragments are consumed in other modules */
 import { graphql } from "relay-runtime";
 
 /**

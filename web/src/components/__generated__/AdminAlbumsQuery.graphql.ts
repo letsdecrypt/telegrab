@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<be1e6816dfa2317ba5eee06638e1eeee>>
+ * @generated SignedSource<<5f0072212f07ca327d309e54e8040c55>>
  * @lightSyntaxTransform
  */
 
@@ -25,7 +25,6 @@ export type AdminAlbumsQuery$data = {
       readonly url: string;
     }>;
     readonly page: number;
-    readonly pageSize: number;
     readonly total: number;
     readonly totalPages: number;
   };
@@ -156,13 +155,6 @@ v1 = [
         "alias": null,
         "args": null,
         "kind": "ScalarField",
-        "name": "pageSize",
-        "storageKey": null
-      },
-      {
-        "alias": null,
-        "args": null,
-        "kind": "ScalarField",
         "name": "totalPages",
         "storageKey": null
       }
@@ -188,16 +180,16 @@ return {
     "selections": (v1/*:: as any*/)
   },
   "params": {
-    "cacheID": "b379d7be4f57ed6e93d214ff11875146",
+    "cacheID": "354f4aa6b1afecd7477de86a3de5f09e",
     "id": null,
     "metadata": {},
     "name": "AdminAlbumsQuery",
     "operationKind": "query",
-    "text": "query AdminAlbumsQuery(\n  $page: Int!\n  $pageSize: Int!\n  $status: Int\n) {\n  albumList(page: $page, pageSize: $pageSize, status: $status) {\n    albums {\n      id\n      albumId\n      title\n      pageTitle\n      status\n      url\n      count\n    }\n    total\n    page\n    pageSize\n    totalPages\n  }\n}\n"
+    "text": "query AdminAlbumsQuery(\n  $page: Int!\n  $pageSize: Int!\n  $status: Int\n) {\n  albumList(page: $page, pageSize: $pageSize, status: $status) {\n    albums {\n      id\n      albumId\n      title\n      pageTitle\n      status\n      url\n      count\n    }\n    total\n    page\n    totalPages\n  }\n}\n"
   }
 };
 })();
 
-(node as any).hash = "5128d42c44d6dd1066c03f182e0e9ec7";
+(node as any).hash = "00d56cdca9ba8744823e3e71323f7940";
 
 export default node;

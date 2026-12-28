@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<7b6ceb5d2050ba00f23c1e15cf61c55d>>
+ * @generated SignedSource<<253d63a512e6e767f12f2860e807017d>>
  * @lightSyntaxTransform
  */
 
@@ -13,20 +13,14 @@ export type TaskType = "ALBUM_DOWNLOAD" | "ALBUM_PARSE" | "CBZ_ARCHIVE" | "FS_CB
 export type TaskCenterQuery$variables = Record<PropertyKey, never>;
 export type TaskCenterQuery$data = {
   readonly activeTasks: ReadonlyArray<{
-    readonly description: string;
-    readonly durationSecs: number;
     readonly progress: number | null | undefined;
-    readonly startedAt: any;
     readonly taskId: string;
     readonly taskType: TaskType;
-    readonly workerId: number;
   }>;
   readonly tasks: ReadonlyArray<{
-    readonly completedAt: any | null | undefined;
     readonly createdAt: any;
     readonly error: string | null | undefined;
     readonly id: string;
-    readonly innerId: string | null | undefined;
     readonly result: string | null | undefined;
     readonly retryCount: number;
     readonly status: TaskStatus;
@@ -67,13 +61,6 @@ v1 = [
         "alias": null,
         "args": null,
         "kind": "ScalarField",
-        "name": "innerId",
-        "storageKey": null
-      },
-      {
-        "alias": null,
-        "args": null,
-        "kind": "ScalarField",
         "name": "status",
         "storageKey": null
       },
@@ -82,13 +69,6 @@ v1 = [
         "args": null,
         "kind": "ScalarField",
         "name": "createdAt",
-        "storageKey": null
-      },
-      {
-        "alias": null,
-        "args": null,
-        "kind": "ScalarField",
-        "name": "completedAt",
         "storageKey": null
       },
       {
@@ -135,34 +115,6 @@ v1 = [
         "alias": null,
         "args": null,
         "kind": "ScalarField",
-        "name": "description",
-        "storageKey": null
-      },
-      {
-        "alias": null,
-        "args": null,
-        "kind": "ScalarField",
-        "name": "workerId",
-        "storageKey": null
-      },
-      {
-        "alias": null,
-        "args": null,
-        "kind": "ScalarField",
-        "name": "startedAt",
-        "storageKey": null
-      },
-      {
-        "alias": null,
-        "args": null,
-        "kind": "ScalarField",
-        "name": "durationSecs",
-        "storageKey": null
-      },
-      {
-        "alias": null,
-        "args": null,
-        "kind": "ScalarField",
         "name": "progress",
         "storageKey": null
       }
@@ -188,16 +140,16 @@ return {
     "selections": (v1/*:: as any*/)
   },
   "params": {
-    "cacheID": "b2a6e7ee62ae327fc209c58284520eef",
+    "cacheID": "1e41a3f74bf4981e2faa2e2561f3f39f",
     "id": null,
     "metadata": {},
     "name": "TaskCenterQuery",
     "operationKind": "query",
-    "text": "query TaskCenterQuery {\n  tasks {\n    id\n    taskType\n    innerId\n    status\n    createdAt\n    completedAt\n    result\n    error\n    retryCount\n  }\n  activeTasks {\n    taskId\n    taskType\n    description\n    workerId\n    startedAt\n    durationSecs\n    progress\n  }\n}\n"
+    "text": "query TaskCenterQuery {\n  tasks {\n    id\n    taskType\n    status\n    createdAt\n    result\n    error\n    retryCount\n  }\n  activeTasks {\n    taskId\n    taskType\n    progress\n  }\n}\n"
   }
 };
 })();
 
-(node as any).hash = "ed1668f1c272630a316c574944221dd7";
+(node as any).hash = "0aace225b923ff272b527b0137e2338e";
 
 export default node;

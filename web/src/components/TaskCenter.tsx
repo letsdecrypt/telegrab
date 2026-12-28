@@ -26,6 +26,7 @@ import { useTaskActions } from "../hooks/useTaskActions";
 import useTaskStore, {
   type Task,
   type TaskStatus,
+  type TaskType,
   type ActiveTask,
 } from "../stores/taskStore";
 import { TASK_TYPE_LABELS } from "@/constants";
@@ -37,10 +38,8 @@ const TasksQuery = graphql`
     tasks {
       id
       taskType
-      innerId
       status
       createdAt
-      completedAt
       result
       error
       retryCount
@@ -48,10 +47,6 @@ const TasksQuery = graphql`
     activeTasks {
       taskId
       taskType
-      description
-      workerId
-      startedAt
-      durationSecs
       progress
     }
   }
@@ -229,10 +224,30 @@ function TaskCenter() {
   // Initialize store with query data
   useEffect(() => {
     if (data?.tasks) {
-      setTasks(data.tasks as Task[]);
+      setTasks(
+        data.tasks.map((task) => ({
+          id: task.id,
+          taskType: task.taskType as TaskType,
+          status: task.status as TaskStatus,
+          createdAt: task.createdAt,
+          result: task.result,
+          error: task.error,
+          retryCount: task.retryCount,
+        })),
+      );
     }
     if (data?.activeTasks) {
-      setActiveTasks(data.activeTasks as ActiveTask[]);
+      setActiveTasks(
+        data.activeTasks.map((task) => ({
+          taskId: task.taskId,
+          taskType: task.taskType as TaskType,
+          description: "",
+          workerId: 0,
+          startedAt: "",
+          durationSecs: 0,
+          progress: task.progress,
+        })),
+      );
     }
   }, [data, setTasks, setActiveTasks]);
 

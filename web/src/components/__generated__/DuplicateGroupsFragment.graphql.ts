@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<ecded7c2a6f6f3de57e9071c1a172fda>>
+ * @generated SignedSource<<97ff003b233a10aa7afbf2616edb28e2>>
  * @lightSyntaxTransform
  */
 
@@ -15,7 +15,6 @@ export type DuplicateGroupsFragment$data = {
       readonly albumId: number;
       readonly count: number;
       readonly id: string;
-      readonly pageDate: any | null | undefined;
       readonly pageTitle: string | null | undefined;
       readonly title: string | null | undefined;
       readonly url: string;
@@ -105,13 +104,6 @@ const node: ReaderFragment = {
               "alias": null,
               "args": null,
               "kind": "ScalarField",
-              "name": "pageDate",
-              "storageKey": null
-            },
-            {
-              "alias": null,
-              "args": null,
-              "kind": "ScalarField",
               "name": "count",
               "storageKey": null
             }
@@ -126,6 +118,6 @@ const node: ReaderFragment = {
   "abstractKey": null
 };
 
-(node as any).hash = "972a7f48da303eeb5e5770891d02fdfc";
+(node as any).hash = "117fd31d18a791b1dea3882c70e41366";
 
 export default node;

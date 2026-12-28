@@ -4,7 +4,7 @@ import { fetchQuery } from "react-relay";
 import type { AlbumHeaderRandomAlbumQuery as AlbumHeaderRandomAlbumQueryType } from "./__generated__/AlbumHeaderRandomAlbumQuery.graphql";
 import { RelayEnvironment } from "@/relay/RelayEnvironment";
 import { graphql } from "relay-runtime";
-import { useHeader } from "@/contexts/HeaderContext";
+import { useHeader } from "@/contexts/header";
 import Timestamp from "./Timestamp";
 import { LayoutToggle } from "./LayoutToggle";
 import type { LayoutConfig } from "./LayoutToggle";

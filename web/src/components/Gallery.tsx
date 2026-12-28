@@ -25,7 +25,7 @@ import {
 import { cn } from "@/lib/utils";
 import { useLocalStorageState } from "ahooks";
 import AddAlbumButton from "./AddAlbumButton";
-import { useHeader } from "../contexts/HeaderContext";
+import { useHeader } from "../contexts/header";
 import {
   getColumns,
   generateDocPath,

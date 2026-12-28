@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<3be1c691b15281b5a65ff40af7c9f099>>
+ * @generated SignedSource<<441a40f3db46d525ced6c6e03c198c57>>
  * @lightSyntaxTransform
  */
 
@@ -11,7 +11,6 @@ import { ConcreteRequest } from 'relay-runtime';
 export type AlbumSearchTagsQuery$variables = Record<PropertyKey, never>;
 export type AlbumSearchTagsQuery$data = {
   readonly tags: ReadonlyArray<{
-    readonly albumCount: number;
     readonly id: string;
     readonly name: string;
   }>;
@@ -44,13 +43,6 @@ var v0 = [
         "kind": "ScalarField",
         "name": "name",
         "storageKey": null
-      },
-      {
-        "alias": null,
-        "args": null,
-        "kind": "ScalarField",
-        "name": "albumCount",
-        "storageKey": null
       }
     ],
     "storageKey": null
@@ -74,16 +66,16 @@ return {
     "selections": (v0/*:: as any*/)
   },
   "params": {
-    "cacheID": "66d5cc19aca277f59bbb4420613fa06a",
+    "cacheID": "e516eb6c0e143bb90fd96161a752fd93",
     "id": null,
     "metadata": {},
     "name": "AlbumSearchTagsQuery",
     "operationKind": "query",
-    "text": "query AlbumSearchTagsQuery {\n  tags {\n    id\n    name\n    albumCount\n  }\n}\n"
+    "text": "query AlbumSearchTagsQuery {\n  tags {\n    id\n    name\n  }\n}\n"
   }
 };
 })();
 
-(node as any).hash = "e0ea6635ed217d993a1226307d71ea9e";
+(node as any).hash = "297514964a424cff0038166e777f9237";
 
 export default node;

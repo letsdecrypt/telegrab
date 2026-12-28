@@ -25,7 +25,7 @@ pnpm dev                         # Vite 开发服务器（/graphql、/resource �
 ```bash
 pnpm build         # relay-compiler --validate → tsc -b → vite build（静态产物 dist/）
 pnpm preview       # 本地预览构建产物
-pnpm lint          # ESLint（当前有历史 lint 债务，CI 尚未强制）
+pnpm lint          # ESLint（零 error/warning，CI 已强制）
 pnpm lint:fix      # Prettier 格式化 src/
 ```
 
@@ -72,7 +72,7 @@ src/
 - 使用 Relay 生成的类型，不手写与 schema 重复的接口
 - `__generated__/` 由编译器管理，禁止手动编辑
 - Mutation 必须配置 `updater`；简单场景也保持一致
-- Relay operation 命名符合 `eslint-plugin-relay` 规则；当前仍有少量历史 lint 债务待清理
+- Relay operation 命名符合 `eslint-plugin-relay` 规则；新增 GraphQL 文档后运行 `pnpm relay` 与 `pnpm lint`
 
 ### 路由
 - 文件路由放 `src/routes/`，参数用 `Route.useParams()`、搜索参数用 `Route.useSearch()`
@@ -127,5 +127,5 @@ src/
 - **Prettier 排除**：`__generated__/`、`routeTree.gen.ts` 不参与格式化
 - **防重复入队**：`downloadStore` 以 Set 跟踪已入队 ID（`useEnqueueTask` 内检查）
 - **schema 同步**：`schema.graphql` 为后端导出拷贝，后端 schema 变更后需运行 `./scripts/sync-schema.sh --relay`
-- **无测试框架**：项目当前未配置前端单元/E2E 测试；CI 目前执行冻结安装、`pnpm relay`、`pnpm build`
+- **无测试框架**：项目当前未配置前端单元/E2E 测试；CI 目前执行冻结安装、`pnpm relay`、`pnpm lint`、`pnpm build`
 - **Dead 状态**：后端 worker 已有 Dead 状态，但 GraphQL 暂映射为 `FAILED`，前端 TaskStatus 尚未暴露 `DEAD`

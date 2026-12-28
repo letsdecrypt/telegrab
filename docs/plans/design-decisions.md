@@ -118,4 +118,4 @@
 | 前端 animal-island 重写 | 已完成 | `albumId`/`albumList`/AdminAlbums、全部路由 UI 迁移、移除 shadcn/Radix/Tailwind/Geist 等旧依赖 |
 | 组件库缺口 | 已记录，未上游修复 | 见 `animal-island-verification.md`；telegrab 保留最小本地 token wrapper |
 
-剩余非阻塞项：`generateDocPath` 可选改名未执行；前端 Dead 状态未暴露（GraphQL 暂映射 `FAILED`）；`pnpm lint` 历史债务；运行态视觉/交互验收与组件库上游缺口（Textarea/Label/深色主题等）。
+剩余非阻塞项：`generateDocPath` 可选改名未执行；前端 Dead 状态未暴露（GraphQL 暂映射 `FAILED`）；运行态视觉/交互验收与组件库上游缺口（Textarea/Label/深色主题等）。前端 `pnpm lint` 已清零并接入 CI。

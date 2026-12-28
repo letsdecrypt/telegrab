@@ -38,7 +38,9 @@ function getDB(): Promise<IDBPDatabase> {
 /**
  * Save album reading progress
  */
-export async function saveProgress(progress: AlbumProgress): Promise<void> {
+export async function saveProgress(
+  progress: Omit<AlbumProgress, "updatedAt">,
+): Promise<void> {
   const db = await getDB();
   await db.put(STORE_NAME, {
     ...progress,

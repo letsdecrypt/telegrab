@@ -1,3 +1,4 @@
+/* eslint-disable react-hooks/incompatible-library -- @tanstack/react-virtual is incompatible with the React Compiler lint pass */
 import { graphql, useLazyLoadQuery } from "react-relay";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useRef, Suspense } from "react";

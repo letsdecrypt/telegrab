@@ -31,7 +31,6 @@ const AdminAlbumsQuery = graphql`
       }
       total
       page
-      pageSize
       totalPages
     }
   }

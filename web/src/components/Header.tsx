@@ -6,7 +6,7 @@ import type { HeaderRandomAlbumQuery as HeaderRandomAlbumQueryType } from "./__g
 import { graphql } from "relay-runtime";
 import { Button, Drawer } from "@animal-island/react";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { useHeader } from "@/contexts/HeaderContext";
+import { useHeader } from "@/contexts/header";
 import { Menu } from "@/lib/icons";
 import { cn } from "@/lib/utils";
 

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Virtualizer } from "@tanstack/react-virtual";
 import { debounce } from "es-toolkit";
 import {
@@ -8,34 +8,49 @@ import {
   type AlbumProgress,
 } from "@/stores/progressStore";
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function useScrollProgress<T extends Element | Window>(
   albumId: string,
-  virtualizer: Virtualizer<T, any>,
+  virtualizer: Virtualizer<T, Element>,
   startCursor: string | null | undefined,
 ) {
-  const [savedProgress, setSavedProgress] = useState<AlbumProgress | null>(
-    null,
-  );
-  const [isLoadingProgress, setIsLoadingProgress] = useState(true);
-  const [hasRestoredScroll, setHasRestoredScroll] = useState(false);
+  const [loaded, setLoaded] = useState<{
+    albumId: string;
+    progress: AlbumProgress | null;
+  } | null>(null);
+  const [restoredAlbumId, setRestoredAlbumId] = useState<string | null>(null);
   const isRestoringRef = useRef(false);
 
-  // Load saved progress on mount
+  const savedProgress = loaded?.albumId === albumId ? loaded.progress : null;
+  const isLoadingProgress = loaded?.albumId !== albumId;
+  const hasRestoredScroll = restoredAlbumId === albumId;
+  const setHasRestoredScroll = useCallback(
+    (restored: boolean) => {
+      setRestoredAlbumId(restored ? albumId : null);
+    },
+    [albumId],
+  );
+
+  // Load saved progress on mount / album change. Loading state is derived from
+  // the loaded album id so changing albums never sets state synchronously in an
+  // effect.
   useEffect(() => {
-    async function loadSavedProgress() {
-      try {
-        const progress = await getProgress(albumId);
-        if (progress) {
-          setSavedProgress(progress);
+    let cancelled = false;
+    isRestoringRef.current = false;
+    getProgress(albumId)
+      .then((progress) => {
+        if (!cancelled) {
+          setLoaded({ albumId, progress: progress ?? null });
         }
-      } catch (error) {
+      })
+      .catch((error) => {
         console.error("Failed to load progress:", error);
-      } finally {
-        setIsLoadingProgress(false);
-      }
-    }
-    loadSavedProgress();
+        if (!cancelled) {
+          setLoaded({ albumId, progress: null });
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [albumId]);
 
   // Clean old progress once per session
@@ -47,12 +62,7 @@ export function useScrollProgress<T extends Element | Window>(
   const saveProgressDebounced = useMemo(
     () =>
       debounce((index: number, cursor: string) => {
-        saveProgress({
-          albumId,
-          index,
-          cursor,
-          updatedAt: Date.now(),
-        }).catch(console.error);
+        saveProgress({ albumId, index, cursor }).catch(console.error);
       }, 500),
     [albumId],
   );
@@ -73,14 +83,6 @@ export function useScrollProgress<T extends Element | Window>(
     el?.addEventListener("scroll", handleScroll, { passive: true });
     return () => el?.removeEventListener("scroll", handleScroll);
   }, [isLoadingProgress, virtualizer, startCursor, saveProgressDebounced]);
-
-  // Reset state when album changes
-  useEffect(() => {
-    setHasRestoredScroll(false);
-    setSavedProgress(null);
-    setIsLoadingProgress(true);
-    isRestoringRef.current = false;
-  }, [albumId]);
 
   return {
     savedProgress,

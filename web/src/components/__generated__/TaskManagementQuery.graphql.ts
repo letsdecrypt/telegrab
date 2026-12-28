@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<713f3b159fd810cbfa37e4e571f19d3c>>
+ * @generated SignedSource<<66861381fed93f45c2dc906ae49e48ce>>
  * @lightSyntaxTransform
  */
 
@@ -22,11 +22,9 @@ export type TaskManagementQuery$data = {
     readonly workerId: number;
   }>;
   readonly tasks: ReadonlyArray<{
-    readonly completedAt: any | null | undefined;
     readonly createdAt: any;
     readonly error: string | null | undefined;
     readonly id: string;
-    readonly innerId: string | null | undefined;
     readonly result: string | null | undefined;
     readonly retryCount: number;
     readonly status: TaskStatus;
@@ -67,13 +65,6 @@ v1 = [
         "alias": null,
         "args": null,
         "kind": "ScalarField",
-        "name": "innerId",
-        "storageKey": null
-      },
-      {
-        "alias": null,
-        "args": null,
-        "kind": "ScalarField",
         "name": "status",
         "storageKey": null
       },
@@ -82,13 +73,6 @@ v1 = [
         "args": null,
         "kind": "ScalarField",
         "name": "createdAt",
-        "storageKey": null
-      },
-      {
-        "alias": null,
-        "args": null,
-        "kind": "ScalarField",
-        "name": "completedAt",
         "storageKey": null
       },
       {
@@ -188,16 +172,16 @@ return {
     "selections": (v1/*:: as any*/)
   },
   "params": {
-    "cacheID": "6fe50114dbfd8af5e92d9ba090e80eec",
+    "cacheID": "3866842926e80ca70e4f3a38d29be787",
     "id": null,
     "metadata": {},
     "name": "TaskManagementQuery",
     "operationKind": "query",
-    "text": "query TaskManagementQuery {\n  tasks {\n    id\n    taskType\n    innerId\n    status\n    createdAt\n    completedAt\n    result\n    error\n    retryCount\n  }\n  activeTasks {\n    taskId\n    taskType\n    description\n    workerId\n    startedAt\n    durationSecs\n    progress\n  }\n}\n"
+    "text": "query TaskManagementQuery {\n  tasks {\n    id\n    taskType\n    status\n    createdAt\n    result\n    error\n    retryCount\n  }\n  activeTasks {\n    taskId\n    taskType\n    description\n    workerId\n    startedAt\n    durationSecs\n    progress\n  }\n}\n"
   }
 };
 })();
 
-(node as any).hash = "8cadf1062a87077c26601592ef4d661a";
+(node as any).hash = "ac4fcd480a2b9acb4f2d5ed26ed9921f";
 
 export default node;

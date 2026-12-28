@@ -17,7 +17,7 @@ pnpm relay                       # 编译 GraphQL 文档（首次必须）
 pnpm dev                         # Vite 开发服务器；/graphql 与 /resource 代理到本地后端
 pnpm build                       # 生产构建（relay validate + tsc + vite build）
 pnpm preview                     # 本地预览构建产物
-pnpm lint                        # ESLint（当前存在历史 lint 债务，尚未接入 CI）
+pnpm lint                        # ESLint（零 error/warning，CI 已强制）
 ```
 
 开发代理默认指向 `http://127.0.0.1:9000`（本机后端），可用 `TELEGRAB_API` 环境变量覆盖：

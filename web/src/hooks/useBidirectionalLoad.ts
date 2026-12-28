@@ -44,6 +44,7 @@ export function useBidirectionalLoad(
     imageEdgesLength,
     onEndReached,
     onStartReached,
+    isRestoring,
   ]);
 
   return { onEndReached, onStartReached };

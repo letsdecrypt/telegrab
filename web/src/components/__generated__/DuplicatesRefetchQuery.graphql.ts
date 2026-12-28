@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<b45ec9ec7748230038ef1db8be9a4b24>>
+ * @generated SignedSource<<58ed17ef574a16486ea2d884e5a511fa>>
  * @lightSyntaxTransform
  */
 
@@ -102,13 +102,6 @@ const node: ConcreteRequest = {
                 "alias": null,
                 "args": null,
                 "kind": "ScalarField",
-                "name": "pageDate",
-                "storageKey": null
-              },
-              {
-                "alias": null,
-                "args": null,
-                "kind": "ScalarField",
                 "name": "count",
                 "storageKey": null
               }
@@ -121,15 +114,15 @@ const node: ConcreteRequest = {
     ]
   },
   "params": {
-    "cacheID": "edc6a0b6715a0a818694a46ff079bb59",
+    "cacheID": "d777903b3cd30d7847a58a00ae33729c",
     "id": null,
     "metadata": {},
     "name": "DuplicatesRefetchQuery",
     "operationKind": "query",
-    "text": "query DuplicatesRefetchQuery {\n  ...DuplicateGroupsFragment\n}\n\nfragment DuplicateGroupsFragment on QueryRoot {\n  duplicateAlbums {\n    key\n    albums {\n      id\n      albumId\n      url\n      title\n      pageTitle\n      pageDate\n      count\n    }\n  }\n}\n"
+    "text": "query DuplicatesRefetchQuery {\n  ...DuplicateGroupsFragment\n}\n\nfragment DuplicateGroupsFragment on QueryRoot {\n  duplicateAlbums {\n    key\n    albums {\n      id\n      albumId\n      url\n      title\n      pageTitle\n      count\n    }\n  }\n}\n"
   }
 };
 
-(node as any).hash = "972a7f48da303eeb5e5770891d02fdfc";
+(node as any).hash = "117fd31d18a791b1dea3882c70e41366";
 
 export default node;

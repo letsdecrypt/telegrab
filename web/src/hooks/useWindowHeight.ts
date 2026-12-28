@@ -9,8 +9,6 @@ export default function useWindowHeight() {
   );
 
   useEffect(() => {
-    setWindowHeight(window.innerHeight);
-
     const handleResize = debounce(
       () => setWindowHeight(window.innerHeight),
       150,

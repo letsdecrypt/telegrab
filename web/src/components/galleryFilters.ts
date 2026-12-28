@@ -1,19 +1,6 @@
-import { graphql } from "relay-runtime";
-
 /**
- * Gallery filter panel state and helpers, kept out of the component file so
- * the component module only exports components (react-refresh requirement).
+ * Gallery filter panel state and helpers.
  */
-
-export const GalleryFilterPanelTagsQuery = graphql`
-  query GalleryFilterPanelTagsQuery {
-    tags {
-      id
-      name
-      albumCount
-    }
-  }
-`;
 
 export type GalleryFilters = {
   status: number | null;

@@ -27,6 +27,9 @@ import {
 import { HEADER_HEIGHT, parentClz } from "@/constants";
 import useWindowHeight from "@/hooks/useWindowHeight";
 import type { TagsManagementQuery } from "./__generated__/TagsManagementQuery.graphql";
+import type { TagsManagementCreateMutation } from "./__generated__/TagsManagementCreateMutation.graphql";
+import type { TagsManagementUpdateMutation } from "./__generated__/TagsManagementUpdateMutation.graphql";
+import type { TagsManagementDeleteMutation } from "./__generated__/TagsManagementDeleteMutation.graphql";
 
 const TagsQuery = graphql`
   query TagsManagementQuery {
@@ -124,9 +127,12 @@ function TagsManagement() {
 
   const router = useRouter();
   const data = useLazyLoadQuery<TagsManagementQuery>(TagsQuery, {});
-  const [createTagMutation, isCreating] = useMutation(CreateTagMutation);
-  const [updateTagMutation, isUpdating] = useMutation(UpdateTagMutation);
-  const [deleteTagMutation, isDeleting] = useMutation(DeleteTagMutation);
+  const [createTagMutation, isCreating] =
+    useMutation<TagsManagementCreateMutation>(CreateTagMutation);
+  const [updateTagMutation, isUpdating] =
+    useMutation<TagsManagementUpdateMutation>(UpdateTagMutation);
+  const [deleteTagMutation, isDeleting] =
+    useMutation<TagsManagementDeleteMutation>(DeleteTagMutation);
 
   const tags: readonly TagData[] = data?.tags ?? [];
 

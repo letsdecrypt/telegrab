@@ -1,17 +1,5 @@
-import {
-  createContext,
-  useContext,
-  useState,
-  useCallback,
-  type ReactNode,
-} from "react";
-
-interface HeaderContextType {
-  headerContent: ReactNode;
-  setHeaderContent: (content: ReactNode) => void;
-}
-
-const HeaderContext = createContext<HeaderContextType | undefined>(undefined);
+import { useCallback, useState, type ReactNode } from "react";
+import { HeaderContext } from "./header";
 
 export function HeaderProvider({ children }: { children: ReactNode }) {
   const [headerContent, setHeaderContent] = useState<ReactNode>(null);
@@ -27,12 +15,4 @@ export function HeaderProvider({ children }: { children: ReactNode }) {
       {children}
     </HeaderContext.Provider>
   );
-}
-
-export function useHeader() {
-  const context = useContext(HeaderContext);
-  if (context === undefined) {
-    throw new Error("useHeader must be used within a HeaderProvider");
-  }
-  return context;
 }

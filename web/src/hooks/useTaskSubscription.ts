@@ -78,8 +78,7 @@ const TaskUpdatedSubscription = graphql`
 `;
 
 function useTaskSubscription() {
-  const { setTask, removeTask, setActiveTask, removeActiveTask } =
-    useTaskStore();
+  const { setTask, removeTask } = useTaskStore();
   // Store full task info to access taskType and innerId when task is removed
   const previousTasksRef = useRef<Map<string, Task>>(new Map());
 
@@ -171,13 +170,14 @@ function useTaskSubscription() {
           }
         },
       }),
-      [setTask, removeTask, setActiveTask, removeActiveTask],
+      [setTask, removeTask],
     );
 
   // Cleanup ref on unmount
   useEffect(() => {
+    const previousTasks = previousTasksRef.current;
     return () => {
-      previousTasksRef.current.clear();
+      previousTasks.clear();
     };
   }, []);
 

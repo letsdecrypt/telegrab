@@ -38,7 +38,6 @@ const DuplicateGroupsFragment = graphql`
         url
         title
         pageTitle
-        pageDate
         count
       }
     }
