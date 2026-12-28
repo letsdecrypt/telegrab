@@ -1,4 +1,3 @@
-use async_graphql::Enum;
 use serde::{Deserialize, Serialize};
 use time::OffsetDateTime;
 use uuid::Uuid;
@@ -17,7 +16,7 @@ pub enum TaskType {
     HtmlParseAll,
 }
 
-#[derive(Debug, Clone, Copy, Eq, PartialEq, Enum, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, Eq, PartialEq, Serialize, Deserialize)]
 pub enum TaskStatus {
     Pending,
     Processing,

@@ -1,3 +1,4 @@
+#[cfg(feature = "hash")]
 use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
 
@@ -16,6 +17,7 @@ pub fn format_page_filename(page_idx: usize, total_pages: usize, ext: &str) -> S
 }
 
 /// 计算文件内容的 SHA-256 hex 摘要
+#[cfg(feature = "hash")]
 pub async fn content_hash(path: &Path) -> std::io::Result<String> {
     let bytes = tokio::fs::read(path).await?;
     let digest = Sha256::digest(&bytes);
@@ -23,11 +25,13 @@ pub async fn content_hash(path: &Path) -> std::io::Result<String> {
 }
 
 /// 内容 hash sidecar 路径（`<file>.sha256`）
+#[cfg(feature = "hash")]
 fn sidecar_path(path: &Path) -> PathBuf {
     PathBuf::from(format!("{}.sha256", path.display()))
 }
 
 /// 写入内容 hash sidecar（`<file>.sha256`，hex 小写）
+#[cfg(feature = "hash")]
 pub async fn write_content_hash(path: &Path) -> std::io::Result<()> {
     let hash = content_hash(path).await?;
     tokio::fs::write(sidecar_path(path), hash.as_bytes()).await
@@ -39,6 +43,7 @@ pub async fn write_content_hash(path: &Path) -> std::io::Result<()> {
 /// - `Some(true)` — sidecar 存在且 hash 匹配（文件完好）
 /// - `Some(false)` — sidecar 存在但 hash 不匹配（文件损坏）
 /// - `None` — sidecar 不存在（无法判定，需重新下载）
+#[cfg(feature = "hash")]
 pub async fn verify_content_hash(path: &Path) -> std::io::Result<Option<bool>> {
     let sidecar = sidecar_path(path);
     if !sidecar.exists() {

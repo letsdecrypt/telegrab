@@ -212,7 +212,10 @@ impl HttpClientManager {
             .map_err(|e| DownloadError::IOError(format!("Failed to read response bytes: {}", e)))?;
         // Write to a unique temp file then atomically rename so timeouts or
         // crashes never leave a truncated final image.
-        let tmp_path = save_path_ref.with_extension(format!("part-{}", uuid::Uuid::new_v4()));
+        static PART_SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+        let part_seq = PART_SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let tmp_path =
+            save_path_ref.with_extension(format!("part-{}-{}", std::process::id(), part_seq));
         if let Err(e) = tokio::fs::write(&tmp_path, &bytes).await {
             let _ = tokio::fs::remove_file(&tmp_path).await;
             return Err(DownloadError::IOError(format!("Failed to write file: {e}")));

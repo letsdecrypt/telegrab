@@ -1,9 +1,9 @@
 use serde::{Deserialize, Serialize};
-use sqlx::FromRow;
 use time::OffsetDateTime;
 use time::serde::rfc3339;
 
-#[derive(Debug, Clone, Serialize, Deserialize, FromRow)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "db", derive(sqlx::FromRow))]
 #[serde(rename_all = "camelCase")]
 pub struct Tag {
     pub id: i32,
@@ -15,7 +15,8 @@ pub struct Tag {
     pub updated_at: OffsetDateTime,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, FromRow)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "db", derive(sqlx::FromRow))]
 #[serde(rename_all = "camelCase")]
 pub struct AlbumTag {
     pub album_id: i32,
@@ -24,7 +25,8 @@ pub struct AlbumTag {
     pub created_at: OffsetDateTime,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, FromRow)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "db", derive(sqlx::FromRow))]
 #[serde(rename_all = "camelCase")]
 pub struct TagWithAlbumCount {
     pub id: i32,

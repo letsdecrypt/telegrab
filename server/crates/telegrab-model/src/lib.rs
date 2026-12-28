@@ -1,6 +1,8 @@
+#[cfg(feature = "graphql")]
 pub mod dto;
 pub mod entity;
 
+#[cfg(feature = "graphql")]
 use async_graphql::Enum;
 
 #[derive(Debug, Copy, Clone, PartialOrd, PartialEq)]
@@ -14,7 +16,8 @@ pub struct PaginationArgs {
     pub direction: Direction,
 }
 
-#[derive(Debug, Copy, Clone, Eq, PartialEq, Enum)]
+#[derive(Debug, Copy, Clone, Eq, PartialEq)]
+#[cfg_attr(feature = "graphql", derive(Enum))]
 pub enum SortOrder {
     Asc,
     Desc,

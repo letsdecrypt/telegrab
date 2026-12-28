@@ -8,10 +8,15 @@ description = "Data models for telegrab"
 [lib]
 path = "src/lib.rs"
 
+[features]
+default = ["db", "graphql"]
+db = ["dep:sqlx", "dep:uuid"]
+graphql = ["dep:async-graphql", "dep:serde_json"]
+
 [dependencies]
-async-graphql = { workspace = true }
+async-graphql = { workspace = true, optional = true }
 serde = { workspace = true }
-serde_json = { workspace = true }
-sqlx = { workspace = true, features = ["macros"] }
+serde_json = { workspace = true, optional = true }
+sqlx = { workspace = true, features = ["macros"], optional = true }
 time = { workspace = true }
-uuid = { workspace = true }
+uuid = { workspace = true, optional = true }

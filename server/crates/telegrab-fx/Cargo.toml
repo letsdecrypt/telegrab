@@ -8,26 +8,45 @@ description = "FX layer for telegrab: database, fetch, archive, filesystem, cach
 [lib]
 path = "src/lib.rs"
 
+[features]
+default = ["db", "fetch", "archive", "util", "hash", "cache", "integrity", "opds"]
+db = [
+  "dep:sqlx",
+  "dep:sqlx-postgres",
+  "dep:serde_json",
+  "dep:time",
+  "dep:uuid",
+  "telegrab-model/db",
+  "telegrab-model/graphql",
+]
+fetch = ["dep:reqwest", "dep:scraper", "dep:serde", "dep:thiserror", "dep:tokio"]
+archive = ["util", "dep:zip", "dep:quick-xml", "dep:thiserror", "dep:tokio"]
+util = ["dep:tokio", "dep:url", "telegrab-domain"]
+hash = ["dep:sha2", "dep:hex"]
+cache = ["dep:redis", "dep:serde", "dep:serde_json", "dep:tokio"]
+integrity = ["db", "util", "hash"]
+opds = ["db", "util", "dep:zip"]
+
 [dependencies]
-telegrab-model = { path = "../telegrab-model" }
-telegrab-domain = { path = "../telegrab-domain" }
-serde = { workspace = true }
-serde_json = { workspace = true }
+telegrab-model = { path = "../telegrab-model", default-features = false }
+telegrab-domain = { path = "../telegrab-domain", default-features = false, optional = true }
+serde = { workspace = true, optional = true }
+serde_json = { workspace = true, optional = true }
 tracing = { workspace = true }
-sqlx = { workspace = true, features = ["postgres", "runtime-tokio", "macros"] }
-sqlx-postgres = { workspace = true, features = ["uuid", "time"] }
-time = { workspace = true }
-uuid = { workspace = true, features = ["serde"] }
-reqwest = { workspace = true }
-thiserror = { workspace = true }
-scraper = { workspace = true }
-quick-xml = { workspace = true }
-zip = { workspace = true }
-tokio = { workspace = true, features = ["sync", "rt", "fs"] }
-url = { workspace = true }
-redis = { version = "0.32", features = ["tokio-comp", "connection-manager"] }
-sha2 = "0.10"
-hex = "0.4"
+sqlx = { workspace = true, features = ["postgres", "runtime-tokio", "macros"], optional = true }
+sqlx-postgres = { workspace = true, features = ["uuid", "time"], optional = true }
+time = { workspace = true, optional = true }
+uuid = { workspace = true, features = ["serde"], optional = true }
+reqwest = { workspace = true, optional = true }
+scraper = { workspace = true, optional = true }
+quick-xml = { workspace = true, optional = true }
+zip = { workspace = true, optional = true }
+tokio = { workspace = true, features = ["sync", "rt", "fs"], optional = true }
+url = { workspace = true, optional = true }
+redis = { version = "0.32", features = ["tokio-comp", "connection-manager"], optional = true }
+sha2 = { version = "0.10", optional = true }
+hex = { version = "0.4", optional = true }
+thiserror = { workspace = true, optional = true }
 
 [dev-dependencies]
 sqlx = { workspace = true, features = ["postgres", "runtime-tokio", "macros", "migrate"] }

@@ -8,6 +8,10 @@ description = "Pure business rules for telegrab (no I/O / sqlx / graphql / netwo
 [lib]
 path = "src/lib.rs"
 
+[features]
+default = ["tag_rules"]
+tag_rules = ["dep:regex"]
+
 [dependencies]
-regex = { workspace = true }
+regex = { workspace = true, optional = true }
 url = { workspace = true }

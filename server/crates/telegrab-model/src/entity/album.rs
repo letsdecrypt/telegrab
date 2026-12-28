@@ -1,9 +1,9 @@
 use serde::{Deserialize, Serialize};
-use sqlx::FromRow;
 use time::OffsetDateTime;
 use time::serde::rfc3339;
 
-#[derive(Debug, Clone, Serialize, Deserialize, FromRow)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "db", derive(sqlx::FromRow))]
 #[serde(rename_all = "camelCase")]
 pub struct Album {
     pub id: i32,
@@ -54,7 +54,8 @@ pub struct Album {
     pub updated_at: OffsetDateTime,
 }
 
-#[derive(Debug, Clone, Serialize, FromRow)]
+#[derive(Debug, Clone, Serialize)]
+#[cfg_attr(feature = "db", derive(sqlx::FromRow))]
 #[serde(rename_all = "camelCase")]
 pub struct ShimAlbum {
     pub id: i32,

@@ -6,5 +6,6 @@
 pub mod album_rules;
 pub mod download_rules;
 pub mod pagination;
+#[cfg(feature = "tag_rules")]
 pub mod tag_rules;
 pub mod task_rules;
