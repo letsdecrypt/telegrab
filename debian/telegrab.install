@@ -1,6 +1,10 @@
 usr/bin/telegrab
+usr/lib/telegrab/backup_db.sh
 usr/share/telegrab/web
 etc/systemd/system/telegrab.service
 etc/systemd/system/telegrab.socket
+etc/systemd/system/telegrab-backup.service
+etc/systemd/system/telegrab-backup.timer
 etc/telegrab/configuration/base.yaml
 etc/telegrab/configuration/production.yaml
+etc/telegrab/backup.env.example

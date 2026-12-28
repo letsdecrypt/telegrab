@@ -2483,6 +2483,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "sd-notify"
+version = "0.4.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3ecb267b7e981c17571b57390907f8973345da0c99875d05965b8e6823e4bac7"
+dependencies = [
+ "libc",
+]
+
+[[package]]
 name = "sdd"
 version = "4.10.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3104,7 +3113,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "telegrab"
+name = "telegrab-api"
 version = "0.3.0"
 dependencies = [
  "async-graphql",
@@ -3121,6 +3130,7 @@ dependencies = [
  "quick-xml",
  "regex",
  "reqwest",
+ "sd-notify",
  "secrecy",
  "serde",
  "serde-aux",
@@ -3128,8 +3138,9 @@ dependencies = [
  "serde_variant",
  "sqlx",
  "sqlx-postgres",
- "telegrab-core",
- "telegrab-db",
+ "telegrab-domain",
+ "telegrab-flows",
+ "telegrab-fx",
  "telegrab-model",
  "telegrab-task",
  "thiserror 2.0.21",
@@ -3145,20 +3156,44 @@ dependencies = [
 ]
 
 [[package]]
-name = "telegrab-core"
+name = "telegrab-domain"
+version = "0.3.0"
+dependencies = [
+ "regex",
+ "url",
+]
+
+[[package]]
+name = "telegrab-flows"
 version = "0.3.0"
 dependencies = [
  "convert_case",
+ "quick-xml",
+ "sqlx",
+ "sqlx-postgres",
+ "telegrab-domain",
+ "telegrab-fx",
+ "telegrab-model",
+ "time",
+ "tokio",
+ "tracing",
+ "zip",
+]
+
+[[package]]
+name = "telegrab-fx"
+version = "0.3.0"
+dependencies = [
  "hex",
  "quick-xml",
- "regex",
  "reqwest",
  "scraper",
  "serde",
+ "serde_json",
  "sha2 0.10.9",
  "sqlx",
  "sqlx-postgres",
- "telegrab-db",
+ "telegrab-domain",
  "telegrab-model",
  "tempfile",
  "thiserror 2.0.21",
@@ -3166,20 +3201,8 @@ dependencies = [
  "tokio",
  "tracing",
  "url",
- "zip",
-]
-
-[[package]]
-name = "telegrab-db"
-version = "0.3.0"
-dependencies = [
- "serde_json",
- "sqlx",
- "sqlx-postgres",
- "telegrab-model",
- "time",
- "tracing",
  "uuid",
+ "zip",
 ]
 
 [[package]]
@@ -3204,8 +3227,8 @@ dependencies = [
  "reqwest",
  "sqlx",
  "sqlx-postgres",
- "telegrab-core",
- "telegrab-db",
+ "telegrab-flows",
+ "telegrab-fx",
  "telegrab-model",
  "thiserror 2.0.21",
  "time",
@@ -3219,7 +3242,7 @@ name = "telegrabber"
 version = "0.3.0"
 dependencies = [
  "anyhow",
- "telegrab-core",
+ "telegrab-fx",
  "telegrab-model",
  "time",
  "tokio",

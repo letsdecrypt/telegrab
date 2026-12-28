@@ -1,0 +1,25 @@
+[package]
+name = "telegrab-flows"
+version = { workspace = true }
+edition = { workspace = true }
+authors = { workspace = true }
+description = "Business flow orchestration for telegrab"
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+telegrab-model = { path = "../telegrab-model" }
+telegrab-domain = { path = "../telegrab-domain" }
+telegrab-fx = { path = "../telegrab-fx" }
+sqlx = { workspace = true, features = ["postgres", "runtime-tokio"] }
+sqlx-postgres = { workspace = true, features = ["uuid", "time"] }
+time = { workspace = true }
+convert_case = { workspace = true }
+quick-xml = { workspace = true }
+zip = { workspace = true }
+tracing = { workspace = true }
+tokio = { workspace = true, features = ["sync", "rt"] }
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["rt-multi-thread", "macros"] }

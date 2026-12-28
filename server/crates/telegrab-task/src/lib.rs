@@ -6,6 +6,7 @@
 //! spawn functions.
 
 pub mod error;
+pub mod graceful;
 pub mod persist;
 pub mod queue;
 pub mod watcher;
@@ -16,10 +17,10 @@ pub use queue::QueueState;
 pub use watcher::{setup_fs_monitor, stop_fs_monitor};
 pub use worker::{start_auto_cleanup_task, start_background_workers};
 
+use crate::graceful::GracefulShutdown;
 use sqlx_postgres::PgPool;
 use std::sync::Arc;
-use telegrab_core::fetch::HttpClientManager;
-use telegrab_core::runtime::graceful::GracefulShutdown;
+use telegrab_fx::fetch::HttpClientManager;
 use tokio::sync::Mutex;
 
 /// Everything the workers need, deliberately decoupled from the HTTP

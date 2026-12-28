@@ -87,7 +87,7 @@ type AddTagToAlbumPayload {
 }
 
 """
-An album (doc) containing images
+An album containing images
 """
 type Album implements Node {
 	"""
@@ -364,7 +364,7 @@ enum AlbumSortBy {
 }
 
 """
-Semantic album status, derived from the raw `doc.status` integer column.
+Semantic album status, derived from the raw `album.status` integer column.
 
 Kept alongside the raw `status: Int!` field during the compatibility
 window; new clients should prefer this enum.
@@ -1151,6 +1151,35 @@ type QueryRoot {
 		Restrict to albums tagged with ALL of these tag global ids
 		"""
 		tagIds: [ID!]
+	): AlbumSearchResult!
+	"""
+	List all albums with offset-based pagination (admin view, no keyword).
+	"""
+	albumList(
+		"""
+		Page number (1-based, default: 1)
+		"""
+		page: Int! = 1,
+		"""
+		Items per page (default: 20, max: 100)
+		"""
+		pageSize: Int! = 20,
+		"""
+		Filter by exact status (0=imported, 1=processing, 2=complete)
+		"""
+		status: Int,
+		"""
+		Restrict to albums tagged with ALL of these tag global ids
+		"""
+		tagIds: [ID!],
+		"""
+		Sort field (defaults to id)
+		"""
+		sortBy: AlbumSortBy,
+		"""
+		Sort order (defaults to desc)
+		"""
+		order: SortOrder
 	): AlbumSearchResult!
 	"""
 	Get a single image by its global ID

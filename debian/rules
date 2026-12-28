@@ -14,15 +14,20 @@ override_dh_auto_build:
 	cd server && cargo build --release --bin telegrab
 	rm -rf debian/stage
 	mkdir -p debian/stage/usr/bin \
+	         debian/stage/usr/lib/telegrab \
 	         debian/stage/usr/share/telegrab/web \
 	         debian/stage/etc/systemd/system \
 	         debian/stage/etc/telegrab/configuration
 	install -m 0755 server/target/release/telegrab debian/stage/usr/bin/telegrab
+	install -m 0755 scripts/backup_db.sh debian/stage/usr/lib/telegrab/backup_db.sh
 	cp -r web/dist/. debian/stage/usr/share/telegrab/web/
 	install -m 0644 contrib/telegrab.service debian/stage/etc/systemd/system/telegrab.service
 	install -m 0644 contrib/telegrab.socket debian/stage/etc/systemd/system/telegrab.socket
+	install -m 0644 contrib/telegrab-backup.service debian/stage/etc/systemd/system/telegrab-backup.service
+	install -m 0644 contrib/telegrab-backup.timer debian/stage/etc/systemd/system/telegrab-backup.timer
 	install -m 0644 packaging/config/base.yaml debian/stage/etc/telegrab/configuration/base.yaml
 	install -m 0644 packaging/config/production.yaml debian/stage/etc/telegrab/configuration/production.yaml
+	install -m 0640 -g telegrab contrib/backup.env.example debian/stage/etc/telegrab/backup.env.example
 
 # Tests need a live PostgreSQL instance; the server CI job already runs
 # them, so the packaged build skips them.

@@ -7,7 +7,7 @@ use time::serde::rfc3339;
 #[serde(rename_all = "camelCase")]
 pub struct Pic {
     pub id: i32,
-    pub doc_id: i32,
+    pub album_id: i32,
     pub url: String,
     pub seq: i32,
     pub status: i16,

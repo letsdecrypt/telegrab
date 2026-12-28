@@ -1,0 +1,13 @@
+[package]
+name = "telegrab-domain"
+version = { workspace = true }
+edition = { workspace = true }
+authors = { workspace = true }
+description = "Pure business rules for telegrab (no I/O / sqlx / graphql / network deps)"
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+regex = { workspace = true }
+url = { workspace = true }

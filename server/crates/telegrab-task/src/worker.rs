@@ -1,5 +1,6 @@
 use crate::Result;
 use crate::TaskContext;
+use crate::graceful::{GracefulShutdown, TaskGuard};
 use crate::queue::QueueState;
 use crate::watcher::scan_dir_recursive;
 use sqlx_postgres::PgPool;
@@ -8,11 +9,9 @@ use std::io::{BufReader, Write};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
-use telegrab_core::fetch::HttpClientManager;
-use telegrab_core::runtime::graceful::{GracefulShutdown, TaskGuard};
-use telegrab_core::runtime::util;
-use telegrab_core::service;
-use telegrab_model::entity::doc::{ComicInfo, Doc};
+use telegrab_fx::fetch::HttpClientManager;
+use telegrab_fx::util;
+use telegrab_model::entity::album::{Album, ComicInfo};
 use telegrab_model::entity::pic::Pic;
 use telegrab_model::entity::task::{QueueEvent, Task, TaskStatus, TaskType};
 use zip::write::SimpleFileOptions;
@@ -131,17 +130,17 @@ impl TaskWorker {
                     task_id: task.id.clone(),
                 };
                 let result = match &task.task_type {
-                    TaskType::HtmlParse { id: doc_id } => {
-                        self.process_html_parse_task(doc_id).await
+                    TaskType::HtmlParse { id: album_id } => {
+                        self.process_html_parse_task(album_id).await
                     }
-                    TaskType::DocDownload { id: doc_id } => {
-                        self.process_doc_download_task(doc_id, &task.id).await
+                    TaskType::DocDownload { id: album_id } => {
+                        self.process_doc_download_task(album_id, &task.id).await
                     }
                     TaskType::PicDownload { id: pic_id } => {
                         self.process_pic_download_task(pic_id).await
                     }
-                    TaskType::CbzArchive { id: doc_id } => {
-                        self.process_cbz_archive_task(doc_id).await
+                    TaskType::CbzArchive { id: album_id } => {
+                        self.process_cbz_archive_task(album_id).await
                     }
                     TaskType::ScanDir => self.process_scan_dir_task().await,
                     TaskType::RemoveCbz { id: cbz_id } => {
@@ -195,34 +194,49 @@ impl TaskWorker {
             None => Ok(Some(false)),
         }
     }
-    async fn inner_process_html_parse(&self, doc: &Doc) -> Result<Option<String>> {
-        let telegraph_post = self.http_client.parse_telegraph_post(&doc.url).await?;
-        let doc = service::doc::update_parsed_doc(&self.db_pool, doc.id, telegraph_post).await?;
-        let cover_pic = service::pic::get_cover_pic_by_doc_id(&self.db_pool, doc.id).await?;
+    async fn inner_process_html_parse(&self, album: &Album) -> Result<Option<String>> {
+        let telegraph_post = self.http_client.parse_telegraph_post(&album.url).await?;
+        let plan = telegrab_flows::parse_flow::plan_parsed_album(telegraph_post);
+        let urls: Vec<&str> = plan.image_urls.iter().map(String::as_str).collect();
+        let seqs: Vec<i32> = (0..plan.image_urls.len() as i32).collect();
+        let album = telegrab_fx::db::album::save_parsed_album(
+            &self.db_pool,
+            album.id,
+            plan.title,
+            plan.page_date,
+            plan.page_count,
+            plan.web,
+            &urls,
+            &seqs,
+        )
+        .await?;
+        let cover_pic =
+            telegrab_flows::download_flow::get_cover_pic_by_album_id(&self.db_pool, album.id)
+                .await?;
         let cover_task = Task::new_pic_download_task(cover_pic.id);
         self.queue_state.enqueue(cover_task).await;
-        Ok(doc.page_title)
+        Ok(album.page_title)
     }
     async fn process_html_parse_task(&self, id: &i32) -> Result<Option<String>> {
-        let doc = service::doc::get_doc_by_id(&self.db_pool, *id).await?;
-        if doc.status == 1 && doc.page_title.is_some() {
-            return Ok(doc.page_title);
+        let album = telegrab_flows::album_flow::get_album_by_id(&self.db_pool, *id).await?;
+        if album.status == 1 && album.page_title.is_some() {
+            return Ok(album.page_title);
         }
-        self.inner_process_html_parse(&doc).await
+        self.inner_process_html_parse(&album).await
     }
     async fn process_html_parse_all_task(&self, task_id: &str) -> Result<Option<String>> {
-        let docs = service::doc::get_unparsed_docs(&self.db_pool).await?;
+        let docs = telegrab_flows::album_flow::get_unparsed_albums(&self.db_pool).await?;
         let total = docs.len();
         let mut succeeded = 0;
         let mut progress = 0f64;
-        for doc in docs {
-            if doc.status == 0
-                && let Err(_) = self.inner_process_html_parse(&doc).await
+        for album in docs {
+            if album.status == 0
+                && let Err(_) = self.inner_process_html_parse(&album).await
             {
                 tracing::warn!(
-                    "Worker {} process html parse task for doc {} failed",
+                    "Worker {} process html parse task for album {} failed",
                     self.worker_id,
-                    doc.id
+                    album.id
                 );
             }
             succeeded += 1;
@@ -241,22 +255,28 @@ impl TaskWorker {
         Ok(None)
     }
     async fn process_pic_download_task(&self, id: &i32) -> Result<Option<String>> {
-        let pic = service::pic::get_pic_by_id(&self.db_pool, *id).await?;
-        let doc = service::doc::get_doc_by_id(&self.db_pool, pic.doc_id).await?;
-        let total: usize = doc.page_count.map(|n| n as usize).unwrap_or(1);
-        let last_path_segment = util::url_last_segment(&doc.url).unwrap_or_else(|| {
-            tracing::warn!("Failed to extract URL segment from: {}", doc.url);
-            doc.url.clone()
+        let pic = telegrab_flows::download_flow::get_pic_by_id(&self.db_pool, *id).await?;
+        let album =
+            telegrab_flows::album_flow::get_album_by_id(&self.db_pool, pic.album_id).await?;
+        let total: usize = album.page_count.map(|n| n as usize).unwrap_or(1);
+        let last_path_segment = util::url_last_segment(&album.url).unwrap_or_else(|| {
+            tracing::warn!("Failed to extract URL segment from: {}", album.url);
+            album.url.clone()
         });
         let save_dir = PathBuf::from(self.pic_dir.as_ref()).join(last_path_segment);
         util::ensure_dir_exists(&save_dir).await?;
-        if self
-            .inner_process_pic_download(&pic, total, &save_dir)
-            .await
-            .is_ok()
-            && !service::pic::has_status_0_pics_by_doc_id(&self.db_pool, doc.id).await?
+        if album.status < 2
+            && self
+                .inner_process_pic_download(&pic, total, &save_dir)
+                .await
+                .is_ok()
+            && !telegrab_flows::download_flow::has_undownloaded_pics_by_album_id(
+                &self.db_pool,
+                album.id,
+            )
+            .await?
         {
-            let _ = service::doc::update_doc_status(&self.db_pool, doc.id, 2).await;
+            let _ = telegrab_fx::db::album::update_album_status(&self.db_pool, album.id, 2).await;
         }
         Ok(None)
     }
@@ -280,7 +300,7 @@ impl TaskWorker {
                 self.worker_id,
                 pic.id
             );
-            service::pic::update_pic_status_by_id(&self.db_pool, pic.id, 1).await?;
+            telegrab_fx::db::pic::update_pic_status(&self.db_pool, pic.id, 1).await?;
             return Ok(Some(format!("Pic {} already exists", pic.id)));
         }
         if let Err(err) = self.http_client.download_file(&pic_url, &filepath).await {
@@ -302,19 +322,19 @@ impl TaskWorker {
                     e
                 );
             }
-            service::pic::update_pic_status_by_id(&self.db_pool, pic.id, 1).await?;
+            telegrab_fx::db::pic::update_pic_status(&self.db_pool, pic.id, 1).await?;
             Ok(Some(format!("Download Pic {} Successful", pic.id)))
         }
     }
     async fn process_doc_download_task(&self, id: &i32, task_id: &str) -> Result<Option<String>> {
-        let doc = service::doc::get_doc_by_id(&self.db_pool, *id).await?;
-        let last_path_segment = util::url_last_segment(&doc.url).unwrap_or_else(|| {
-            tracing::warn!("Failed to extract URL segment from: {}", doc.url);
-            doc.url.clone()
+        let album = telegrab_flows::album_flow::get_album_by_id(&self.db_pool, *id).await?;
+        let last_path_segment = util::url_last_segment(&album.url).unwrap_or_else(|| {
+            tracing::warn!("Failed to extract URL segment from: {}", album.url);
+            album.url.clone()
         });
         let save_dir = PathBuf::from(self.pic_dir.as_ref()).join(last_path_segment);
         util::ensure_dir_exists(&save_dir).await?;
-        let pics = service::pic::get_pics_by_doc_id(&self.db_pool, *id).await?;
+        let pics = telegrab_flows::download_flow::get_pics_by_album_id(&self.db_pool, *id).await?;
         let total = pics.len();
         let mut succeeded = 0;
         let mut progress = 0f64;
@@ -330,37 +350,43 @@ impl TaskWorker {
                 }
             }
         }
-        if !service::pic::has_status_0_pics_by_doc_id(&self.db_pool, doc.id).await? {
+        if album.status < 2
+            && !telegrab_flows::download_flow::has_undownloaded_pics_by_album_id(
+                &self.db_pool,
+                album.id,
+            )
+            .await?
+        {
             progress = 1.0;
-            let _ = service::doc::update_doc_status(&self.db_pool, doc.id, 2).await;
+            let _ = telegrab_fx::db::album::update_album_status(&self.db_pool, album.id, 2).await;
         }
         self.queue_state
             .update_task_progress(task_id, progress)
             .await;
         Ok(Some(format!(
             "{},{}/{}",
-            save_dir.to_str().unwrap(),
+            save_dir.display(),
             succeeded,
             total
         )))
     }
     async fn process_cbz_archive_task(&self, id: &i32) -> Result<Option<String>> {
-        let mut doc = service::doc::get_doc_by_id(&self.db_pool, *id).await?;
-        let pics = service::pic::get_pics_by_doc_id(&self.db_pool, *id).await?;
-        doc.page_count = Some(pics.len() as i16);
-        let doc_xml: ComicInfo = ComicInfo::from(doc.clone());
+        let mut album = telegrab_flows::album_flow::get_album_by_id(&self.db_pool, *id).await?;
+        let pics = telegrab_flows::download_flow::get_pics_by_album_id(&self.db_pool, *id).await?;
+        album.page_count = Some(pics.len() as i16);
+        let doc_xml: ComicInfo = ComicInfo::from(album.clone());
         let mut xml = String::new();
         quick_xml::se::to_writer(&mut xml, &doc_xml).map_err(|e| {
             crate::Error::Message(format!("Failed to serialize ComicInfo Xml: {}", e))
         })?;
         let xml_with_decl = format!(r#"<?xml version="1.0" encoding="utf-8"?>{}"#, xml);
-        let last_path_segment = util::url_last_segment(&doc.url).unwrap_or_else(|| {
-            tracing::warn!("Failed to extract URL segment from: {}", doc.url);
-            doc.url.clone()
+        let last_path_segment = util::url_last_segment(&album.url).unwrap_or_else(|| {
+            tracing::warn!("Failed to extract URL segment from: {}", album.url);
+            album.url.clone()
         });
         util::ensure_dir_exists(self.cbz_dir.as_ref()).await?;
         let pic_dir = PathBuf::from(self.pic_dir.as_ref()).join(&last_path_segment);
-        let cbz_filename = match (doc.writer, doc.title, doc.page_title) {
+        let cbz_filename = match (album.writer, album.title, album.page_title) {
             (Some(writer), Some(title), _) => format!("[{}]{}", writer, title),
             (_, None, Some(page_title)) => page_title.to_string(),
             _ => last_path_segment.to_string(),
@@ -396,7 +422,15 @@ impl TaskWorker {
             zip_writer.write_all(xml_with_decl_clone.as_bytes())?;
 
             for file in &files {
-                let filename = file.file_name().unwrap().to_string_lossy().to_string();
+                let Some(name) = file.file_name() else {
+                    tracing::warn!(
+                        "Worker {} skip file without file name: {:?}",
+                        worker_id,
+                        file
+                    );
+                    continue;
+                };
+                let filename = name.to_string_lossy().to_string();
                 zip_writer
                     .start_file(&filename, simple_options)
                     .map_err(crate::Error::msg)?;
@@ -413,13 +447,14 @@ impl TaskWorker {
 
         result?;
 
-        service::doc::update_doc_status(&self.db_pool, *id, 3).await?;
+        telegrab_fx::db::album::update_album_status(&self.db_pool, *id, 3).await?;
         let cbz_path = cbz_full_filename.clone();
-        let cbz_option = service::cbz::get_cbz_by_path(&self.db_pool, cbz_path.clone()).await?;
+        let cbz_option =
+            telegrab_fx::db::cbz::find_cbz_by_path(&self.db_pool, cbz_path.clone()).await?;
         if let Some(cbz) = cbz_option {
-            service::cbz::update_cbz(&self.db_pool, cbz.id, Some(*id)).await?;
+            telegrab_fx::db::cbz::update_cbz_by_id(&self.db_pool, cbz.id, Some(*id)).await?;
         } else {
-            service::cbz::create_cbz_with_doc_id(&self.db_pool, *id, cbz_path).await?;
+            telegrab_fx::db::cbz::insert_cbz_with_album_id(&self.db_pool, *id, cbz_path).await?;
         }
         Ok(None)
     }
@@ -428,34 +463,41 @@ impl TaskWorker {
         let mut files = HashSet::new();
         scan_dir_recursive(dir, &mut files).await;
         for file in files {
-            let filename = file.file_name().unwrap().to_string_lossy().to_string();
-            let cbz_in_db = service::cbz::get_cbz_by_path(&self.db_pool, filename.clone()).await?;
+            let Some(name) = file.file_name() else {
+                tracing::warn!("skip cbz file without file name: {:?}", file);
+                continue;
+            };
+            let filename = name.to_string_lossy().to_string();
+            let cbz_in_db =
+                telegrab_fx::db::cbz::find_cbz_by_path(&self.db_pool, filename.clone()).await?;
             if cbz_in_db.is_none() {
-                service::cbz::create_cbz(&self.db_pool, filename).await?;
+                telegrab_fx::db::cbz::insert_cbz(&self.db_pool, filename).await?;
             }
         }
         Ok(None)
     }
     async fn process_remove_cbz_task(&self, cbz_id: &i32) -> Result<Option<String>> {
-        let cbz = service::cbz::get_cbz_by_id(&self.db_pool, *cbz_id).await?;
+        let cbz = telegrab_fx::db::cbz::find_cbz_by_id(&self.db_pool, *cbz_id).await?;
         let cbz_path = PathBuf::from(self.cbz_dir.as_ref()).join(cbz.path);
         if let Err(err) = std::fs::remove_file(cbz_path) {
             tracing::warn!("Remove cbz {} failed: {}", cbz_id, err);
         }
-        service::cbz::remove_cbz_by_id(&self.db_pool, *cbz_id).await?;
+        telegrab_fx::db::cbz::delete_cbz_by_id(&self.db_pool, *cbz_id).await?;
         Ok(None)
     }
     async fn process_fs_cbz_added_task(&self, path: &str) -> Result<Option<String>> {
-        let cbz_in_db = service::cbz::get_cbz_by_path(&self.db_pool, path.to_string()).await?;
+        let cbz_in_db =
+            telegrab_fx::db::cbz::find_cbz_by_path(&self.db_pool, path.to_string()).await?;
         if cbz_in_db.is_none() {
-            service::cbz::create_cbz(&self.db_pool, path.to_string()).await?;
+            telegrab_fx::db::cbz::insert_cbz(&self.db_pool, path.to_string()).await?;
         }
         Ok(None)
     }
     async fn process_fs_cbz_removed_task(&self, path: &str) -> Result<Option<String>> {
-        let cbz_in_db = service::cbz::get_cbz_by_path(&self.db_pool, path.to_string()).await?;
+        let cbz_in_db =
+            telegrab_fx::db::cbz::find_cbz_by_path(&self.db_pool, path.to_string()).await?;
         if let Some(cbz) = cbz_in_db {
-            service::cbz::remove_cbz_by_id(&self.db_pool, cbz.id).await?;
+            telegrab_fx::db::cbz::delete_cbz_by_id(&self.db_pool, cbz.id).await?;
         }
         Ok(None)
     }

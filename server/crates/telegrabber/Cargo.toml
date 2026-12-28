@@ -10,7 +10,7 @@ name = "telegrabber"
 path = "src/main.rs"
 
 [dependencies]
-telegrab-core = { path = "../telegrab-core" }
+telegrab-fx = { path = "../telegrab-fx" }
 telegrab-model = { path = "../telegrab-model" }
 tokio = { workspace = true, features = ["rt-multi-thread", "macros"] }
 anyhow = { workspace = true }

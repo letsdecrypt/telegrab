@@ -1,0 +1,35 @@
+[package]
+name = "telegrab-fx"
+version = { workspace = true }
+edition = { workspace = true }
+authors = { workspace = true }
+description = "FX layer for telegrab: database, fetch, archive, filesystem, cache"
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+telegrab-model = { path = "../telegrab-model" }
+telegrab-domain = { path = "../telegrab-domain" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+tracing = { workspace = true }
+sqlx = { workspace = true, features = ["postgres", "runtime-tokio", "macros"] }
+sqlx-postgres = { workspace = true, features = ["uuid", "time"] }
+time = { workspace = true }
+uuid = { workspace = true, features = ["serde"] }
+reqwest = { workspace = true }
+thiserror = { workspace = true }
+scraper = { workspace = true }
+quick-xml = { workspace = true }
+zip = { workspace = true }
+tokio = { workspace = true, features = ["sync", "rt", "fs"] }
+url = { workspace = true }
+sha2 = "0.10"
+hex = "0.4"
+
+[dev-dependencies]
+sqlx = { workspace = true, features = ["postgres", "runtime-tokio", "macros", "migrate"] }
+tokio = { workspace = true, features = ["rt-multi-thread", "macros"] }
+url = { workspace = true }
+tempfile = "3"

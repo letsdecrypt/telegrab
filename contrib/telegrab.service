@@ -2,18 +2,30 @@
 Description=Telegrab Service
 After=postgresql.service telegrab.socket
 Wants=postgresql.service
+# 限制重启频率，防止崩溃循环（StartLimit* 属于 [Unit]）
+StartLimitIntervalSec=300
+StartLimitBurst=5
 
 [Service]
+Type=notify
+NotifyAccess=main
 ExecStart=/usr/bin/telegrab
 WorkingDirectory=/var/lib/telegrab
 Environment=APP_ENVIRONMENT=production
 Environment=TELEGRAB_CONFIG_DIR=/etc/telegrab/configuration
+Environment=RUST_BACKTRACE=1
+Environment=RUST_LOG=telegrab=info,tower_http=info,sqlx::query=info
+# 可选缓存：部署时配置 APP_CACHE__URL=redis://127.0.0.1:6379 启用
 User=telegrab
 Group=telegrab
 Restart=on-failure
 RestartSec=5
 StandardOutput=journal
 StandardError=journal
+# 进程卡死检测（应用每 30 秒发送 WATCHDOG=1）
+WatchdogSec=60
+# 优雅关闭超时
+TimeoutStopSec=30
 
 [Install]
 WantedBy=multi-user.target

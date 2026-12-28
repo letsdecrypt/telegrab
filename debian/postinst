@@ -6,10 +6,15 @@ case "$1" in
             adduser --system --group --home /var/lib/telegrab --gecos "telegrab" telegrab
         fi
         mkdir -p /var/lib/telegrab/data/pic /var/lib/telegrab/data/cbz
+        install -d -o telegrab -g telegrab -m 0700 /var/backups/telegrab
         chown -R telegrab:telegrab /var/lib/telegrab
         if command -v systemctl >/dev/null 2>&1; then
             systemctl daemon-reload || true
             systemctl enable --now telegrab.socket || true
+            # 仅在配置了备份凭据后启用每日备份定时器，避免无配置时静默失败
+            if [ -f /etc/telegrab/backup.env ]; then
+                systemctl enable --now telegrab-backup.timer || true
+            fi
         fi
         ;;
 esac

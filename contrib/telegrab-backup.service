@@ -1,0 +1,16 @@
+[Unit]
+Description=Backup telegrab PostgreSQL database
+After=postgresql.service
+Wants=postgresql.service
+
+[Service]
+Type=oneshot
+User=telegrab
+Group=telegrab
+# 需要时从 /etc/telegrab/backup.env 提供 DATABASE_URL 或 PGHOST/PGUSER/...
+EnvironmentFile=-/etc/telegrab/backup.env
+ExecStart=/usr/lib/telegrab/backup_db.sh
+Nice=10
+IOSchedulingClass=idle
+StandardOutput=journal
+StandardError=journal

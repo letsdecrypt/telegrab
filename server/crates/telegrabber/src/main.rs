@@ -10,9 +10,9 @@
 
 use anyhow::Context;
 use std::path::PathBuf;
-use telegrab_core::archive;
-use telegrab_core::fetch::HttpClientManager;
-use telegrab_core::runtime::util;
+use telegrab_fx::archive;
+use telegrab_fx::fetch::HttpClientManager;
+use telegrab_fx::util;
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
@@ -63,7 +63,7 @@ async fn main() -> anyhow::Result<()> {
     }
 
     // 4. 打包为 CBZ
-    let doc = telegrab_model::entity::doc::Doc {
+    let album = telegrab_model::entity::album::Album {
         id: 0,
         cbz_id: None,
         status: 0,
@@ -109,7 +109,7 @@ async fn main() -> anyhow::Result<()> {
         updated_at: time::OffsetDateTime::now_utc(),
     };
 
-    let result = archive::archive_to_cbz(&doc, &save_dir, &cbz_dir, total as i16)
+    let result = archive::archive_to_cbz(&album, &save_dir, &cbz_dir, total as i16)
         .await
         .context("Failed to create CBZ archive")?;
 

@@ -48,16 +48,16 @@ async fn doc_active_lookup_matches_doc_tasks() {
     q.enqueue(task.clone()).await;
 
     // queued but not started: findable in queue, not yet "active"
-    assert!(q.find_doc_in_queue(42).await.is_some());
-    assert!(!q.is_doc_active(42).await);
+    assert!(q.find_album_in_queue(42).await.is_some());
+    assert!(!q.is_album_active(42).await);
 
     // once a worker registers it, it becomes active
     q.register_active_task(&task, 0).await;
-    assert!(q.is_doc_active(42).await);
-    assert!(!q.is_doc_active(43).await);
+    assert!(q.is_album_active(42).await);
+    assert!(!q.is_album_active(43).await);
 
     q.unregister_active_task(&task.id).await;
-    assert!(!q.is_doc_active(42).await);
+    assert!(!q.is_album_active(42).await);
 }
 
 #[tokio::test]

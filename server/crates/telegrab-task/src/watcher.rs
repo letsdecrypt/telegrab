@@ -9,7 +9,7 @@ use notify::event::{CreateKind, RemoveKind};
 use notify::{Event, EventKind, RecursiveMode, Watcher};
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
-use telegrab_core::runtime::util;
+use telegrab_fx::util;
 use telegrab_model::entity::task::Task;
 use tokio::sync::mpsc;
 
@@ -55,7 +55,11 @@ pub async fn setup_fs_monitor(ctx: TaskContext) {
                 EventKind::Create(CreateKind::File) => {
                     for path in event.paths {
                         if path.extension() == Some("cbz".as_ref()) {
-                            let filename = path.file_name().unwrap().to_string_lossy().to_string();
+                            let Some(name) = path.file_name() else {
+                                tracing::warn!("ignore cbz path without file name: {:?}", path);
+                                continue;
+                            };
+                            let filename = name.to_string_lossy().to_string();
                             if let Err(e) = fs_tx.try_send(FsEvent::CbzAdded(filename)) {
                                 tracing::warn!(
                                     "FS event channel full, dropping cbz added event: {:?}",
@@ -68,7 +72,11 @@ pub async fn setup_fs_monitor(ctx: TaskContext) {
                 EventKind::Remove(RemoveKind::File) => {
                     for path in event.paths {
                         if path.extension() == Some("cbz".as_ref()) {
-                            let filename = path.file_name().unwrap().to_string_lossy().to_string();
+                            let Some(name) = path.file_name() else {
+                                tracing::warn!("ignore cbz path without file name: {:?}", path);
+                                continue;
+                            };
+                            let filename = name.to_string_lossy().to_string();
                             if let Err(e) = fs_tx.try_send(FsEvent::CbzRemoved(filename)) {
                                 tracing::warn!(
                                     "FS event channel full, dropping cbz removed event: {:?}",

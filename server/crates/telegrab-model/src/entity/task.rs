@@ -58,17 +58,17 @@ impl Task {
             max_retries: 3,
         }
     }
-    pub fn new_html_parse_task(doc_id: i32) -> Self {
-        Self::fresh(TaskType::HtmlParse { id: doc_id })
+    pub fn new_html_parse_task(album_id: i32) -> Self {
+        Self::fresh(TaskType::HtmlParse { id: album_id })
     }
-    pub fn new_doc_download_task(doc_id: i32) -> Self {
-        Self::fresh(TaskType::DocDownload { id: doc_id })
+    pub fn new_doc_download_task(album_id: i32) -> Self {
+        Self::fresh(TaskType::DocDownload { id: album_id })
     }
     pub fn new_pic_download_task(pic_id: i32) -> Self {
         Self::fresh(TaskType::PicDownload { id: pic_id })
     }
-    pub fn new_cbz_archive_task(doc_id: i32) -> Self {
-        Self::fresh(TaskType::CbzArchive { id: doc_id })
+    pub fn new_cbz_archive_task(album_id: i32) -> Self {
+        Self::fresh(TaskType::CbzArchive { id: album_id })
     }
     pub fn new_scan_dir_task() -> Self {
         Self::fresh(TaskType::ScanDir)
@@ -115,15 +115,15 @@ impl Task {
     }
     pub fn description(&self) -> String {
         match &self.task_type {
-            TaskType::HtmlParse { id: doc_id } => format!("Parse doc: {}", doc_id),
-            TaskType::DocDownload { id: doc_id } => {
-                format!("Download pic: {}", doc_id)
+            TaskType::HtmlParse { id: album_id } => format!("Parse album: {}", album_id),
+            TaskType::DocDownload { id: album_id } => {
+                format!("Download pic: {}", album_id)
             }
             TaskType::PicDownload { id: pic_id } => {
                 format!("Download pic: {}", pic_id)
             }
-            TaskType::CbzArchive { id: doc_id } => {
-                format!("Archive doc: {}", doc_id)
+            TaskType::CbzArchive { id: album_id } => {
+                format!("Archive album: {}", album_id)
             }
             TaskType::ScanDir => "Scan dir".to_string(),
             TaskType::RemoveCbz { id: cbz_id } => {

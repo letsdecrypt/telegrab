@@ -169,21 +169,21 @@ impl QueueState {
         task.mark_requeued();
         // row already exists; persist the reset state before re-queueing
         if let Some(pool) = &self.db_pool
-            && let Err(e) = telegrab_db::task::update_state(pool, &task).await
+            && let Err(e) = telegrab_fx::db::task::update_state(pool, &task).await
         {
             tracing::warn!("persist task retry {} failed: {}", task.id, e);
         }
         self.push_memory(task.clone()).await;
         Ok(task)
     }
-    pub async fn find_doc_in_queue(&self, doc_id: i32) -> Option<Task> {
+    pub async fn find_album_in_queue(&self, album_id: i32) -> Option<Task> {
         let tasks = self.tasks.read().await;
         tasks
             .iter()
             .find(|t| match t.task_type {
-                TaskType::HtmlParse { id } => id == doc_id,
-                TaskType::DocDownload { id } => id == doc_id,
-                TaskType::CbzArchive { id } => id == doc_id,
+                TaskType::HtmlParse { id } => id == album_id,
+                TaskType::DocDownload { id } => id == album_id,
+                TaskType::CbzArchive { id } => id == album_id,
                 _ => false,
             })
             .cloned()
@@ -198,11 +198,11 @@ impl QueueState {
             })
             .cloned()
     }
-    pub async fn is_doc_active(&self, doc_id: i32) -> bool {
+    pub async fn is_album_active(&self, album_id: i32) -> bool {
         self.active_tasks.iter().any(|r| match r.value().task_type {
-            TaskType::HtmlParse { id } => id == doc_id,
-            TaskType::DocDownload { id } => id == doc_id,
-            TaskType::CbzArchive { id } => id == doc_id,
+            TaskType::HtmlParse { id } => id == album_id,
+            TaskType::DocDownload { id } => id == album_id,
+            TaskType::CbzArchive { id } => id == album_id,
             _ => false,
         })
     }
@@ -226,7 +226,7 @@ impl QueueState {
         // Memory miss: fall back to persistence (e.g. rows written before
         // this boot, never rehydrated into the store).
         if let Some(pool) = &self.db_pool {
-            match telegrab_db::task::find_by_id(pool, task_id).await {
+            match telegrab_fx::db::task::find_by_id(pool, task_id).await {
                 Ok(opt) => return opt,
                 Err(e) => tracing::warn!("load persisted task {task_id} failed: {e}"),
             }
@@ -250,7 +250,7 @@ impl QueueState {
     }
     pub async fn update_task(&self, updated_task: Task) -> bool {
         if let Some(pool) = &self.db_pool
-            && let Err(e) = telegrab_db::task::update_state(pool, &updated_task).await
+            && let Err(e) = telegrab_fx::db::task::update_state(pool, &updated_task).await
         {
             tracing::warn!("persist task state {} failed: {}", updated_task.id, e);
         }
@@ -265,7 +265,7 @@ impl QueueState {
     /// insert still re-runs the task on next startup.
     pub async fn enqueue(&self, task: Task) {
         if let Some(pool) = &self.db_pool
-            && let Err(e) = telegrab_db::task::insert(pool, &task).await
+            && let Err(e) = telegrab_fx::db::task::insert(pool, &task).await
         {
             tracing::warn!("persist new task {} failed: {}", task.id, e);
         }
@@ -319,9 +319,12 @@ impl QueueState {
         // Prune oldest completed tasks beyond keep_recent
         if completed_tasks.len() > keep_recent {
             completed_tasks.sort_by(|a, b| {
-                let a = self.task_store.get(a).unwrap();
-                let b = self.task_store.get(b).unwrap();
-                a.created_at.cmp(&b.created_at)
+                let a = self.task_store.get(a).map(|r| r.created_at);
+                let b = self.task_store.get(b).map(|r| r.created_at);
+                match (a, b) {
+                    (Some(a), Some(b)) => a.cmp(&b),
+                    _ => std::cmp::Ordering::Equal,
+                }
             });
             let to_remove = completed_tasks.len() - keep_recent;
             for id in completed_tasks.iter().take(to_remove) {
@@ -333,9 +336,12 @@ impl QueueState {
         let excess = self.task_store.len().saturating_sub(self.max_total_tasks);
         if excess > 0 && !failed_tasks.is_empty() {
             failed_tasks.sort_by(|a, b| {
-                let a = self.task_store.get(a).unwrap();
-                let b = self.task_store.get(b).unwrap();
-                a.created_at.cmp(&b.created_at)
+                let a = self.task_store.get(a).map(|r| r.created_at);
+                let b = self.task_store.get(b).map(|r| r.created_at);
+                match (a, b) {
+                    (Some(a), Some(b)) => a.cmp(&b),
+                    _ => std::cmp::Ordering::Equal,
+                }
             });
             for id in failed_tasks.iter().take(excess) {
                 if self.task_store.remove(id).is_some() {
@@ -345,7 +351,7 @@ impl QueueState {
         }
         if !removed_ids.is_empty()
             && let Some(pool) = &self.db_pool
-            && let Err(e) = telegrab_db::task::delete_by_ids(pool, &removed_ids).await
+            && let Err(e) = telegrab_fx::db::task::delete_by_ids(pool, &removed_ids).await
         {
             tracing::warn!("persist task cleanup failed: {}", e);
         }

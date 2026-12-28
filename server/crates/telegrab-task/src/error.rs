@@ -12,7 +12,7 @@ pub enum Error {
     #[error(transparent)]
     Io(#[from] std::io::Error),
     #[error(transparent)]
-    Download(#[from] telegrab_core::fetch::DownloadError),
+    Download(#[from] telegrab_fx::fetch::DownloadError),
     #[error("{0}")]
     Message(String),
 }

@@ -8,7 +8,7 @@
 
 use crate::queue::QueueState;
 use sqlx_postgres::PgPool;
-use telegrab_db::task as task_repo;
+use telegrab_fx::db::task as task_repo;
 
 /// Returns the number of re-enqueued open tasks.
 pub async fn rehydrate(

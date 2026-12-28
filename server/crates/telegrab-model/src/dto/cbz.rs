@@ -3,7 +3,7 @@ use serde::Deserialize;
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct UpdateCbzReq {
-    pub doc_id: Option<i32>,
+    pub album_id: Option<i32>,
 }
 
 #[derive(Debug, Deserialize)]
