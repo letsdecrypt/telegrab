@@ -1,5 +1,5 @@
 import { graphql, useLazyLoadQuery, useMutation } from "react-relay";
-import { toast } from "sonner";
+import { toast } from "@/lib/notify";
 import { useState, Suspense } from "react";
 import { TagsManagementSkeleton } from "./SkeletonFallbacks";
 import { useRouter } from "@tanstack/react-router";
@@ -11,26 +11,19 @@ import {
   ArrowUpDown,
   Cloud,
   Table2,
-} from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+} from "@/lib/icons";
 import {
+  Button,
+  Card,
+  Input,
+  Modal,
+  NoData,
   Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
-import { Badge } from "@/components/ui/badge";
+  Tag,
+  Title,
+  type TableColumn,
+  type TableRecord,
+} from "@animal-island/react";
 import { HEADER_HEIGHT, parentClz } from "@/constants";
 import useWindowHeight from "@/hooks/useWindowHeight";
 import type { TagsManagementQuery } from "./__generated__/TagsManagementQuery.graphql";
@@ -90,6 +83,8 @@ type TagData = {
   description: string | null | undefined;
   albumCount: number;
 };
+
+type TagRow = TagData & TableRecord;
 
 type TagSortKey = "name" | "usage";
 
@@ -209,128 +204,149 @@ function TagsManagement() {
   const sortedTags = sortTags(tags, sortKey);
   const maxCount = Math.max(1, ...tags.map((t) => t.albumCount));
 
+  const columns: TableColumn[] = [
+    {
+      title: "Name",
+      dataIndex: "name",
+      render: (_value, record) => {
+        const tag = record as unknown as TagRow;
+        return (
+          <button
+            type="button"
+            onClick={() =>
+              router.navigate({
+                to: "/tag/$id",
+                params: { id: tag.id },
+              })
+            }
+            className="flex items-center gap-2 hover:underline hover:text-primary font-medium"
+          >
+            <TagIcon className="h-4 w-4" />
+            {tag.name}
+          </button>
+        );
+      },
+    },
+    {
+      title: "Description",
+      dataIndex: "description",
+      render: (_value, record) => {
+        const tag = record as unknown as TagRow;
+        return (
+          <span style={{ color: "var(--animal-text-color-secondary)" }}>
+            {tag.description || "-"}
+          </span>
+        );
+      },
+    },
+    {
+      title: "Album Count",
+      dataIndex: "albumCount",
+      width: 130,
+      render: (_value, record) => {
+        const tag = record as unknown as TagRow;
+        return (
+          <Tag size="small" color="default" variant="soft">
+            {tag.albumCount}
+          </Tag>
+        );
+      },
+    },
+    {
+      title: "Actions",
+      align: "right",
+      width: 130,
+      render: (_value, record) => {
+        const tag = record as unknown as TagRow;
+        return (
+          <div className="flex items-center justify-end gap-1">
+            <Button
+              type="text"
+              size="small"
+              title="Edit tag"
+              onClick={() => openEditDialog(tag)}
+              icon={<Pencil />}
+            />
+            <Button
+              type="text"
+              size="small"
+              danger
+              title="Delete tag"
+              onClick={() => openDeleteDialog(tag)}
+              icon={<Trash2 />}
+            />
+          </div>
+        );
+      },
+    },
+  ];
+
   return (
     <div className={parentClz} style={{ height: `${availableHeight}px` }}>
       <div className="p-4">
-        <div className="flex items-center justify-between mb-4">
-          <h1 className="text-2xl font-bold">Tags Management</h1>
+        <div className="flex items-center justify-between mb-4 gap-2 flex-wrap">
+          <Title size="middle" variant="ribbon">
+            Tags Management
+          </Title>
           <div className="flex items-center gap-2">
             <Button
-              variant="outline"
-              size="sm"
+              type="default"
+              size="small"
               onClick={() =>
                 setSortKey((k) => (k === "name" ? "usage" : "name"))
               }
               title="Toggle sort between name and usage"
+              icon={<ArrowUpDown />}
             >
-              <ArrowUpDown className="h-4 w-4 mr-1.5" />
               Sort: {sortKey === "name" ? "Name" : "Usage"}
             </Button>
             <Button
-              variant="outline"
-              size="sm"
+              type="default"
+              size="small"
               onClick={() =>
                 setViewMode((m) => (m === "table" ? "cloud" : "table"))
               }
               title="Toggle between table and cloud view"
+              icon={viewMode === "table" ? <Cloud /> : <Table2 />}
             >
-              {viewMode === "table" ? (
-                <Cloud className="h-4 w-4 mr-1.5" />
-              ) : (
-                <Table2 className="h-4 w-4 mr-1.5" />
-              )}
               {viewMode === "table" ? "Cloud" : "Table"}
             </Button>
-            <Button onClick={() => setIsCreateDialogOpen(true)}>
-              <Plus className="h-4 w-4 mr-2" />
+            <Button
+              type="primary"
+              onClick={() => setIsCreateDialogOpen(true)}
+              icon={<Plus />}
+            >
               Add Tag
             </Button>
           </div>
         </div>
 
         {viewMode === "table" ? (
-          <Card>
-            <CardHeader>
-              <CardTitle>All Tags</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Name</TableHead>
-                    <TableHead>Description</TableHead>
-                    <TableHead>Album Count</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {sortedTags.length === 0 ? (
-                    <TableRow>
-                      <TableCell
-                        colSpan={4}
-                        className="text-center text-muted-foreground"
-                      >
-                        No tags yet. Create one to get started.
-                      </TableCell>
-                    </TableRow>
-                  ) : (
-                    sortedTags.map((tag) => (
-                    <TableRow key={tag.id}>
-                      <TableCell className="font-medium">
-                        <button
-                          onClick={() =>
-                            router.navigate({
-                              to: "/tag/$id",
-                              params: { id: tag.id },
-                            })
-                          }
-                          className="flex items-center gap-2 hover:underline hover:text-primary"
-                        >
-                          <TagIcon className="h-4 w-4" />
-                          {tag.name}
-                        </button>
-                      </TableCell>
-                      <TableCell className="text-muted-foreground">
-                        {tag.description || "-"}
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant="secondary">{tag.albumCount}</Badge>
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex items-center justify-end gap-2">
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => openEditDialog(tag)}
-                          >
-                            <Pencil className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => openDeleteDialog(tag)}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
-        ) : (
-          <Card>
-            <CardHeader>
-              <CardTitle>Tag Cloud</CardTitle>
-            </CardHeader>
-            <CardContent>
+          <Card className="p-4">
+            <Title size="small" variant="ribbon">
+              All Tags
+            </Title>
+            <div className="mt-3">
               {sortedTags.length === 0 ? (
-                <p className="text-center text-muted-foreground py-8">
-                  No tags yet. Create one to get started.
-                </p>
+                <NoData description="No tags yet. Create one to get started." />
+              ) : (
+                <Table
+                  columns={columns}
+                  dataSource={sortedTags as unknown as TagRow[]}
+                  rowKey="id"
+                  striped
+                />
+              )}
+            </div>
+          </Card>
+        ) : (
+          <Card className="p-4">
+            <Title size="small" variant="ribbon">
+              Tag Cloud
+            </Title>
+            <div className="mt-3">
+              {sortedTags.length === 0 ? (
+                <NoData description="No tags yet. Create one to get started." />
               ) : (
                 <div className="flex flex-wrap items-baseline gap-x-4 gap-y-2 py-2">
                   {sortedTags.map((tag) => (
@@ -354,120 +370,156 @@ function TagsManagement() {
                   ))}
                 </div>
               )}
-            </CardContent>
+            </div>
           </Card>
         )}
       </div>
 
       {/* Create Dialog */}
-      <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Create New Tag</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4 py-4">
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Name</label>
-              <Input
-                value={newTagName}
-                onChange={(e) => setNewTagName(e.target.value)}
-                placeholder="Enter tag name"
-              />
-            </div>
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Description</label>
-              <Input
-                value={newTagDescription}
-                onChange={(e) => setNewTagDescription(e.target.value)}
-                placeholder="Enter tag description (optional)"
-              />
-            </div>
-          </div>
-          <DialogFooter>
+      <Modal
+        open={isCreateDialogOpen}
+        onClose={() => setIsCreateDialogOpen(false)}
+        title="Create New Tag"
+        width={460}
+        typewriter={false}
+        footer={
+          <div className="flex justify-end gap-2">
             <Button
-              variant="outline"
+              type="default"
               onClick={() => setIsCreateDialogOpen(false)}
             >
               Cancel
             </Button>
-            <Button onClick={handleCreateTag} disabled={isCreating}>
+            <Button
+              type="primary"
+              onClick={handleCreateTag}
+              loading={isCreating}
+              disabled={isCreating}
+            >
               Create
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </div>
+        }
+      >
+        <div className="space-y-4 py-2">
+          <div className="space-y-2">
+            <label className="text-sm font-medium" htmlFor="new-tag-name">
+              Name
+            </label>
+            <Input
+              id="new-tag-name"
+              value={newTagName}
+              onChange={(e) => setNewTagName(e.target.value)}
+              placeholder="Enter tag name"
+            />
+          </div>
+          <div className="space-y-2">
+            <label className="text-sm font-medium" htmlFor="new-tag-desc">
+              Description
+            </label>
+            <Input
+              id="new-tag-desc"
+              value={newTagDescription}
+              onChange={(e) => setNewTagDescription(e.target.value)}
+              placeholder="Enter tag description (optional)"
+            />
+          </div>
+        </div>
+      </Modal>
 
       {/* Edit Dialog */}
-      <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Edit Tag</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4 py-4">
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Name</label>
-              <Input
-                value={editTagName}
-                onChange={(e) => setEditTagName(e.target.value)}
-                placeholder="Enter tag name"
-              />
-            </div>
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Description</label>
-              <Input
-                value={editTagDescription}
-                onChange={(e) => setEditTagDescription(e.target.value)}
-                placeholder="Enter tag description (optional)"
-              />
-            </div>
-          </div>
-          <DialogFooter>
+      <Modal
+        open={isEditDialogOpen}
+        onClose={() => setIsEditDialogOpen(false)}
+        title="Edit Tag"
+        width={460}
+        typewriter={false}
+        footer={
+          <div className="flex justify-end gap-2">
             <Button
-              variant="outline"
+              type="default"
               onClick={() => setIsEditDialogOpen(false)}
             >
               Cancel
             </Button>
-            <Button onClick={handleEditTag} disabled={isUpdating}>
+            <Button
+              type="primary"
+              onClick={handleEditTag}
+              loading={isUpdating}
+              disabled={isUpdating}
+            >
               Save
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </div>
+        }
+      >
+        <div className="space-y-4 py-2">
+          <div className="space-y-2">
+            <label className="text-sm font-medium" htmlFor="edit-tag-name">
+              Name
+            </label>
+            <Input
+              id="edit-tag-name"
+              value={editTagName}
+              onChange={(e) => setEditTagName(e.target.value)}
+              placeholder="Enter tag name"
+            />
+          </div>
+          <div className="space-y-2">
+            <label className="text-sm font-medium" htmlFor="edit-tag-desc">
+              Description
+            </label>
+            <Input
+              id="edit-tag-desc"
+              value={editTagDescription}
+              onChange={(e) => setEditTagDescription(e.target.value)}
+              placeholder="Enter tag description (optional)"
+            />
+          </div>
+        </div>
+      </Modal>
 
       {/* Delete Dialog */}
-      <Dialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Delete Tag</DialogTitle>
-          </DialogHeader>
-          <div className="py-4">
-            <p>
-              Are you sure you want to delete the tag{" "}
-              <span className="font-semibold">{selectedTag?.name}</span>?
-            </p>
-            <p className="text-sm text-muted-foreground mt-2">
-              This will remove the tag from all associated albums. The albums
-              themselves will not be deleted.
-            </p>
-          </div>
-          <DialogFooter>
+      <Modal
+        open={isDeleteDialogOpen}
+        onClose={() => setIsDeleteDialogOpen(false)}
+        title="Delete Tag"
+        width={440}
+        typewriter={false}
+        footer={
+          <div className="flex justify-end gap-2">
             <Button
-              variant="outline"
+              type="default"
               onClick={() => setIsDeleteDialogOpen(false)}
             >
               Cancel
             </Button>
             <Button
-              variant="destructive"
+              type="primary"
+              danger
               onClick={handleDeleteTag}
+              loading={isDeleting}
               disabled={isDeleting}
             >
               Delete
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </div>
+        }
+      >
+        <div className="py-2">
+          <p>
+            Are you sure you want to delete the tag{" "}
+            <span className="font-semibold">{selectedTag?.name}</span>?
+          </p>
+          <p
+            className="text-sm mt-2"
+            style={{ color: "var(--animal-text-color-secondary)" }}
+          >
+            This will remove the tag from all associated albums. The albums
+            themselves will not be deleted.
+          </p>
+        </div>
+      </Modal>
     </div>
   );
 }

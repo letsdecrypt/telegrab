@@ -6,9 +6,8 @@ import {
   ArrowLeftRight,
   ArrowUpDown,
   BookOpen,
-} from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+} from "@/lib/icons";
+import { Button } from "@animal-island/react";
 
 type LayoutMode = "vertical" | "horizontal";
 type DirectionMode = "ltr" | "rtl";
@@ -37,72 +36,54 @@ export function LayoutToggle({
   onDirectionChange,
   onDoublePageChange,
 }: LayoutToggleProps) {
-  // Cycle through layouts: vertical -> horizontal
   const cycleLayout = () => {
-    const next = layoutMode === "vertical" ? "horizontal" : "vertical";
-    onLayoutChange(next);
+    onLayoutChange(layoutMode === "vertical" ? "horizontal" : "vertical");
   };
 
-  // Cycle through directions: ltr -> rtl
   const cycleDirection = () => {
-    const next = directionMode === "ltr" ? "rtl" : "ltr";
-    onDirectionChange(next);
-  };
-
-  // Get icon based on layout and direction
-  const getLayoutIcon = () => {
-    if (layoutMode === "vertical") {
-      return <ArrowUpDown className="h-4 w-4" />;
-    }
-    return <ArrowLeftRight className="h-4 w-4" />;
-  };
-
-  const getDirectionIcon = () => {
-    if (directionMode === "ltr") {
-      return <ArrowLeftToLine className="h-4 w-4" />;
-    }
-    return <ArrowRightToLine className="h-4 w-4" />;
+    onDirectionChange(directionMode === "ltr" ? "rtl" : "ltr");
   };
 
   return (
     <div className="flex items-center gap-1">
       {layoutMode === "horizontal" && (
         <Button
-          variant="ghost"
+          type="text"
+          size="small"
           onClick={cycleDirection}
-          className="h-8 w-8 rounded-md hover:bg-muted flex items-center justify-center"
           title={
             directionMode === "ltr"
               ? "Left to Right (American comics)"
               : "Right to Left (Japanese manga)"
           }
-        >
-          {getDirectionIcon()}
-        </Button>
+          icon={
+            directionMode === "ltr" ? (
+              <ArrowLeftToLine />
+            ) : (
+              <ArrowRightToLine />
+            )
+          }
+        />
       )}
       <Button
-        variant={doublePage && layoutMode === "vertical" ? "secondary" : "ghost"}
+        type={doublePage && layoutMode === "vertical" ? "primary" : "text"}
+        size="small"
         onClick={() => onDoublePageChange(!doublePage)}
-        className={cn(
-          "h-8 w-8 rounded-md hover:bg-muted flex items-center justify-center",
-          layoutMode !== "vertical" && "hidden",
-        )}
+        className={layoutMode !== "vertical" ? "hidden" : undefined}
         title="Double page (vertical reading)"
-      >
-        <BookOpen className="h-4 w-4" />
-      </Button>
+        icon={<BookOpen />}
+      />
       <Button
-        variant="ghost"
+        type="text"
+        size="small"
         onClick={cycleLayout}
-        className="h-8 w-8 rounded-md hover:bg-muted flex items-center justify-center"
         title={
           layoutMode === "vertical"
             ? "Vertical (webtoon)"
             : "Horizontal (comics)"
         }
-      >
-        {getLayoutIcon()}
-      </Button>
+        icon={layoutMode === "vertical" ? <ArrowUpDown /> : <ArrowLeftRight />}
+      />
     </div>
   );
 }

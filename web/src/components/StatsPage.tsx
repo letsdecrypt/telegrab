@@ -1,11 +1,11 @@
 import { graphql, useLazyLoadQuery } from "react-relay";
 import type { ReactNode } from "react";
 import type { StatsPageQuery as StatsPageQueryType } from "./__generated__/StatsPageQuery.graphql";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, Progress, Title } from "@animal-island/react";
 import { parentClz } from "@/constants";
 import { cn } from "@/lib/utils";
 import { formatBytes } from "@/utils";
-import { AlertTriangle, BookOpen, Boxes, HardDrive, Image, Tag } from "lucide-react";
+import { AlertTriangle, BookOpen, Boxes, HardDrive, Image, Tag } from "@/lib/icons";
 
 const StatsPageQuery = graphql`
   query StatsPageQuery {
@@ -38,16 +38,14 @@ function Kpi({
   warn?: boolean;
 }) {
   return (
-    <Card>
-      <CardContent className="p-4 flex items-center gap-3">
-        <div className={cn("rounded-lg bg-muted p-2", warn && "text-destructive")}>
-          {icon}
-        </div>
-        <div className="min-w-0">
-          <p className="text-2xl font-bold leading-tight tabular-nums">{value}</p>
-          <p className="text-xs text-muted-foreground">{label}</p>
-        </div>
-      </CardContent>
+    <Card className="p-4 flex items-center gap-3">
+      <div className={cn("rounded-lg bg-muted p-2", warn && "text-destructive")}>
+        {icon}
+      </div>
+      <div className="min-w-0">
+        <p className="text-2xl font-bold leading-tight tabular-nums">{value}</p>
+        <p className="text-xs text-muted-foreground">{label}</p>
+      </div>
     </Card>
   );
 }
@@ -60,9 +58,12 @@ function BarRow({ label, value, max, hint }: { label: string; value: number; max
         <span className="truncate font-medium">{label}</span>
         <span className="text-muted-foreground tabular-nums text-xs shrink-0">{hint}</span>
       </div>
-      <div className="h-2 rounded-full bg-muted overflow-hidden">
-        <div className="h-full rounded-full bg-primary/70" style={{ width: `${pct}%` }} />
-      </div>
+      <Progress
+        percent={pct}
+        size="small"
+        showInfo={false}
+        ariaLabel={`${label} distribution`}
+      />
     </div>
   );
 }
@@ -80,7 +81,9 @@ function StatsPage() {
       className={cn(parentClz, "overflow-visible")}
       style={{ minHeight: `calc(100vh - 48px)` }}
     >
-      <h2 className="text-lg font-semibold pt-4">Library Stats</h2>
+      <div className="pt-4">
+        <Title size="middle" variant="ribbon">Library Stats</Title>
+      </div>
 
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 mt-3">
         <Kpi icon={<BookOpen className="h-5 w-5" />} label="Albums" value={String(stats.albumCount)} />
@@ -105,10 +108,12 @@ function StatsPage() {
           <h3 className="text-sm font-semibold text-muted-foreground">
             Storage composition · {formatBytes(stats.storageBytes)}
           </h3>
-          <div className="flex h-3 rounded-full overflow-hidden bg-muted">
-            <div className="bg-primary/80" style={{ width: `${picPct}%` }} />
-            <div className="bg-primary/30 flex-1" />
-          </div>
+          <Progress
+            percent={Math.round(picPct)}
+            size="middle"
+            showInfo
+            ariaLabel="Storage composition"
+          />
           <div className="flex justify-between text-xs text-muted-foreground">
             <span>
               Pictures {formatBytes(stats.picBytes)} ({Math.round(picPct)}%)

@@ -5,7 +5,7 @@ import {
   useQueryLoader,
   usePreloadedQuery,
 } from "react-relay";
-import { toast } from "sonner";
+import { toast } from "@/lib/notify";
 import {
   X,
   Plus,
@@ -13,12 +13,9 @@ import {
   Loader2,
   ChevronDown,
   ChevronUp,
-} from "lucide-react";
+} from "@/lib/icons";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
-import { ScrollArea } from "@/components/ui/scroll-area";
+import { Button, Input, Scrollbar, Tag } from "@animal-island/react";
 import type { TagSelectorSearchQuery } from "./__generated__/TagSelectorSearchQuery.graphql";
 import type { TagSelectorRemoveTagMutation } from "./__generated__/TagSelectorRemoveTagMutation.graphql";
 import type { TagSelectorAddTagMutation } from "./__generated__/TagSelectorAddTagMutation.graphql";
@@ -283,19 +280,19 @@ function TagSelectorContent({
     <div className={cn("space-y-2", className)} ref={containerRef}>
       <div className="flex flex-wrap gap-1.5">
         {tags.map((tag) => (
-          <Badge key={tag.id} variant="secondary" className="gap-1 pr-1">
+          <Tag key={tag.id} size="small" color="default" variant="soft" className="gap-1 pr-1">
             <TagIcon className="h-3 w-3" />
             {tag.name}
             <Button
-              variant="ghost"
-              size="icon"
-              className="h-4 w-4 p-0 hover:bg-transparent"
+              type="text"
+              size="small"
+              className="h-4 w-4 p-0"
               onClick={() => handleRemoveTag(tag.id, tag.name)}
               disabled={isLoading}
-            >
-              <X className="h-3 w-3" />
-            </Button>
-          </Badge>
+              aria-label={`Remove tag ${tag.name}`}
+              icon={<X />}
+            />
+          </Tag>
         ))}
       </div>
 
@@ -319,26 +316,21 @@ function TagSelectorContent({
                 <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
               ) : (
                 <Button
-                  variant="ghost"
-                  size="icon"
+                  type="text"
+                  size="small"
                   className="h-7 w-7 p-0"
                   onClick={toggleDropdown}
                   disabled={isLoading}
                   aria-label={showDropdown ? "收起下拉选框" : "展开下拉选框"}
-                >
-                  {showDropdown ? (
-                    <ChevronUp className="h-4 w-4 text-muted-foreground" />
-                  ) : (
-                    <ChevronDown className="h-4 w-4 text-muted-foreground" />
-                  )}
-                </Button>
+                  icon={showDropdown ? <ChevronUp /> : <ChevronDown />}
+                />
               )}
             </div>
           </div>
 
           {showDropdown && availableTags.length > 0 && (
             <div className="absolute z-50 w-full mt-1 bg-background border rounded-md shadow-lg">
-              <ScrollArea className="max-h-60">
+              <Scrollbar maxHeight={240}>
                 {availableTags.map((tag) => (
                   <button
                     key={tag.id}
@@ -349,7 +341,7 @@ function TagSelectorContent({
                     {tag.name}
                   </button>
                 ))}
-              </ScrollArea>
+              </Scrollbar>
             </div>
           )}
 

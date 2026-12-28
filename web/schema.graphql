@@ -93,7 +93,7 @@ type Album implements Node {
 	"""
 	Internal database ID
 	"""
-	docId: Int!
+	albumId: Int!
 	"""
 	Global unique ID (Relay-style)
 	"""
@@ -736,7 +736,7 @@ type Image implements Node {
 	"""
 	Global ID of the parent album
 	"""
-	docId: String!
+	albumId: String!
 	"""
 	URL to the image file
 	"""

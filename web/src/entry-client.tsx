@@ -1,3 +1,6 @@
+import "@animal-island/styles/animal.css";
+import "./global.css";
+import "./styles/animal-theme.css";
 import { enableMapSet } from "immer";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";

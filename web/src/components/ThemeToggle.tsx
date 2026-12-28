@@ -1,7 +1,7 @@
 import { useCallback, useEffect } from "react";
-import { Monitor, Moon, Sun } from "lucide-react";
+import { Monitor, Moon, Sun } from "@/lib/icons";
 import { useLocalStorageState } from "ahooks";
-import { Button } from "@/components/ui/button";
+import { Button } from "@animal-island/react";
 import { THEME_STORAGE_KEY, type Theme, themeSerDes } from "@/constants";
 
 const themeConfig: Record<
@@ -9,17 +9,17 @@ const themeConfig: Record<
   { icon: React.ReactNode; label: string; next: Theme }
 > = {
   light: {
-    icon: <Sun className="h-4 w-4" />,
+    icon: <Sun />,
     label: "Light",
     next: "dark",
   },
   dark: {
-    icon: <Moon className="h-4 w-4" />,
+    icon: <Moon />,
     label: "Dark",
     next: "system",
   },
   system: {
-    icon: <Monitor className="h-4 w-4" />,
+    icon: <Monitor />,
     label: "System",
     next: "light",
   },
@@ -33,7 +33,6 @@ export function ThemeToggle() {
   });
   const currentTheme = theme || "system";
 
-  // Apply theme to document
   useEffect(() => {
     const root = document.documentElement;
     const resolvedTheme =
@@ -43,8 +42,11 @@ export function ThemeToggle() {
           : "light"
         : currentTheme;
 
+    // Keep the legacy .light/.dark classes during the migration window; new
+    // animal-island components read data-theme.
     root.classList.remove("light", "dark");
     root.classList.add(resolvedTheme);
+    root.setAttribute("data-theme", resolvedTheme);
   }, [currentTheme]);
 
   const handleClick = useCallback(() => {
@@ -54,14 +56,12 @@ export function ThemeToggle() {
 
   return (
     <Button
-      variant="ghost"
-      size="icon"
-      className="h-8 w-8"
+      type="text"
+      size="small"
       onClick={handleClick}
       title={`Theme: ${themeConfig[currentTheme].label} (click to switch)`}
       aria-label={`Current theme: ${themeConfig[currentTheme].label}, click to switch`}
-    >
-      {themeConfig[currentTheme].icon}
-    </Button>
+      icon={themeConfig[currentTheme].icon}
+    />
   );
 }

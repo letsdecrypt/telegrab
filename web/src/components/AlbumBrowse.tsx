@@ -24,14 +24,13 @@ import { parentClz, wrapperClz, HEADER_HEIGHT } from "@/constants";
 import { Route } from "../routes/album/$id";
 import { AlbumSkeleton } from "./SkeletonFallbacks";
 import type { LayoutConfig } from "@/components/LayoutToggle";
-import { Button } from "@/components/ui/button";
-import { ArrowUpToLine, ArrowDownToLine } from "lucide-react";
+import { Button, Skeleton } from "@animal-island/react";
+import { ArrowUpToLine, ArrowDownToLine } from "@/lib/icons";
 import { cn } from "@/lib/utils";
 import { AlbumHeader, AlbumHeaderContent } from "./AlbumHeader";
 import { useScrollProgress } from "@/hooks/useScrollProgress";
 import { useBidirectionalLoad } from "@/hooks/useBidirectionalLoad";
 import { useScrollButtons } from "@/hooks/useScrollButtons";
-import { Skeleton } from "@/components/ui/skeleton";
 import AlbumEditSidebar, { AlbumEditSidebarTrigger } from "./AlbumEditSidebar";
 import Lightbox from "./Lightbox";
 import ThumbnailStrip from "./ThumbnailStrip";
@@ -175,8 +174,9 @@ function LightboxPage({
             </span>
           ) : atLoadedEnd ? (
             <Button
-              variant="secondary"
-              size="sm"
+              type="default"
+              size="small"
+              loading={isLoadingNext}
               disabled={isLoadingNext}
               onClick={onLoadMore}
             >
@@ -561,8 +561,10 @@ function AlbumBrowseVirtualized({
         ) : isLoading ? (
           <div className="w-full flex items-center justify-center p-2 md:p-4">
             <Skeleton
-              className="w-full"
-              style={{ height: availableHeight - 32 }}
+              loading
+              variant="rect"
+              widthValue="100%"
+              heightValue={availableHeight - 32}
             />
           </div>
         ) : (
@@ -586,7 +588,8 @@ function AlbumBrowseVirtualized({
   // Jump buttons only make sense for vertical (window) scrolling
   const scrollToTopButton = isHorizontal ? null : (
     <Button
-      size="icon"
+      type="primary"
+      size="large"
       onClick={scrollToTop}
       className={cn(
         "fixed right-6 z-50 rounded-full shadow-lg transition-all duration-300",
@@ -596,13 +599,13 @@ function AlbumBrowseVirtualized({
           : "opacity-0 translate-x-4 pointer-events-none",
       )}
       aria-label="back to top"
-    >
-      <ArrowUpToLine className="h-4 w-4" />
-    </Button>
+      icon={<ArrowUpToLine />}
+    />
   );
   const scrollToBottomButton = isHorizontal ? null : (
     <Button
-      size="icon"
+      type="primary"
+      size="large"
       onClick={scrollToBottom}
       className={cn(
         "fixed right-6 z-50 rounded-full shadow-lg transition-all duration-300",
@@ -612,9 +615,8 @@ function AlbumBrowseVirtualized({
           : "opacity-0 translate-x-4 pointer-events-none",
       )}
       aria-label="scroll to bottom"
-    >
-      <ArrowDownToLine className="h-4 w-4" />
-    </Button>
+      icon={<ArrowDownToLine />}
+    />
   );
 
   return (

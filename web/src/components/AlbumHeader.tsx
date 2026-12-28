@@ -8,8 +8,8 @@ import { useHeader } from "@/contexts/HeaderContext";
 import Timestamp from "./Timestamp";
 import { LayoutToggle } from "./LayoutToggle";
 import type { LayoutConfig } from "./LayoutToggle";
-import { Button } from "@/components/ui/button";
-import { Dices, Images } from "lucide-react";
+import { Button } from "@animal-island/react";
+import { Dices, Images } from "@/lib/icons";
 import { cn } from "@/lib/utils";
 import { FavoriteHeart } from "./FavoriteHeart";
 
@@ -101,23 +101,23 @@ export function AlbumHeader({
           />
         )}
         <Button
-          variant="ghost"
-          size="sm"
+          type="text"
+          size="small"
           className={cn("h-8 w-8 px-0")}
           onClick={fetchAnotherRandomAlbum}
           title="Another one (r)"
-        >
-          <Dices className="h-4 w-4" />
-        </Button>
+          aria-label="Another random album"
+          icon={<Dices />}
+        />
         <Button
-          variant={showThumbs ? "secondary" : "ghost"}
-          size="sm"
+          type={showThumbs ? "primary" : "text"}
+          size="small"
           className={cn("h-8 w-8 px-0")}
           onClick={onToggleThumbs}
           title="Toggle page thumbnails"
-        >
-          <Images className="h-4 w-4" />
-        </Button>
+          aria-label="Toggle page thumbnails"
+          icon={<Images />}
+        />
         <LayoutToggle
           layoutMode={layoutConfig?.layoutMode ?? "vertical"}
           directionMode={layoutConfig?.directionMode ?? "ltr"}

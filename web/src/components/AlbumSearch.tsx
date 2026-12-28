@@ -6,28 +6,17 @@ import { useCallback, useRef, useState, useTransition, Suspense } from "react";
 import { parentClz } from "@/constants";
 import clsx from "clsx";
 import { SearchSkeleton } from "./SkeletonFallbacks";
-import { Input } from "@/components/ui/input";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Button } from "@/components/ui/button";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  PaginationContent,
-  PaginationItem,
-  PaginationLink,
-  PaginationPrevious,
-  PaginationNext,
-  PaginationEllipsis,
-} from "@/components/ui/pagination";
+  Button,
+  Input,
+  NoData,
+  Pagination,
+  Skeleton,
+} from "@animal-island/react";
 import { debounce } from "es-toolkit";
 import { useLocalStorageState } from "ahooks";
 import { cn } from "@/lib/utils";
-import { History, X } from "lucide-react";
+import { History, X } from "@/lib/icons";
 
 const PAGE_SIZE_OPTIONS = [10, 20, 50];
 
@@ -67,29 +56,6 @@ const AlbumSearchTagsQuery = graphql`
   }
 `;
 
-function getPageNumbers(
-  current: number,
-  total: number,
-): (number | "ellipsis")[] {
-  if (total <= 5) {
-    return Array.from({ length: total }, (_, i) => i + 1);
-  }
-  const pages: (number | "ellipsis")[] = [1];
-  if (current > 3) {
-    pages.push("ellipsis");
-  }
-  const start = Math.max(2, current - 1);
-  const end = Math.min(total - 1, current + 1);
-  for (let i = start; i <= end; i++) {
-    pages.push(i);
-  }
-  if (current < total - 2) {
-    pages.push("ellipsis");
-  }
-  pages.push(total);
-  return pages;
-}
-
 /** Recent-search chips with clear */
 function SearchHistory({
   history,
@@ -110,22 +76,21 @@ function SearchHistory({
       {history.map((term) => (
         <Button
           key={term}
-          variant="ghost"
-          size="sm"
-          className="h-6 px-2 text-xs"
+          type="text"
+          size="small"
           onClick={() => onPick(term)}
         >
           {term}
         </Button>
       ))}
       <Button
-        variant="ghost"
-        size="sm"
-        className="h-6 px-1.5 text-xs text-muted-foreground"
+        type="text"
+        size="small"
+        title="Clear search history"
+        aria-label="Clear search history"
+        icon={<X />}
         onClick={onClear}
-      >
-        <X className="h-3 w-3" />
-      </Button>
+      />
     </div>
   );
 }
@@ -142,13 +107,13 @@ function TagChip({
 }) {
   return (
     <Button
-      variant={selected ? "secondary" : "outline"}
-      size="sm"
-      className={cn("h-6 px-2 text-xs", selected && "gap-1")}
+      type={selected ? "primary" : "default"}
+      size="small"
+      className={cn(selected && "gap-1")}
+      icon={selected ? <X /> : undefined}
       onClick={onToggle}
     >
       {tag.name}
-      {selected && <X className="h-3 w-3" />}
     </Button>
   );
 }
@@ -224,6 +189,7 @@ function AlbumSearch() {
     setSelectedTagIds((prev) =>
       prev.includes(id) ? prev.filter((t) => t !== id) : [...prev, id],
     );
+    setPage(1);
   };
 
   const queryVariables = {
@@ -279,10 +245,12 @@ function AlbumSearch() {
         ))}
         {selectedTagIds.length > 0 && (
           <Button
-            variant="ghost"
-            size="sm"
-            className="h-6 px-1.5 text-xs text-muted-foreground"
-            onClick={() => setSelectedTagIds([])}
+            type="text"
+            size="small"
+            onClick={() => {
+              setSelectedTagIds([]);
+              setPage(1);
+            }}
           >
             Clear tags
           </Button>
@@ -304,108 +272,57 @@ function AlbumSearch() {
       {isPending && searchTerm ? (
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
           {Array.from({ length: pageSize }).map((_, index) => (
-            <Skeleton key={index} className="h-64 rounded-lg" />
+            <Skeleton
+              key={index}
+              loading
+              variant="rect"
+              widthValue="100%"
+              heightValue={256}
+            />
           ))}
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
-            {albums.map((album) => (
-              <div key={album.id}>
-                <Album album={album} searchTerm={searchTerm || null} />
-              </div>
-            ))}
-          </div>
-
-          {!searchTerm && (
-            <div className="text-center text-muted-foreground mt-8">
-              Please enter a keyword to search
-            </div>
-          )}
-
-          {searchTerm && albums.length === 0 && (
-            <div className="text-center text-muted-foreground mt-8">
-              No matching albums found
+          {!searchTerm ? (
+            <NoData
+              variant="search"
+              description="Please enter a keyword to search"
+            />
+          ) : albums.length === 0 ? (
+            <NoData variant="search" title="No matching albums found" />
+          ) : (
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+              {albums.map((album) => (
+                <div key={album.id}>
+                  <Album album={album} searchTerm={searchTerm || null} />
+                </div>
+              ))}
             </div>
           )}
 
           {totalPages > 1 && (
-            <nav
-              className="mt-6 flex items-center justify-center gap-2"
-              aria-label="pagination"
-            >
-              <PaginationContent>
-                <PaginationItem>
-                  <PaginationPrevious
-                    onClick={() => page > 1 && setPage((p) => p - 1)}
-                    disabled={page <= 1}
-                  />
-                </PaginationItem>
-                {getPageNumbers(page, totalPages).map((p, i) =>
-                  p === "ellipsis" ? (
-                    <PaginationItem key={`ellipsis-${i}`}>
-                      <PaginationEllipsis />
-                    </PaginationItem>
-                  ) : (
-                    <PaginationItem key={p}>
-                      <PaginationLink
-                        isActive={p === page}
-                        onClick={() => setPage(p)}
-                      >
-                        {p}
-                      </PaginationLink>
-                    </PaginationItem>
-                  ),
-                )}
-                <PaginationItem>
-                  <PaginationNext
-                    onClick={() => page < totalPages && setPage((p) => p + 1)}
-                    disabled={page >= totalPages}
-                  />
-                </PaginationItem>
-              </PaginationContent>
-            </nav>
+            <div className="mt-6 flex justify-center">
+              <Pagination
+                total={total}
+                current={page}
+                pageSize={pageSize}
+                showSizeChanger
+                pageSizeOptions={PAGE_SIZE_OPTIONS}
+                showTotal
+                onChange={(nextPage, nextSize) => {
+                  if (nextSize !== pageSize) {
+                    setPageSize(nextSize);
+                    setPage(1);
+                  } else {
+                    setPage(nextPage);
+                  }
+                }}
+              />
+            </div>
           )}
-
-          <div className="mt-6 flex items-center justify-center gap-2 text-sm">
-            <span className="text-muted-foreground">Page size</span>
-            <PageSizeSelect
-              value={pageSize}
-              onChange={(size) => {
-                setPageSize(size);
-                setPage(1);
-              }}
-            />
-          </div>
         </>
       )}
     </div>
-  );
-}
-
-function PageSizeSelect({
-  value,
-  onChange,
-}: {
-  value: number;
-  onChange: (size: number) => void;
-}) {
-  return (
-    <Select
-      value={String(value)}
-      onValueChange={(v) => onChange(Number(v))}
-    >
-      <SelectTrigger className="h-8 w-20">
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        {PAGE_SIZE_OPTIONS.map((size) => (
-          <SelectItem key={size} value={String(size)}>
-            {size}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
   );
 }
 

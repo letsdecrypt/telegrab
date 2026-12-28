@@ -82,7 +82,6 @@ pub struct Image {
     /// Global unique ID (Relay-style)
     pub id: String,
     /// Global ID of the parent album
-    #[graphql(name = "docId")]
     pub album_id: String,
     /// URL to the image file
     pub url: String,

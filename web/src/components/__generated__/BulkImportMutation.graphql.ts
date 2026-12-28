@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<34f13c96e62854c26512521a47105acf>>
+ * @generated SignedSource<<1f7e527a4b5b98f28bfe0cae93727e10>>
  * @lightSyntaxTransform
  */
 
@@ -15,13 +15,13 @@ export type BulkImportMutation$variables = {
 export type BulkImportMutation$data = {
   readonly addAlbums: {
     readonly added: ReadonlyArray<{
-      readonly docId: number;
+      readonly albumId: number;
       readonly id: string;
       readonly url: string;
     }>;
     readonly clientMutationId: string | null | undefined;
     readonly duplicated: ReadonlyArray<{
-      readonly docId: number;
+      readonly albumId: number;
       readonly id: string;
       readonly url: string;
     }>;
@@ -56,7 +56,7 @@ v2 = [
     "alias": null,
     "args": null,
     "kind": "ScalarField",
-    "name": "docId",
+    "name": "albumId",
     "storageKey": null
   },
   {
@@ -149,16 +149,16 @@ return {
     "selections": (v3/*:: as any*/)
   },
   "params": {
-    "cacheID": "c7d3e8fe5452ded74c0ee057cdd87f6f",
+    "cacheID": "116cc3e78afaf1d14f29bdd6185b2f27",
     "id": null,
     "metadata": {},
     "name": "BulkImportMutation",
     "operationKind": "mutation",
-    "text": "mutation BulkImportMutation(\n  $urls: [String!]!\n  $enqueue: Boolean\n) {\n  addAlbums(urls: $urls, enqueue: $enqueue) {\n    added {\n      id\n      docId\n      url\n    }\n    duplicated {\n      id\n      docId\n      url\n    }\n    errors\n    clientMutationId\n  }\n}\n"
+    "text": "mutation BulkImportMutation(\n  $urls: [String!]!\n  $enqueue: Boolean\n) {\n  addAlbums(urls: $urls, enqueue: $enqueue) {\n    added {\n      id\n      albumId\n      url\n    }\n    duplicated {\n      id\n      albumId\n      url\n    }\n    errors\n    clientMutationId\n  }\n}\n"
   }
 };
 })();
 
-(node as any).hash = "828e9deb0a323d5a14a3ba3485c50510";
+(node as any).hash = "a640920293af3747e2db235f2620cb14";
 
 export default node;

@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 import { graphql } from "relay-runtime";
 import { useMutation } from "react-relay";
-import { toast } from "sonner";
+import { toast } from "@/lib/notify";
 import useTaskStore, { type Task } from "../stores/taskStore";
 import type {
   useTaskActionsRetryTask as useTaskActionsRetryTaskType,

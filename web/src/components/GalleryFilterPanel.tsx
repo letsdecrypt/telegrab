@@ -1,7 +1,6 @@
 import { useLazyLoadQuery } from "react-relay";
-import { X } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { X } from "@/lib/icons";
+import { Button, Input } from "@animal-island/react";
 import type { GalleryFilterPanelTagsQuery as GalleryFilterPanelTagsQueryType } from "./__generated__/GalleryFilterPanelTagsQuery.graphql";
 import { GalleryFilterPanelTagsQuery, EMPTY_GALLERY_FILTERS, type GalleryFilters } from "./galleryFilters";
 
@@ -42,9 +41,8 @@ export function GalleryFilterPanel({ filters, onChange }: Props) {
       <div className="flex flex-wrap items-center gap-1.5">
         <span className="text-xs text-muted-foreground mr-1">Status</span>
         <Button
-          variant={filters.status === null ? "secondary" : "ghost"}
-          size="sm"
-          className="h-7 px-2 text-xs"
+          type={filters.status === null ? "primary" : "text"}
+          size="small"
           onClick={() => onChange({ ...filters, status: null })}
         >
           All
@@ -52,9 +50,8 @@ export function GalleryFilterPanel({ filters, onChange }: Props) {
         {STATUS_OPTIONS.map((opt) => (
           <Button
             key={opt.value}
-            variant={filters.status === opt.value ? "secondary" : "ghost"}
-            size="sm"
-            className="h-7 px-2 text-xs"
+            type={filters.status === opt.value ? "primary" : "text"}
+            size="small"
             onClick={() => onChange({ ...filters, status: opt.value })}
           >
             {opt.label}
@@ -62,12 +59,11 @@ export function GalleryFilterPanel({ filters, onChange }: Props) {
         ))}
         <span className="flex-1" />
         <Button
-          variant="ghost"
-          size="sm"
-          className="h-7 px-2 text-xs"
+          type="text"
+          size="small"
+          icon={<X />}
           onClick={() => onChange({ ...EMPTY_GALLERY_FILTERS })}
         >
-          <X className="h-3.5 w-3.5" />
           Clear all
         </Button>
       </div>
@@ -78,13 +74,12 @@ export function GalleryFilterPanel({ filters, onChange }: Props) {
           {tags.map((tag) => (
             <Button
               key={tag.id}
-              variant={filters.tagIds.includes(tag.id) ? "secondary" : "ghost"}
-              size="sm"
-              className="h-7 px-2 text-xs"
+              type={filters.tagIds.includes(tag.id) ? "primary" : "text"}
+              size="small"
               onClick={() => toggleTag(tag.id)}
             >
               {tag.name}
-              <span className="text-muted-foreground ml-1 tabular-nums">
+              <span className="ml-1 tabular-nums opacity-70">
                 {tag.albumCount}
               </span>
             </Button>

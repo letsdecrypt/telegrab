@@ -88,7 +88,6 @@ pub struct AlbumSearchResult {
 #[graphql(complex)]
 pub struct Album {
     /// Internal database ID
-    #[graphql(name = "docId")]
     pub album_id: i32,
     /// Global unique ID (Relay-style)
     pub id: String,

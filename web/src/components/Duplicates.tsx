@@ -1,11 +1,10 @@
 import { useState, useMemo, Suspense } from "react";
 import { graphql } from "relay-runtime";
 import { useLazyLoadQuery, useMutation, useRefetchableFragment } from "react-relay";
-import { toast } from "sonner";
+import { toast } from "@/lib/notify";
 import { Link } from "@tanstack/react-router";
-import { Copy, Shield, Trash2 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Copy, Shield, Trash2 } from "@/lib/icons";
+import { Button, Checkbox, Modal, Tag } from "@animal-island/react";
 import { HEADER_HEIGHT } from "@/constants";
 import { GallerySkeleton } from "@/components/SkeletonFallbacks";
 import type {
@@ -35,7 +34,7 @@ const DuplicateGroupsFragment = graphql`
       key
       albums {
         id
-        docId
+        albumId
         url
         title
         pageTitle
@@ -62,6 +61,7 @@ function GroupSection({
 }) {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const [commitDelete] = useMutation<DuplicatesDeleteMutationType>(DeleteAlbumsMutation);
 
   const toggle = (id: string) => {
@@ -76,10 +76,8 @@ function GroupSection({
   const handleDelete = () => {
     if (selected.size === 0) return;
     const ids = Array.from(selected);
-    if (!window.confirm(`Delete ${ids.length} duplicate album(s)? This cannot be undone.`)) {
-      return;
-    }
     setIsDeleting(true);
+    setDeleteOpen(false);
     commitDelete({
       variables: { ids },
       onCompleted: (response) => {
@@ -100,14 +98,37 @@ function GroupSection({
     <div className="space-y-4 min-h-[calc(100vh-48px)]">
       <div className="flex items-center gap-3">
         <Button
-          variant="destructive"
-          size="sm"
-          onClick={handleDelete}
+          type="primary"
+          danger
+          size="small"
+          onClick={() => setDeleteOpen(true)}
           disabled={selected.size === 0 || isDeleting}
+          loading={isDeleting}
+          icon={<Trash2 />}
         >
-          <Trash2 className="h-4 w-4" />
           Delete selected ({selected.size})
         </Button>
+        <Modal
+          open={deleteOpen}
+          onClose={() => setDeleteOpen(false)}
+          title="Delete duplicate albums"
+          width={420}
+          typewriter={false}
+          footer={
+            <div className="flex justify-end gap-2">
+              <Button type="default" onClick={() => setDeleteOpen(false)}>
+                Cancel
+              </Button>
+              <Button type="primary" danger onClick={handleDelete}>
+                Delete
+              </Button>
+            </div>
+          }
+        >
+          <p>
+            Delete {selected.size} duplicate album(s)? This cannot be undone.
+          </p>
+        </Modal>
         <span className="text-xs text-muted-foreground">
           first album in each group is the suggested keeper
         </span>
@@ -128,22 +149,33 @@ function GroupSection({
                   className="flex items-center gap-3 text-sm rounded-md px-2 py-1.5 hover:bg-muted/50"
                 >
                   {idx === 0 ? (
-                    <Badge variant="secondary" className="gap-1 shrink-0">
+                    <Tag size="small" color="app-green" variant="soft" className="gap-1 shrink-0">
                       <Shield className="h-3 w-3" />
                       keep
-                    </Badge>
+                    </Tag>
                   ) : (
-                    <input
-                      type="checkbox"
-                      checked={isSelected}
-                      onChange={() => toggle(album.id)}
-                      className="h-4 w-4 shrink-0 accent-destructive"
-                      aria-label={`select album ${album.docId} for deletion`}
+                    <Checkbox
+                      className="shrink-0"
+                      options={[
+                        {
+                          value: album.id,
+                          label: (
+                            <span className="sr-only">
+                              select album {album.albumId} for deletion
+                            </span>
+                          ),
+                        },
+                      ]}
+                      value={isSelected ? [album.id] : []}
+                      onChange={(values) => {
+                        const now = values.includes(album.id);
+                        if (now !== isSelected) toggle(album.id);
+                      }}
                     />
                   )}
-                  <Badge variant="outline" className="shrink-0">
-                    doc {album.docId}
-                  </Badge>
+                  <Tag size="small" color="default" variant="outlined" className="shrink-0">
+                    album {album.albumId}
+                  </Tag>
                   <Link
                     to="/album/$id"
                     params={{ id: album.id }}

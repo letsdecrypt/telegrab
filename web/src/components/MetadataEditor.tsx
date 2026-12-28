@@ -1,12 +1,8 @@
 import { useState } from "react";
 import { graphql, useMutation } from "react-relay";
 import type { MetadataEditorUpdateMutation } from "./__generated__/MetadataEditorUpdateMutation.graphql";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
-import { toast } from "sonner";
+import { Button, Input, Switch } from "@animal-island/react";
+import { toast } from "@/lib/notify";
 
 const MetadataEditorUpdateMutation = graphql`
   mutation MetadataEditorUpdateMutation($input: UpdateAlbumInput!) {
@@ -222,24 +218,30 @@ export function MetadataEditor({ albumId, album }: { albumId: string; album: Alb
             <div key={f.key} className="space-y-1">
               {f.kind === "bool" ? (
                 <div className="flex items-center justify-between">
-                  <Label className="text-xs">{f.label}</Label>
+                  <label className="text-xs font-medium" htmlFor={`md-${f.key}`}>
+                    {f.label}
+                  </label>
                   <Switch
                     checked={Boolean(draft[f.key])}
-                    onCheckedChange={(v) => set(f.key, v)}
+                    ariaLabel={f.label}
+                    onChange={(v) => set(f.key, v)}
                   />
                 </div>
               ) : (
                 <>
-                  <Label htmlFor={`md-${f.key}`} className="text-xs">
+                  <label
+                    htmlFor={`md-${f.key}`}
+                    className="text-xs font-medium"
+                  >
                     {f.label}
-                  </Label>
+                  </label>
                   {f.kind === "area" ? (
-                    <Textarea
+                    <textarea
                       id={`md-${f.key}`}
                       value={String(draft[f.key] ?? "")}
                       onChange={(e) => set(f.key, e.target.value)}
                       rows={3}
-                      className="text-sm"
+                      className="animal-textarea text-sm"
                     />
                   ) : (
                     <Input
@@ -256,7 +258,14 @@ export function MetadataEditor({ albumId, album }: { albumId: string; album: Alb
           ))}
         </div>
       ))}
-      <Button className="w-full" size="sm" disabled={isSaving} onClick={save}>
+      <Button
+        type="primary"
+        size="small"
+        block
+        loading={isSaving}
+        disabled={isSaving}
+        onClick={save}
+      >
         {isSaving ? "Saving…" : "Save metadata"}
       </Button>
     </div>

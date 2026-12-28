@@ -3,7 +3,7 @@ import { useState } from "react";
 import { generatePicUrl } from "../utils";
 import type { AlbumImageFragment$key } from "./__generated__/AlbumImageFragment.graphql";
 import { AlbumImageFragment } from "@/graphql/fragments";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@animal-island/react";
 import { useEnqueueTask } from "@/hooks/useEnqueueTask";
 
 type Props = {
@@ -28,7 +28,7 @@ function AlbumImage({ image, docPath, emptyHeight, priority, onClick }: Props) {
           height: emptyHeight,
         }}
       >
-        <Skeleton className="w-full h-full" />
+        <Skeleton loading variant="rect" widthValue="100%" heightValue="100%" className="w-full h-full" />
       </div>
     );
   }

@@ -2,12 +2,12 @@ import { graphql, useLazyLoadQuery, useMutation } from "react-relay";
 import { useState } from "react";
 import type { HealthPageQuery as HealthPageQueryType } from "./__generated__/HealthPageQuery.graphql";
 import type { HealthPageRepairMutation } from "./__generated__/HealthPageRepairMutation.graphql";
-import { Button } from "@/components/ui/button";
+import { Button, Title } from "@animal-island/react";
 import { parentClz } from "@/constants";
 import { cn } from "@/lib/utils";
 import { Link } from "@tanstack/react-router";
-import { toast } from "sonner";
-import { AlertTriangle, CheckCircle2, RefreshCcw } from "lucide-react";
+import { toast } from "@/lib/notify";
+import { AlertTriangle, CheckCircle2, RefreshCcw } from "@/lib/icons";
 
 const HealthPageQuery = graphql`
   query HealthPageQuery {
@@ -70,18 +70,18 @@ function HealthPage() {
     >
       <div className="flex items-center justify-between pt-4">
         <div>
-          <h2 className="text-lg font-semibold">Library Health</h2>
+          <Title size="middle" variant="ribbon">Library Health</Title>
           <p className="text-xs text-muted-foreground mt-1">
             Missing = file absent · Corrupt = content hash mismatch · Unverified
             = no hash sidecar yet (downloaded before hashing)
           </p>
         </div>
         <Button
-          variant="outline"
-          size="sm"
+          type="default"
+          size="small"
+          icon={<RefreshCcw />}
           onClick={() => setReportKey((k) => k + 1)}
         >
-          <RefreshCcw className="h-4 w-4" />
           Rescan
         </Button>
       </div>
@@ -130,8 +130,9 @@ function HealthPage() {
                   </p>
                 </div>
                 <Button
-                  size="sm"
-                  variant="secondary"
+                  size="small"
+                  type="default"
+                  loading={isRepairing}
                   disabled={isRepairing}
                   onClick={() => repair(album.id)}
                 >

@@ -1,4 +1,4 @@
-import { Heart } from "lucide-react";
+import { Heart } from "@/lib/icons";
 import { cn } from "@/lib/utils";
 import { useFavorite } from "@/hooks/useFavorite";
 

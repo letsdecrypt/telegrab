@@ -1,12 +1,10 @@
 import { useState, useMemo } from "react";
 import { graphql } from "relay-runtime";
 import { useMutation } from "react-relay";
-import { toast } from "sonner";
+import { toast } from "@/lib/notify";
 import { Link } from "@tanstack/react-router";
-import { Upload, CheckCircle2, Copy, TriangleAlert } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
+import { Upload, CheckCircle2, Copy, TriangleAlert } from "@/lib/icons";
+import { Button, Checkbox, Tag } from "@animal-island/react";
 import { HEADER_HEIGHT } from "@/constants";
 import useTaskStore from "@/stores/taskStore";
 import type {
@@ -18,12 +16,12 @@ const AddAlbumsMutation = graphql`
     addAlbums(urls: $urls, enqueue: $enqueue) {
       added {
         id
-        docId
+        albumId
         url
       }
       duplicated {
         id
-        docId
+        albumId
         url
       }
       errors
@@ -40,8 +38,8 @@ export default function ImportPage() {
   const [commit] = useMutation<BulkImportMutationType>(AddAlbumsMutation);
 
   type ImportResult = {
-    added: readonly { readonly id: string; readonly docId: number; readonly url: string }[];
-    duplicated: readonly { readonly id: string; readonly docId: number; readonly url: string }[];
+    added: readonly { readonly id: string; readonly albumId: number; readonly url: string }[];
+    duplicated: readonly { readonly id: string; readonly albumId: number; readonly url: string }[];
     errors: readonly string[];
   };
   const [result, setResult] = useState<ImportResult | null>(null);
@@ -102,31 +100,32 @@ export default function ImportPage() {
         detected per-URL and reported, never re-imported.
       </p>
 
-      <Textarea
+      <textarea
         value={text}
         onChange={(e) => setText(e.target.value)}
         placeholder={"https://telegra.ph/xxx-01-01\nhttps://teletype.in/xxx"}
-        className="min-h-48 font-mono text-xs"
+        className="animal-textarea min-h-48 font-mono text-xs"
       />
 
       <div className="flex flex-wrap items-center gap-3">
-        <Button onClick={handleImport} disabled={isSubmitting || urls.length === 0}>
-          <Upload className="h-4 w-4" />
+        <Button
+          type="primary"
+          onClick={handleImport}
+          loading={isSubmitting}
+          disabled={isSubmitting || urls.length === 0}
+          icon={<Upload />}
+        >
           {isSubmitting
             ? "Importing..."
             : `Import ${urls.length || ""} URL${urls.length === 1 ? "" : "s"}`}
         </Button>
-        <label className="flex items-center gap-2 text-sm text-muted-foreground">
-          <input
-            type="checkbox"
-            checked={enqueue}
-            onChange={(e) => setEnqueue(e.target.checked)}
-            className="h-4 w-4 accent-primary"
-          />
-          also enqueue parse tasks
-        </label>
+        <Checkbox
+          options={[{ value: "enqueue", label: "also enqueue parse tasks" }]}
+          value={enqueue ? ["enqueue"] : []}
+          onChange={(values) => setEnqueue(values.includes("enqueue"))}
+        />
         {enqueue && (
-          <Button variant="link" size="sm" onClick={toggleTaskCenter}>
+          <Button type="link" size="small" onClick={toggleTaskCenter}>
             watch progress in Task Center
           </Button>
         )}
@@ -146,7 +145,7 @@ export default function ImportPage() {
               <ul className="text-xs space-y-1">
                 {result.added.map((a) => (
                   <li key={a.id} className="flex items-center gap-2">
-                    <Badge variant="outline">doc {a.docId}</Badge>
+                    <Tag size="small" color="default" variant="outlined">album {a.albumId}</Tag>
                     <Link
                       to="/album/$id"
                       params={{ id: a.id }}
@@ -168,7 +167,7 @@ export default function ImportPage() {
               <ul className="text-xs space-y-1">
                 {result.duplicated.map((a) => (
                   <li key={a.id} className="flex items-center gap-2">
-                    <Badge variant="outline">doc {a.docId}</Badge>
+                    <Tag size="small" color="default" variant="outlined">album {a.albumId}</Tag>
                     <Link
                       to="/album/$id"
                       params={{ id: a.id }}

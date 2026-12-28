@@ -9,7 +9,7 @@ import {
 } from "relay-runtime";
 import { createClient, type Client } from "graphql-ws";
 import { adminTokenHeaders } from "@/stores/adminTokenStore";
-import { toast } from "sonner";
+import { toast } from "@/lib/notify";
 
 // Throttle unauthorized toasts so a burst of mutations alerts once
 let lastUnauthorizedToastAt = 0;

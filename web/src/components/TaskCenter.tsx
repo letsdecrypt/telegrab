@@ -2,16 +2,13 @@ import { useMemo, useCallback, useEffect } from "react";
 import { graphql } from "relay-runtime";
 import { useLazyLoadQuery, useMutation } from "react-relay";
 import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetDescription,
-} from "@/components/ui/sheet";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
-import { Button } from "@/components/ui/button";
+  Button,
+  Divider,
+  Drawer,
+  Progress,
+  Scrollbar,
+  Tag,
+} from "@animal-island/react";
 import {
   ListTodo,
   CheckCircle2,
@@ -22,7 +19,7 @@ import {
   Trash2,
   RotateCcw,
   Ban,
-} from "lucide-react";
+} from "@/lib/icons";
 import { cn } from "@/lib/utils";
 import useTaskSubscription from "../hooks/useTaskSubscription";
 import { useTaskActions } from "../hooks/useTaskActions";
@@ -74,33 +71,39 @@ const statusConfig: Record<
   {
     label: string;
     icon: React.ReactNode;
-    variant: "default" | "secondary" | "destructive" | "outline";
+    color: "default" | "app-blue" | "app-green" | "app-red" | "purple";
+    variant: "solid" | "soft" | "outlined" | "dashed";
   }
 > = {
   PENDING: {
     label: "Pending",
-    icon: <Clock className="h-3 w-3" />,
-    variant: "secondary",
+    icon: <Clock />,
+    color: "default",
+    variant: "soft",
   },
   PROCESSING: {
     label: "Processing",
-    icon: <Loader2 className="h-3 w-3 animate-spin" />,
-    variant: "default",
+    icon: <Loader2 className="animate-spin" />,
+    color: "app-blue",
+    variant: "soft",
   },
   COMPLETED: {
     label: "Completed",
-    icon: <CheckCircle2 className="h-3 w-3" />,
-    variant: "outline",
+    icon: <CheckCircle2 />,
+    color: "app-green",
+    variant: "soft",
   },
   FAILED: {
     label: "Failed",
-    icon: <XCircle className="h-3 w-3" />,
-    variant: "destructive",
+    icon: <XCircle />,
+    color: "app-red",
+    variant: "soft",
   },
   CANCELLED: {
     label: "Cancelled",
-    icon: <Ban className="h-3 w-3" />,
-    variant: "outline",
+    icon: <Ban />,
+    color: "purple",
+    variant: "outlined",
   },
 };
 
@@ -135,64 +138,50 @@ function TaskItem({
         <div className="flex items-center gap-1 shrink-0">
           {canRetry && (
             <Button
-              variant="ghost"
-              size="icon"
-              className="h-6 w-6"
+              type="text"
+              size="small"
               title="Retry task"
               onClick={() => onRetry!(task.id)}
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-            </Button>
+              icon={<RotateCcw />}
+            />
           )}
           {canCancel && (
             <Button
-              variant="ghost"
-              size="icon"
-              className="h-6 w-6"
+              type="text"
+              size="small"
               title="Cancel task"
               onClick={() => onCancel!(task.id)}
-            >
-              <Ban className="h-3.5 w-3.5" />
-            </Button>
+              icon={<Ban />}
+            />
           )}
-          <Badge variant={status.variant} className="gap-1">
+          <Tag size="small" color={status.color} variant={status.variant}>
             {status.icon}
             {status.label}
-          </Badge>
+          </Tag>
         </div>
       </div>
 
       {task.status === "PROCESSING" && activeTask && (
-        <div className="space-y-1">
-          <div className="flex justify-between text-xs">
-            <span className="text-muted-foreground">Progress</span>
-            <span className="font-medium">
-              {activeTask.progress !== null && activeTask.progress !== undefined
-                ? `${Math.round(activeTask.progress)}%`
-                : "Processing..."}
-            </span>
-          </div>
-          <div className="h-1.5 w-full rounded-full bg-secondary">
-            <div
-              className="h-full rounded-full bg-primary transition-all duration-300"
-              style={{
-                width: `${activeTask.progress !== null && activeTask.progress !== undefined ? activeTask.progress : 100}%`,
-              }}
-            />
-          </div>
-        </div>
+        <Progress
+          percent={
+            activeTask.progress !== null && activeTask.progress !== undefined
+              ? Math.min(100, Math.max(0, activeTask.progress))
+              : 100
+          }
+          size="small"
+          showInfo
+          ariaLabel="Task progress"
+        />
       )}
 
       {task.status === "PROCESSING" && !activeTask && (
-        <div className="space-y-1">
-          <div className="flex justify-between text-xs">
-            <span className="text-muted-foreground">Progress</span>
-            <span className="font-medium">Processing...</span>
-          </div>
-          <div className="h-1.5 w-full rounded-full bg-secondary">
-            <div className="h-full w-1/3 rounded-full bg-primary animate-pulse" />
-          </div>
-        </div>
+        <Progress
+          percent={100}
+          size="small"
+          showInfo={false}
+          wave
+          ariaLabel="Task processing"
+        />
       )}
 
       {task.result && (
@@ -281,52 +270,43 @@ function TaskCenter() {
     <>
       {/* Floating trigger button */}
       <Button
-        size="icon"
+        type="primary"
+        size="large"
         className={cn(
           "fixed bottom-22 right-6 z-40 rounded-full shadow-lg",
           taskStats.processing > 0 && "animate-pulse",
         )}
         onClick={() => setIsOpen(true)}
         aria-label="Open Task Center"
+        icon={<Activity />}
       >
-        <Activity
-          className={cn("h-5 w-5", taskStats.processing > 0 && "text-primary")}
-        />
-        {taskStats.processing > 0 && (
-          <span className="absolute -top-1 -right-1 h-4 w-4 rounded-full bg-primary text-[10px] font-medium text-primary-foreground flex items-center justify-center">
-            {taskStats.processing}
-          </span>
-        )}
+        {taskStats.processing > 0 ? taskStats.processing : undefined}
       </Button>
 
-      <Sheet open={isOpen} onOpenChange={setIsOpen}>
-        <SheetContent
-          showCloseButton={false}
-          side="right"
-          className="!w-[85vw] !max-w-[85vw] sm:!max-w-md p-0"
-        >
-          <SheetHeader className="p-4 pb-2">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <ListTodo className="h-5 w-5" />
-                <SheetTitle>Task Center</SheetTitle>
-              </div>
-              {taskStats.completed + taskStats.failed > 0 && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="text-muted-foreground gap-1"
-                  onClick={handleCleanup}
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                  Clear
-                </Button>
-              )}
-            </div>
-            <SheetDescription>
+      <Drawer
+        open={isOpen}
+        onClose={() => setIsOpen(false)}
+        title="Task Center"
+        placement="right"
+        width="min(85vw, 448px)"
+        pushBackground={false}
+      >
+        <div className="flex flex-col h-full">
+          <div className="flex items-center justify-between px-1 pb-2">
+            <p className="text-xs text-muted-foreground">
               Monitor and manage background tasks
-            </SheetDescription>
-          </SheetHeader>
+            </p>
+            {taskStats.completed + taskStats.failed > 0 && (
+              <Button
+                type="text"
+                size="small"
+                onClick={handleCleanup}
+                icon={<Trash2 />}
+              >
+                Clear
+              </Button>
+            )}
+          </div>
 
           {/* Stats */}
           <div className="grid grid-cols-4 gap-2 px-4 pb-2">
@@ -354,10 +334,10 @@ function TaskCenter() {
             </div>
           </div>
 
-          <Separator />
+          <Divider type="thin" animated={false} />
 
           {/* Task list */}
-          <ScrollArea className="flex-1 h-[calc(100vh-280px)]">
+          <Scrollbar maxHeight="calc(100vh - 280px)">
             <div className="p-4 space-y-3">
               {allTasks.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-12 text-center">
@@ -380,9 +360,9 @@ function TaskCenter() {
                 ))
               )}
             </div>
-          </ScrollArea>
-        </SheetContent>
-      </Sheet>
+          </Scrollbar>
+        </div>
+      </Drawer>
     </>
   );
 }

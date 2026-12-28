@@ -5,7 +5,7 @@ import {
 } from "relay-runtime";
 import { useMemo, useEffect, useRef } from "react";
 import { useSubscription } from "react-relay";
-import { toast } from "sonner";
+import { toast } from "@/lib/notify";
 import type { useTaskSubscriptionTaskUpdatedSubscription } from "./__generated__/useTaskSubscriptionTaskUpdatedSubscription.graphql";
 import useTaskStore, {
   type Task,

@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<9958fd1737c8e29106e53ac3538f3c03>>
+ * @generated SignedSource<<b45ec9ec7748230038ef1db8be9a4b24>>
  * @lightSyntaxTransform
  */
 
@@ -74,7 +74,7 @@ const node: ConcreteRequest = {
                 "alias": null,
                 "args": null,
                 "kind": "ScalarField",
-                "name": "docId",
+                "name": "albumId",
                 "storageKey": null
               },
               {
@@ -121,15 +121,15 @@ const node: ConcreteRequest = {
     ]
   },
   "params": {
-    "cacheID": "5e599c320b0bff8a06932362ab3a9f40",
+    "cacheID": "edc6a0b6715a0a818694a46ff079bb59",
     "id": null,
     "metadata": {},
     "name": "DuplicatesRefetchQuery",
     "operationKind": "query",
-    "text": "query DuplicatesRefetchQuery {\n  ...DuplicateGroupsFragment\n}\n\nfragment DuplicateGroupsFragment on QueryRoot {\n  duplicateAlbums {\n    key\n    albums {\n      id\n      docId\n      url\n      title\n      pageTitle\n      pageDate\n      count\n    }\n  }\n}\n"
+    "text": "query DuplicatesRefetchQuery {\n  ...DuplicateGroupsFragment\n}\n\nfragment DuplicateGroupsFragment on QueryRoot {\n  duplicateAlbums {\n    key\n    albums {\n      id\n      albumId\n      url\n      title\n      pageTitle\n      pageDate\n      count\n    }\n  }\n}\n"
   }
 };
 
-(node as any).hash = "3e71e45885d61fc6c059bfb3550de3df";
+(node as any).hash = "972a7f48da303eeb5e5770891d02fdfc";
 
 export default node;

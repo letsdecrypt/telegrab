@@ -1,0 +1,77 @@
+/* Light/dark overrides for Animal Island tokens. The library currently ships
+ * only light tokens; dark is a telegrab-side incremental theme built from the
+ * public --animal-* variables. */
+:root {
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --animal-bg-color: #1f1b16;
+  --animal-bg-color-secondary: #2a241c;
+  --animal-bg-color-input: #2f2820;
+  --animal-bg-color-disabled: #2a2520;
+  --animal-text-color: #f2e8d5;
+  --animal-text-color-secondary: #c9bda8;
+  --animal-text-color-muted: #b7a98f;
+  --animal-text-color-disabled: #6e6253;
+  --animal-border-color: #4a4035;
+  --animal-border-color-light: #3a3229;
+  --animal-border-color-hover: #8b7a64;
+  --animal-primary-color-bg: #1f3a37;
+  --animal-primary-color-strong: #7fe0d6;
+  --animal-shadow-color-light: rgba(0, 0, 0, 0.35);
+  --animal-shadow-warm: #0f0d0a;
+  --animal-shadow-soft: #15120e;
+  --animal-shadow-soft-hover: #221d16;
+  --animal-shadow-soft-strong: #332b21;
+  --animal-shadow-sm: 0 2px 4px 0 rgba(0, 0, 0, 0.25);
+  --animal-shadow-base: 0 3px 10px 0 rgba(0, 0, 0, 0.35);
+  --animal-shadow-lg: 0 8px 24px 0 rgba(0, 0, 0, 0.45);
+  --animal-mask-bg: rgba(0, 0, 0, 0.55);
+}
+
+/* App base layout classes (independent of any legacy utility framework). */
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--animal-bg-color);
+  color: var(--animal-text-color);
+  font-family: var(--animal-font-family);
+}
+
+/* Local token-based adapters for controls animal-island does not ship yet. */
+.animal-textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 64px;
+  padding: 8px 10px;
+  color: var(--animal-text-color);
+  background: var(--animal-bg-color-input);
+  border: var(--animal-border-width) solid var(--animal-border-color);
+  border-radius: var(--animal-border-radius-sm);
+  font: inherit;
+  font-size: var(--animal-font-size-base);
+  outline: none;
+  resize: vertical;
+}
+.animal-textarea:focus-visible {
+  border-color: var(--animal-primary-color);
+  box-shadow: 0 0 0 2px var(--animal-primary-color-bg);
+}
+.animal-textarea:disabled {
+  color: var(--animal-text-color-disabled);
+  background: var(--animal-bg-color-disabled);
+  cursor: not-allowed;
+}
+.animal-input-legacy {
+  min-width: 0;
+}
+.animal-scroll-area-legacy {
+  min-height: 0;
+}

@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<936b5fbdfffdcd7c8b23271d87f39db0>>
+ * @generated SignedSource<<ecded7c2a6f6f3de57e9071c1a172fda>>
  * @lightSyntaxTransform
  */
 
@@ -12,8 +12,8 @@ import { FragmentRefs } from "relay-runtime";
 export type DuplicateGroupsFragment$data = {
   readonly duplicateAlbums: ReadonlyArray<{
     readonly albums: ReadonlyArray<{
+      readonly albumId: number;
       readonly count: number;
-      readonly docId: number;
       readonly id: string;
       readonly pageDate: any | null | undefined;
       readonly pageTitle: string | null | undefined;
@@ -77,7 +77,7 @@ const node: ReaderFragment = {
               "alias": null,
               "args": null,
               "kind": "ScalarField",
-              "name": "docId",
+              "name": "albumId",
               "storageKey": null
             },
             {
@@ -126,6 +126,6 @@ const node: ReaderFragment = {
   "abstractKey": null
 };
 
-(node as any).hash = "3e71e45885d61fc6c059bfb3550de3df";
+(node as any).hash = "972a7f48da303eeb5e5770891d02fdfc";
 
 export default node;

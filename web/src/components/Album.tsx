@@ -4,13 +4,7 @@ import { AlbumFragment } from "@/graphql/fragments";
 import AlbumImage from "./AlbumImage";
 import { generateDocPath } from "../utils";
 import Timestamp from "./Timestamp";
-import {
-  Card,
-  CardContent,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, Checkbox } from "@animal-island/react";
 import { Link } from "@tanstack/react-router";
 import { useEnqueueTask } from "@/hooks/useEnqueueTask";
 import { FavoriteHeart } from "./FavoriteHeart";
@@ -64,11 +58,9 @@ function Album({ album, selectionMode, isSelected, onToggleSelect, searchTerm }:
   if (data.albumStatus === "IMPORTED") {
     return (
       <Card className="overflow-hidden h-full">
-        <CardHeader className="p-3">
-          <CardTitle className="text-sm font-medium line-clamp-2">
-            {data.url}
-          </CardTitle>
-        </CardHeader>
+        <div className="p-3">
+          <div className="text-sm font-medium line-clamp-2">{data.url}</div>
+        </div>
       </Card>
     );
   }
@@ -87,14 +79,28 @@ function Album({ album, selectionMode, isSelected, onToggleSelect, searchTerm }:
       <div className="aspect-3/4 flex justify-center relative overflow-hidden bg-muted">
         <AlbumImage image={image} docPath={docPath} />
         {selectionMode && (
-          <input
-            type="checkbox"
-            checked={isSelected}
-            onChange={() => onToggleSelect?.(data.id)}
+          <span
+            className="absolute top-2 left-2"
             onClick={(e) => e.stopPropagation()}
-            className="absolute top-2 left-2 h-5 w-5 accent-primary cursor-pointer"
-            aria-label={`select album ${data.title ?? data.id}`}
-          />
+          >
+            <Checkbox
+              options={[
+                {
+                  value: data.id,
+                  label: (
+                    <span className="sr-only">
+                      select album {data.title ?? data.id}
+                    </span>
+                  ),
+                },
+              ]}
+              value={isSelected ? [data.id] : []}
+              onChange={(values) => {
+                const now = values.includes(data.id);
+                if (now !== !!isSelected) onToggleSelect?.(data.id);
+              }}
+            />
+          </span>
         )}
         {!selectionMode && (
           <div className="absolute top-2 right-2">
@@ -102,17 +108,17 @@ function Album({ album, selectionMode, isSelected, onToggleSelect, searchTerm }:
           </div>
         )}
       </div>
-      <CardHeader className="p-3">
-          <CardTitle className="text-sm font-medium line-clamp-2">
-            <Highlight text={data.title || data.pageTitle} term={searchTerm} />
-          </CardTitle>
-        </CardHeader>
-      <CardContent className="p-3 pt-0 text-xs text-muted-foreground">
+      <div className="p-3 pb-0">
+        <div className="text-sm font-medium line-clamp-2">
+          <Highlight text={data.title || data.pageTitle} term={searchTerm} />
+        </div>
+      </div>
+      <div className="p-3 pt-1 text-xs text-muted-foreground">
         <span>{data.count} p</span>
-      </CardContent>
-      <CardFooter className="p-3 pt-0">
+      </div>
+      <div className="p-3 pt-0">
         <Timestamp time={data.pageDate} />
-      </CardFooter>
+      </div>
     </Card>
   );
 

@@ -4,17 +4,10 @@ import { fetchQuery } from "react-relay";
 import { RelayEnvironment } from "@/relay/RelayEnvironment";
 import type { HeaderRandomAlbumQuery as HeaderRandomAlbumQueryType } from "./__generated__/HeaderRandomAlbumQuery.graphql";
 import { graphql } from "relay-runtime";
-import { Button } from "@/components/ui/button";
+import { Button, Drawer } from "@animal-island/react";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { useHeader } from "@/contexts/HeaderContext";
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet";
-import { Menu } from "lucide-react";
+import { Menu } from "@/lib/icons";
 import { cn } from "@/lib/utils";
 
 const HeaderRandomAlbumQuery = graphql`
@@ -34,6 +27,7 @@ const NAV_LINKS = [
   { to: "/tags", label: "Tags" },
   { to: "/favorites", label: "Favorites" },
   { to: "/settings", label: "Settings" },
+  { to: "/admin/albums", label: "Admin" },
 ] as const;
 
 const linkClz =
@@ -95,27 +89,26 @@ function Header() {
   return (
     <header className="fixed top-0 left-0 right-0 h-12 bg-background border-b px-2 md:px-6 flex items-center justify-between z-50 overflow-hidden">
       <div className="flex items-center gap-1 md:gap-4 min-w-0 relative z-10">
-        {/* Mobile: side drawer navigation */}
-        <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
-          <SheetTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8 md:hidden shrink-0"
-              aria-label="Open navigation menu"
-            >
-              <Menu className="h-4 w-4" />
-            </Button>
-          </SheetTrigger>
-          <SheetContent side="left" className="w-56">
-            <SheetHeader>
-              <SheetTitle>Tele Grab</SheetTitle>
-            </SheetHeader>
-            <nav className="flex flex-col px-2 gap-1">
-              <NavLinks onNavigate={() => setMenuOpen(false)} />
-            </nav>
-          </SheetContent>
-        </Sheet>
+        <Button
+          type="text"
+          size="small"
+          className="md:hidden shrink-0"
+          aria-label="Open navigation menu"
+          icon={<Menu />}
+          onClick={() => setMenuOpen(true)}
+        />
+        <Drawer
+          open={menuOpen}
+          onClose={() => setMenuOpen(false)}
+          title="Tele Grab"
+          placement="left"
+          width={240}
+          pushBackground={false}
+        >
+          <nav className="flex flex-col px-2 gap-1">
+            <NavLinks onNavigate={() => setMenuOpen(false)} />
+          </nav>
+        </Drawer>
 
         <Link to="/" activeOptions={{ exact: true }}>
           <h1 className="font-bold text-lg truncate whitespace-nowrap">
@@ -126,8 +119,8 @@ function Header() {
           <NavLinks />
         </nav>
         <Button
-          variant="ghost"
-          size="sm"
+          type="text"
+          size="small"
           className="hidden md:inline-flex"
           onClick={fetchAndNavigateToRandomAlbum}
         >
@@ -142,5 +135,4 @@ function Header() {
   );
 }
 
-// Memoize Header to prevent re-renders when parent changes
 export default memo(Header);

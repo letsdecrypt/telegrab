@@ -19,6 +19,7 @@ import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as StatsRouteImport } from './routes/stats'
 import { Route as TagsRouteImport } from './routes/tags'
 import { Route as TasksRouteImport } from './routes/tasks'
+import { Route as AdminAlbumsRouteImport } from './routes/admin/albums'
 import { Route as AlbumIdRouteImport } from './routes/album/$id'
 import { Route as TagIdRouteImport } from './routes/tag/$id'
 
@@ -72,6 +73,11 @@ const TasksRoute = TasksRouteImport.update({
   path: '/tasks',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminAlbumsRoute = AdminAlbumsRouteImport.update({
+  id: '/admin/albums',
+  path: '/admin/albums',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AlbumIdRoute = AlbumIdRouteImport.update({
   id: '/album/$id',
   path: '/album/$id',
@@ -94,6 +100,7 @@ export interface FileRoutesByFullPath {
   '/stats': typeof StatsRoute
   '/tags': typeof TagsRoute
   '/tasks': typeof TasksRoute
+  '/admin/albums': typeof AdminAlbumsRoute
   '/album/$id': typeof AlbumIdRoute
   '/tag/$id': typeof TagIdRoute
 }
@@ -108,6 +115,7 @@ export interface FileRoutesByTo {
   '/stats': typeof StatsRoute
   '/tags': typeof TagsRoute
   '/tasks': typeof TasksRoute
+  '/admin/albums': typeof AdminAlbumsRoute
   '/album/$id': typeof AlbumIdRoute
   '/tag/$id': typeof TagIdRoute
 }
@@ -123,6 +131,7 @@ export interface FileRoutesById {
   '/stats': typeof StatsRoute
   '/tags': typeof TagsRoute
   '/tasks': typeof TasksRoute
+  '/admin/albums': typeof AdminAlbumsRoute
   '/album/$id': typeof AlbumIdRoute
   '/tag/$id': typeof TagIdRoute
 }
@@ -139,6 +148,7 @@ export interface FileRouteTypes {
     | '/stats'
     | '/tags'
     | '/tasks'
+    | '/admin/albums'
     | '/album/$id'
     | '/tag/$id'
   fileRoutesByTo: FileRoutesByTo
@@ -153,6 +163,7 @@ export interface FileRouteTypes {
     | '/stats'
     | '/tags'
     | '/tasks'
+    | '/admin/albums'
     | '/album/$id'
     | '/tag/$id'
   id:
@@ -167,6 +178,7 @@ export interface FileRouteTypes {
     | '/stats'
     | '/tags'
     | '/tasks'
+    | '/admin/albums'
     | '/album/$id'
     | '/tag/$id'
   fileRoutesById: FileRoutesById
@@ -182,6 +194,7 @@ export interface RootRouteChildren {
   StatsRoute: typeof StatsRoute
   TagsRoute: typeof TagsRoute
   TasksRoute: typeof TasksRoute
+  AdminAlbumsRoute: typeof AdminAlbumsRoute
   AlbumIdRoute: typeof AlbumIdRoute
   TagIdRoute: typeof TagIdRoute
 }
@@ -258,6 +271,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TasksRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/albums': {
+      id: '/admin/albums'
+      path: '/admin/albums'
+      fullPath: '/admin/albums'
+      preLoaderRoute: typeof AdminAlbumsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/album/$id': {
       id: '/album/$id'
       path: '/album/$id'
@@ -286,6 +306,7 @@ const rootRouteChildren: RootRouteChildren = {
   StatsRoute: StatsRoute,
   TagsRoute: TagsRoute,
   TasksRoute: TasksRoute,
+  AdminAlbumsRoute: AdminAlbumsRoute,
   AlbumIdRoute: AlbumIdRoute,
   TagIdRoute: TagIdRoute,
 }

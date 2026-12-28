@@ -3,29 +3,9 @@ import { graphql, ConnectionHandler } from "relay-runtime";
 import { useMutation } from "react-relay";
 import type { RecordSourceSelectorProxy } from "relay-runtime";
 import { z } from "zod";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
 import type { AddAlbumButtonMutation as AddAlbumButtonMutationType } from "./__generated__/AddAlbumButtonMutation.graphql.ts";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import {
-  Form,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormControl,
-  FormMessage,
-} from "@/components/ui/form";
-import { Plus, Loader2, Upload, FileText, CheckCircle2 } from "lucide-react";
+import { Button, Input, Modal, Progress, Tabs } from "@animal-island/react";
+import { Plus, Loader2, Upload, FileText, CheckCircle2 } from "@/lib/icons";
 import { cn } from "@/lib/utils";
 
 const urlSchema = z.url({
@@ -33,10 +13,6 @@ const urlSchema = z.url({
   protocol: /^https$/,
   hostname: /^telegra\.ph$/,
 });
-
-// zod v4: schema 定义在组件外部，避免每次渲染重新创建
-const formSchema = z.object({ url: urlSchema });
-const formResolver = zodResolver(formSchema);
 
 const AddAlbumMutation = graphql`
   mutation AddAlbumButtonMutation($input: CreateAlbumInput!) {
@@ -111,6 +87,8 @@ function filterValidUrls(urls: string[]): string[] {
 function AddAlbumButton({ className }: AddAlbumButtonProps) {
   const [open, setOpen] = useState(false);
   const [activeTab, setActiveTab] = useState("single");
+  const [url, setUrl] = useState("");
+  const [urlError, setUrlError] = useState<string | null>(null);
 
   // CSV import state
   const [csvFile, setCsvFile] = useState<File | null>(null);
@@ -130,16 +108,10 @@ function AddAlbumButton({ className }: AddAlbumButtonProps) {
   const [commitMutation, isLoading] =
     useMutation<AddAlbumButtonMutationType>(AddAlbumMutation);
 
-  // Single URL form
-  const form = useForm<{ url: string }>({
-    resolver: formResolver,
-    defaultValues: {
-      url: "",
-    },
-  });
-
   const resetState = useCallback(() => {
-    form.reset({ url: "" });
+    setUrl("");
+    setUrlError(null);
+    setActiveTab("single");
     setCsvFile(null);
     setCsvError(null);
     setParsedUrls([]);
@@ -150,16 +122,17 @@ function AddAlbumButton({ className }: AddAlbumButtonProps) {
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
     }
-  }, [form]);
+  }, []);
 
   const handleOpenChange = useCallback(
     (newOpen: boolean) => {
+      if (isLoading || isImporting) return;
       setOpen(newOpen);
       if (!newOpen) {
         resetState();
       }
     },
-    [resetState],
+    [resetState, isLoading, isImporting],
   );
 
   const handleFileSelect = useCallback(
@@ -191,11 +164,11 @@ function AddAlbumButton({ className }: AddAlbumButtonProps) {
   );
 
   const processUrl = useCallback(
-    async (url: string): Promise<boolean> => {
+    async (targetUrl: string): Promise<boolean> => {
       return new Promise((resolve) => {
         commitMutation({
           variables: {
-            input: { url },
+            input: { url: targetUrl },
           },
           updater: (store: RecordSourceSelectorProxy) => {
             const payload = store.getRootField("addAlbum");
@@ -270,10 +243,18 @@ function AddAlbumButton({ className }: AddAlbumButtonProps) {
   }, [validUrls, processUrl]);
 
   const handleSubmit = useCallback(
-    (data: { url: string }) => {
+    (e: React.FormEvent) => {
+      e.preventDefault();
+      const result = urlSchema.safeParse(url);
+      if (!result.success) {
+        setUrlError(result.error.issues[0]?.message ?? "Please enter a valid URL");
+        return;
+      }
+      setUrlError(null);
+
       commitMutation({
         variables: {
-          input: { url: data.url },
+          input: { url: result.data },
         },
         updater: (store: RecordSourceSelectorProxy) => {
           const payload = store.getRootField("addAlbum");
@@ -300,233 +281,242 @@ function AddAlbumButton({ className }: AddAlbumButtonProps) {
           ConnectionHandler.insertEdgeBefore(connection, edge);
         },
         onCompleted: () => {
-          form.reset({ url: "" });
+          setUrl("");
           setOpen(false);
         },
         onError: (err) => {
-          form.setError("url", {
-            message: err.message || "Failed to create album, please try again",
-          });
+          setUrlError(
+            err.message || "Failed to create album, please try again",
+          );
         },
       });
     },
-    [form, commitMutation],
+    [url, commitMutation],
+  );
+
+  const singleContent = (
+    <form onSubmit={handleSubmit}>
+      <div className="grid gap-4 py-4">
+        <div className="grid gap-2">
+          <label htmlFor="album-url" className="text-sm font-medium">
+            Webpage URL
+          </label>
+          <Input
+            id="album-url"
+            type="url"
+            placeholder="https://telegra.ph/example-article"
+            disabled={isLoading}
+            autoFocus
+            value={url}
+            status={urlError ? "error" : undefined}
+            onChange={(e) => {
+              setUrl(e.target.value);
+              if (urlError) setUrlError(null);
+            }}
+          />
+          {urlError && (
+            <p className="text-sm" style={{ color: "var(--animal-error-color)" }}>
+              {urlError}
+            </p>
+          )}
+        </div>
+      </div>
+      <div className="flex justify-end gap-2">
+        <Button
+          type="default"
+          htmlType="button"
+          onClick={() => handleOpenChange(false)}
+          disabled={isLoading}
+        >
+          Cancel
+        </Button>
+        <Button
+          type="primary"
+          htmlType="submit"
+          loading={isLoading}
+          disabled={isLoading || !url.trim()}
+          icon={isLoading ? <Loader2 className="animate-spin" /> : undefined}
+        >
+          {isLoading ? "Creating..." : "Create"}
+        </Button>
+      </div>
+    </form>
+  );
+
+  const csvContent = (
+    <div className="grid gap-4 py-4">
+      {!isImporting && !importComplete && (
+        <>
+          <div className="grid gap-2">
+            <label className="text-sm font-medium" htmlFor="csv-upload">
+              CSV File
+            </label>
+            <div className="flex items-center gap-2">
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".csv"
+                onChange={handleFileSelect}
+                className="hidden"
+                id="csv-upload"
+              />
+              <Button
+                type="default"
+                block
+                icon={<Upload />}
+                onClick={() => fileInputRef.current?.click()}
+              >
+                {csvFile ? csvFile.name : "Select CSV File"}
+              </Button>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              CSV must have a column named &quot;url&quot;
+            </p>
+          </div>
+
+          {parsedUrls.length > 0 && (
+            <div className="rounded-lg border p-3 space-y-2">
+              <div className="flex items-center gap-2">
+                <FileText className="h-4 w-4 text-muted-foreground" />
+                <span className="text-sm font-medium">
+                  Parsed {parsedUrls.length} URLs
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <CheckCircle2 className="h-4 w-4 text-green-500" />
+                <span className="text-sm">
+                  {validUrls.length} valid telegra.ph URLs
+                </span>
+              </div>
+            </div>
+          )}
+
+          {csvError && (
+            <p className="text-sm" style={{ color: "var(--animal-error-color)" }}>
+              {csvError}
+            </p>
+          )}
+        </>
+      )}
+
+      {isImporting && (
+        <div className="space-y-4 py-4">
+          <div className="flex items-center justify-center">
+            <Loader2 className="h-8 w-8 animate-spin text-primary" />
+          </div>
+          <div className="text-center space-y-2">
+            <p className="font-medium">
+              Processing {importProgress.current} of {importProgress.total}
+            </p>
+            <div className="flex justify-center gap-4 text-sm text-muted-foreground">
+              <span className="text-green-600 dark:text-green-400">
+                ✓ {importProgress.completed} completed
+              </span>
+              <span className="text-destructive">
+                ✗ {importProgress.failed} failed
+              </span>
+            </div>
+          </div>
+          <Progress
+            percent={
+              importProgress.total > 0
+                ? (importProgress.current / importProgress.total) * 100
+                : 0
+            }
+            size="small"
+            showInfo
+            ariaLabel="CSV import progress"
+          />
+        </div>
+      )}
+
+      {importComplete && (
+        <div className="space-y-4 py-4 text-center">
+          <CheckCircle2 className="h-12 w-12 text-green-500 mx-auto" />
+          <div>
+            <p className="font-medium">Import Complete!</p>
+            <p className="text-sm text-muted-foreground">
+              {importProgress.completed} albums created successfully
+              {importProgress.failed > 0 &&
+                `, ${importProgress.failed} failed`}
+            </p>
+          </div>
+        </div>
+      )}
+
+      <div className="flex justify-end gap-2">
+        <Button
+          type="default"
+          htmlType="button"
+          onClick={() => handleOpenChange(false)}
+          disabled={isImporting}
+        >
+          {importComplete ? "Close" : "Cancel"}
+        </Button>
+        {!importComplete && (
+          <Button
+            type="primary"
+            htmlType="button"
+            onClick={handleImport}
+            loading={isImporting}
+            disabled={validUrls.length === 0 || isImporting}
+            icon={isImporting ? <Loader2 className="animate-spin" /> : undefined}
+          >
+            {isImporting
+              ? "Importing..."
+              : `Import ${validUrls.length > 0 ? `(${validUrls.length})` : ""}`}
+          </Button>
+        )}
+      </div>
+    </div>
   );
 
   return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
+    <>
       <Button
-        size="icon"
+        type="primary"
+        size="large"
         className={cn(
           "fixed bottom-10 right-6 z-50 rounded-full shadow-lg",
           className,
         )}
         aria-label="Add Album"
+        icon={
+          <Plus
+            className={cn(
+              "transition-transform duration-300 ease-in-out",
+              open && "rotate-45",
+            )}
+          />
+        }
         onClick={() => setOpen(true)}
+      />
+      <Modal
+        open={open}
+        onClose={() => handleOpenChange(false)}
+        title="Add Album"
+        width={520}
+        typewriter={false}
+        maskClosable={!isLoading && !isImporting}
+        footer={null}
       >
-        <Plus
-          className={cn(
-            "h-6 w-6 transition-transform duration-300 ease-in-out",
-            open && "rotate-45",
-          )}
+        <p className="text-sm text-muted-foreground">
+          {activeTab === "single"
+            ? "Enter a webpage URL and the system will automatically parse and create an album."
+            : "Import multiple albums from a CSV file with a 'url' column."}
+        </p>
+        <Tabs
+          activeKey={activeTab}
+          onChange={setActiveTab}
+          className="mt-3"
+          ariaLabel="Add album mode"
+          items={[
+            { key: "single", label: "Single", children: singleContent },
+            { key: "csv", label: "CSV", children: csvContent },
+          ]}
         />
-      </Button>
-      <DialogContent className="sm:max-w-md" showCloseButton={false}>
-        <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <DialogHeader>
-            <div className="flex items-center justify-between">
-              <DialogTitle>Add Album</DialogTitle>
-              <TabsList className="grid w-fit grid-cols-2">
-                <TabsTrigger value="single">Single</TabsTrigger>
-                <TabsTrigger value="csv">CSV</TabsTrigger>
-              </TabsList>
-            </div>
-            <DialogDescription>
-              {activeTab === "single"
-                ? "Enter a webpage URL and the system will automatically parse and create an album."
-                : "Import multiple albums from a CSV file with a 'url' column."}
-            </DialogDescription>
-          </DialogHeader>
-
-          <TabsContent value="single" className="mt-4">
-            <Form {...form}>
-              <form onSubmit={form.handleSubmit(handleSubmit)}>
-                <div className="grid gap-4 py-4">
-                  <FormField
-                    control={form.control}
-                    name="url"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Webpage URL</FormLabel>
-                        <FormControl>
-                          <Input
-                            type="url"
-                            placeholder="https://telegra.ph/example-article"
-                            disabled={isLoading}
-                            autoFocus
-                            {...field}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-                <DialogFooter className="flex-row justify-end gap-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => setOpen(false)}
-                    disabled={isLoading}
-                  >
-                    Cancel
-                  </Button>
-                  <Button
-                    type="submit"
-                    disabled={isLoading || !form.getValues("url")?.trim()}
-                  >
-                    {isLoading ? (
-                      <>
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        Creating...
-                      </>
-                    ) : (
-                      "Create"
-                    )}
-                  </Button>
-                </DialogFooter>
-              </form>
-            </Form>
-          </TabsContent>
-
-          <TabsContent value="csv" className="mt-4">
-            <div className="grid gap-4 py-4">
-              {!isImporting && !importComplete && (
-                <>
-                  <div className="grid gap-2">
-                    <label className="text-sm font-medium">CSV File</label>
-                    <div className="flex items-center gap-2">
-                      <Input
-                        ref={fileInputRef}
-                        type="file"
-                        accept=".csv"
-                        onChange={handleFileSelect}
-                        className="hidden"
-                        id="csv-upload"
-                      />
-                      <Button
-                        type="button"
-                        variant="outline"
-                        className="w-full"
-                        onClick={() => fileInputRef.current?.click()}
-                      >
-                        <Upload className="mr-2 h-4 w-4" />
-                        {csvFile ? csvFile.name : "Select CSV File"}
-                      </Button>
-                    </div>
-                    <p className="text-xs text-muted-foreground">
-                      CSV must have a column named &quot;url&quot;
-                    </p>
-                  </div>
-
-                  {parsedUrls.length > 0 && (
-                    <div className="rounded-lg border p-3 space-y-2">
-                      <div className="flex items-center gap-2">
-                        <FileText className="h-4 w-4 text-muted-foreground" />
-                        <span className="text-sm font-medium">
-                          Parsed {parsedUrls.length} URLs
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <CheckCircle2 className="h-4 w-4 text-green-500" />
-                        <span className="text-sm">
-                          {validUrls.length} valid telegra.ph URLs
-                        </span>
-                      </div>
-                    </div>
-                  )}
-
-                  {csvError && (
-                    <p className="text-sm text-destructive">{csvError}</p>
-                  )}
-                </>
-              )}
-
-              {isImporting && (
-                <div className="space-y-4 py-4">
-                  <div className="flex items-center justify-center">
-                    <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                  </div>
-                  <div className="text-center space-y-2">
-                    <p className="font-medium">
-                      Processing {importProgress.current} of{" "}
-                      {importProgress.total}
-                    </p>
-                    <div className="flex justify-center gap-4 text-sm text-muted-foreground">
-                      <span className="text-green-600 dark:text-green-400">
-                        ✓ {importProgress.completed} completed
-                      </span>
-                      <span className="text-destructive">
-                        ✗ {importProgress.failed} failed
-                      </span>
-                    </div>
-                  </div>
-                  <div className="h-2 w-full rounded-full bg-secondary">
-                    <div
-                      className="h-full rounded-full bg-primary transition-all duration-300"
-                      style={{
-                        width: `${(importProgress.current / importProgress.total) * 100}%`,
-                      }}
-                    />
-                  </div>
-                </div>
-              )}
-
-              {importComplete && (
-                <div className="space-y-4 py-4 text-center">
-                  <CheckCircle2 className="h-12 w-12 text-green-500 mx-auto" />
-                  <div>
-                    <p className="font-medium">Import Complete!</p>
-                    <p className="text-sm text-muted-foreground">
-                      {importProgress.completed} albums created successfully
-                      {importProgress.failed > 0 &&
-                        `, ${importProgress.failed} failed`}
-                    </p>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            <DialogFooter className="flex-row justify-end gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => handleOpenChange(false)}
-                disabled={isImporting}
-              >
-                {importComplete ? "Close" : "Cancel"}
-              </Button>
-              {!importComplete && (
-                <Button
-                  type="button"
-                  onClick={handleImport}
-                  disabled={validUrls.length === 0 || isImporting}
-                >
-                  {isImporting ? (
-                    <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Importing...
-                    </>
-                  ) : (
-                    `Import ${validUrls.length > 0 ? `(${validUrls.length})` : ""}`
-                  )}
-                </Button>
-              )}
-            </DialogFooter>
-          </TabsContent>
-        </Tabs>
-      </DialogContent>
-    </Dialog>
+      </Modal>
+    </>
   );
 }
 

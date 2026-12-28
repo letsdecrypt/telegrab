@@ -10,11 +10,8 @@ import {
   Trash2,
   RotateCcw,
   Ban,
-} from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { Separator } from "@/components/ui/separator";
+} from "@/lib/icons";
+import { Button, Divider, Scrollbar, Tag } from "@animal-island/react";
 import { HEADER_HEIGHT } from "@/constants";
 import useTaskSubscription from "@/hooks/useTaskSubscription";
 import { useTaskActions } from "@/hooks/useTaskActions";
@@ -62,13 +59,18 @@ const CleanupMutation = graphql`
 
 const statusConfig: Record<
   string,
-  { label: string; icon: React.ReactNode; variant: "default" | "secondary" | "destructive" | "outline" }
+  {
+    label: string;
+    icon: React.ReactNode;
+    color: "default" | "app-blue" | "app-green" | "app-red" | "purple";
+    variant: "solid" | "soft" | "outlined" | "dashed";
+  }
 > = {
-  PENDING: { label: "Pending", icon: <Clock className="h-3 w-3" />, variant: "secondary" },
-  PROCESSING: { label: "Processing", icon: <Loader2 className="h-3 w-3 animate-spin" />, variant: "default" },
-  COMPLETED: { label: "Completed", icon: <CheckCircle2 className="h-3 w-3" />, variant: "outline" },
-  FAILED: { label: "Failed", icon: <XCircle className="h-3 w-3" />, variant: "destructive" },
-  CANCELLED: { label: "Cancelled", icon: <Ban className="h-3 w-3" />, variant: "outline" },
+  PENDING: { label: "Pending", icon: <Clock />, color: "default", variant: "soft" },
+  PROCESSING: { label: "Processing", icon: <Loader2 className="animate-spin" />, color: "app-blue", variant: "soft" },
+  COMPLETED: { label: "Completed", icon: <CheckCircle2 />, color: "app-green", variant: "soft" },
+  FAILED: { label: "Failed", icon: <XCircle />, color: "app-red", variant: "soft" },
+  CANCELLED: { label: "Cancelled", icon: <Ban />, color: "purple", variant: "outlined" },
 };
 
 function TaskRow({
@@ -90,10 +92,10 @@ function TaskRow({
         {TASK_TYPE_LABELS[task.taskType] || task.taskType}
       </td>
       <td className="py-2 pr-2">
-        <Badge variant={status.variant} className="gap-1">
+        <Tag size="small" color={status.color} variant={status.variant}>
           {status.icon}
           {status.label}
-        </Badge>
+        </Tag>
       </td>
       <td className="py-2 pr-2 text-xs text-muted-foreground whitespace-nowrap">
         {task.createdAt ? new Date(task.createdAt).toLocaleString() : "-"}
@@ -112,25 +114,23 @@ function TaskRow({
       <td className="py-2 text-right whitespace-nowrap">
         {(task.status === "FAILED" || task.status === "CANCELLED") && (
           <Button
-            variant="ghost"
-            size="icon"
-            className="h-7 w-7"
+            type="text"
+            size="small"
             title="Retry"
+            aria-label="Retry task"
             onClick={() => onRetry(task.id)}
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-          </Button>
+            icon={<RotateCcw />}
+          />
         )}
         {task.status === "PENDING" && (
           <Button
-            variant="ghost"
-            size="icon"
-            className="h-7 w-7"
+            type="text"
+            size="small"
             title="Cancel"
+            aria-label="Cancel task"
             onClick={() => onCancel(task.id)}
-          >
-            <Ban className="h-3.5 w-3.5" />
-          </Button>
+            icon={<Ban />}
+          />
         )}
       </td>
     </tr>
@@ -185,12 +185,11 @@ export default function TasksPage() {
           </div>
           {stats.completed + stats.failed > 0 && (
             <Button
-              variant="ghost"
-              size="sm"
-              className="text-muted-foreground gap-1"
+              type="text"
+              size="small"
+              icon={<Trash2 />}
               onClick={handleCleanup}
             >
-              <Trash2 className="h-3.5 w-3.5" />
               Clear finished
             </Button>
           )}
@@ -248,10 +247,10 @@ export default function TasksPage() {
           </>
         )}
 
-        <Separator />
+        <Divider type="thin" animated={false} />
       </div>
 
-      <ScrollArea className="flex-1">
+      <Scrollbar className="flex-1" style={{ flex: 1, minHeight: 0 }}>
         <div className="px-4 md:px-6 pb-8">
           {allTasks.length === 0 ? (
             <div className="flex flex-col items-center py-12 text-muted-foreground">
@@ -283,7 +282,7 @@ export default function TasksPage() {
             </table>
           )}
         </div>
-      </ScrollArea>
+      </Scrollbar>
     </main>
   );
 }

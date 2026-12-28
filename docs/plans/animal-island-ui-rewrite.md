@@ -218,3 +218,14 @@ import "@animal-island/styles/fonts.css";
 4. `pnpm install --frozen-lockfile && pnpm relay && pnpm build` 通过；无绝对路径依赖。
 5. 产出组件库验证记录：已用组件清单、发现的问题/缺口与证据、已反馈/待反馈条目、升级与绕过策略；至少完成 Textarea 与深色主题方案的结论。
 6. 评估并记录是否保留任何本地 wrapper（如 Textarea/布局/图标适配）及其理由，避免形成第二套组件库。
+
+## 9. 实施状态（2026-12-28）
+
+- Phase 0–5 主体已完成：`docId → albumId`/`albumList`、animal-island 三包接入、
+  深色 token、通知/图标适配、壳层/弹层/表单/列表/管理页/阅读器组件迁移。
+- 已删除 `web/src/components/ui/`，移除 shadcn/Radix/sonner/lucide/Tailwind/Geist/
+  react-hook-form 等旧 UI 依赖；布局样式改为 `web/src/global.css` 应用自有 CSS。
+- 组件库能力、缺口、行为验证与版本策略记录见
+  [`animal-island-verification.md`](./animal-island-verification.md)。
+- 遗留非阻塞项：`TaskManagement` 原生表格、`Textarea`/独立 `Label` 本地 token 封装，
+  以及组件库上游的 `Textarea`/深色主题/`Card` 布局子组件/多选 `Select` 需求。

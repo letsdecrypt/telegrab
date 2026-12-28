@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<c93755c1b38dbfe32286fd9a6e6575c8>>
+ * @generated SignedSource<<1fe502de243491616affea77743eda72>>
  * @lightSyntaxTransform
  */
 
@@ -74,7 +74,7 @@ const node: ConcreteRequest = {
                 "alias": null,
                 "args": null,
                 "kind": "ScalarField",
-                "name": "docId",
+                "name": "albumId",
                 "storageKey": null
               },
               {
@@ -121,12 +121,12 @@ const node: ConcreteRequest = {
     ]
   },
   "params": {
-    "cacheID": "2a1811eb469a6d5c73ca4bc5f885e8ec",
+    "cacheID": "5b03203ba90479e89f1f75d81a77418e",
     "id": null,
     "metadata": {},
     "name": "DuplicatesQuery",
     "operationKind": "query",
-    "text": "query DuplicatesQuery {\n  ...DuplicateGroupsFragment\n}\n\nfragment DuplicateGroupsFragment on QueryRoot {\n  duplicateAlbums {\n    key\n    albums {\n      id\n      docId\n      url\n      title\n      pageTitle\n      pageDate\n      count\n    }\n  }\n}\n"
+    "text": "query DuplicatesQuery {\n  ...DuplicateGroupsFragment\n}\n\nfragment DuplicateGroupsFragment on QueryRoot {\n  duplicateAlbums {\n    key\n    albums {\n      id\n      albumId\n      url\n      title\n      pageTitle\n      pageDate\n      count\n    }\n  }\n}\n"
   }
 };
 

@@ -14,22 +14,14 @@ import { useCallback, useEffect, useState, Suspense } from "react";
 import { useResponsive } from "ahooks";
 import { HEADER_HEIGHT, parentClz } from "../constants";
 import { Link } from "@tanstack/react-router";
-import { Button } from "@/components/ui/button";
+import { Button, Select } from "@animal-island/react";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  ArrowDownWideNarrow,
   Funnel,
   LayoutGrid,
   List,
   SquareCheck,
   Rows3,
-} from "lucide-react";
+} from "@/lib/icons";
 import { cn } from "@/lib/utils";
 import { useLocalStorageState } from "ahooks";
 import AddAlbumButton from "./AddAlbumButton";
@@ -407,39 +399,35 @@ function Gallery() {
 
   useEffect(() => {
     setHeaderContent(
-      <div className="flex items-center gap-2">
-        <Button variant="ghost" size="sm" asChild>
-          <Link to="/search" className="hidden md:inline-flex">Search</Link>
-        </Button>
+      <div className="flex items-center gap-1.5">
+        <Link
+          to="/search"
+          className="hidden md:inline-flex items-center rounded px-2 py-1 text-sm hover:bg-accent"
+        >
+          Search
+        </Link>
         <Button
-          variant={showFilters || activeFilters ? "secondary" : "ghost"}
-          size="sm"
+          type={showFilters || activeFilters ? "primary" : "text"}
+          size="small"
           onClick={() => setShowFilters((prev) => !prev)}
           title="Toggle filters"
-        >
-          <Funnel className="h-4 w-4" />
-        </Button>
-        <Select value={sort} onValueChange={(v) => setSort(v as GallerySort)}>
-          <SelectTrigger
-            className="h-8 w-9 sm:w-[130px] text-xs px-2"
-            title="Sort albums"
-          >
-            <span className="flex items-center gap-1.5">
-              <ArrowDownWideNarrow className="h-4 w-4 shrink-0" />
-              <span className="hidden sm:inline">
-                <SelectValue />
-              </span>
-            </span>
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="newest">Newest</SelectItem>
-            <SelectItem value="oldest">Oldest</SelectItem>
-            <SelectItem value="title">Title A-Z</SelectItem>
-          </SelectContent>
-        </Select>
+          aria-label="Toggle filters"
+          icon={<Funnel />}
+        />
+        <Select
+          value={sort}
+          onChange={(v) => setSort(v as GallerySort)}
+          options={[
+            { key: "newest", label: "Newest" },
+            { key: "oldest", label: "Oldest" },
+            { key: "title", label: "Title A-Z" },
+          ]}
+          ariaLabel="Sort albums"
+          className="w-9 sm:w-[130px] text-xs"
+        />
         <Button
-          variant="ghost"
-          size="sm"
+          type="text"
+          size="small"
           onClick={() =>
             setDensity(
               DENSITY_ORDER[
@@ -449,19 +437,19 @@ function Gallery() {
             )
           }
           title={`View: ${DENSITY_META[currentDensity].label}`}
-        >
-          {DENSITY_META[currentDensity].icon}
-        </Button>
+          aria-label={`View: ${DENSITY_META[currentDensity].label}`}
+          icon={DENSITY_META[currentDensity].icon}
+        />
         <Button
-          variant={selectionMode ? "secondary" : "ghost"}
-          size="sm"
+          type={selectionMode ? "primary" : "text"}
+          size="small"
           onClick={() =>
             selectionMode ? exitSelection() : setSelectionMode(true)
           }
           title="Toggle selection mode"
-        >
-          <SquareCheck className="h-4 w-4" />
-        </Button>
+          aria-label="Toggle selection mode"
+          icon={<SquareCheck />}
+        />
       </div>,
     );
   }, [

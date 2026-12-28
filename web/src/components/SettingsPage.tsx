@@ -1,14 +1,6 @@
 import { useLocalStorageState } from "ahooks";
 import { useState } from "react";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Label } from "@/components/ui/label";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
+import { Button, Card, Input, Title } from "@animal-island/react";
 import { parentClz } from "@/constants";
 import { THEME_STORAGE_KEY, themeSerDes, type Theme } from "@/constants";
 import type { LayoutConfig } from "./LayoutToggle";
@@ -17,7 +9,7 @@ import {
   setAdminToken,
 } from "@/stores/adminTokenStore";
 import { cn } from "@/lib/utils";
-import { Sun, Moon, Monitor } from "lucide-react";
+import { Sun, Moon, Monitor } from "@/lib/icons";
 
 const THEME_OPTIONS: ReadonlyArray<{
   value: Theme;
@@ -51,11 +43,11 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base">{title}</CardTitle>
-      </CardHeader>
-      <CardContent>{children}</CardContent>
+    <Card className="p-4">
+      <Title size="small" variant="ribbon">
+        {title}
+      </Title>
+      <div className="mt-3">{children}</div>
     </Card>
   );
 }
@@ -93,7 +85,9 @@ function SettingsPage() {
       className={cn(parentClz, "overflow-visible max-w-2xl")}
       style={{ minHeight: "calc(100vh - 48px)" }}
     >
-      <h2 className="text-lg font-semibold pt-4">Settings</h2>
+      <div className="pt-4">
+        <Title size="middle" variant="ribbon">Settings</Title>
+      </div>
       <p className="text-xs text-muted-foreground mt-1 mb-4">
         Stored locally in this browser only
       </p>
@@ -104,11 +98,11 @@ function SettingsPage() {
             {THEME_OPTIONS.map((opt) => (
               <Button
                 key={opt.value}
-                variant={currentTheme === opt.value ? "secondary" : "outline"}
-                size="sm"
+                type={currentTheme === opt.value ? "primary" : "default"}
+                size="small"
+                icon={opt.icon}
                 onClick={() => setTheme(opt.value)}
               >
-                {opt.icon}
                 {opt.label}
               </Button>
             ))}
@@ -125,8 +119,9 @@ function SettingsPage() {
               return (
                 <Button
                   key={opt.label}
-                  variant={active ? "secondary" : "ghost"}
-                  size="sm"
+                  type={active ? "primary" : "text"}
+                  size="small"
+                  block
                   className="w-full justify-start"
                   onClick={() =>
                     setLayoutConfig({
@@ -149,10 +144,10 @@ function SettingsPage() {
 
         <Section title="Admin token">
           <div className="space-y-2">
-            <Label htmlFor="admin-token" className="text-xs">
+            <label htmlFor="admin-token" className="text-xs font-medium">
               X-Admin-Token sent with every GraphQL request (server must have
               auth.admin_token configured)
-            </Label>
+            </label>
             <div className="flex gap-2">
               <Input
                 id="admin-token"
@@ -165,7 +160,8 @@ function SettingsPage() {
                 }}
               />
               <Button
-                size="sm"
+                type="primary"
+                size="small"
                 onClick={() => {
                   setAdminToken(tokenDraft);
                   setTokenSaved(true);
