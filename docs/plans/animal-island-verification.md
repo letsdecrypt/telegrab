@@ -72,7 +72,7 @@
 - 验证命令：
   - `cd web && pnpm install --frozen-lockfile`（锁文件可复现）
   - `cd web && pnpm relay && pnpm build` ✅
-  - 后端 `cargo test --all-features`（56 passed）与 clippy `-D warnings` ✅
+  - 后端 `cargo test --all-features`（58 passed）与 clippy `-D warnings` ✅
 
 ## 5. 本地联调与版本策略
 

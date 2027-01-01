@@ -204,12 +204,11 @@ impl HttpClientManager {
             )));
         }
 
-        let content_length = response.content_length().unwrap_or(0);
-        tracing::info!("file size: {} bytes", content_length);
         let bytes = response
             .bytes()
             .await
             .map_err(|e| DownloadError::IOError(format!("Failed to read response bytes: {}", e)))?;
+        let downloaded_size = bytes.len() as u64;
         // Write to a unique temp file then atomically rename so timeouts or
         // crashes never leave a truncated final image.
         static PART_SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
@@ -229,20 +228,20 @@ impl HttpClientManager {
 
         let duration = start_time.elapsed();
         let speed = if duration.as_secs() > 0 {
-            content_length as f64 / duration.as_secs_f64()
+            downloaded_size as f64 / duration.as_secs_f64()
         } else {
-            content_length as f64
+            downloaded_size as f64
         };
         tracing::info!(
             "Downloaded {} bytes in {:?}, speed: {:.2} bytes/sec",
-            bytes.len(),
+            downloaded_size,
             duration,
             speed
         );
 
         Ok(DownloadResult {
             url: url.to_string(),
-            size: content_length,
+            size: downloaded_size,
             save_path: save_path_ref.to_string_lossy().to_string(),
             duration,
             speed: speed as u64,
